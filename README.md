@@ -6,6 +6,7 @@ Lean's C backend produces from it.
 
 - [PLAN.md](PLAN.md) — architecture, theorems, milestones, and project decisions.
 - [PROGRESS.md](PROGRESS.md) — current milestone, checklists, benchmarks, gotchas.
+- [docs/release.md](docs/release.md) — Linux releases built, certified and signed by VeriLib.
 
 ## Requirements
 
