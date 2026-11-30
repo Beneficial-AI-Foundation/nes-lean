@@ -80,7 +80,7 @@ EOF
            process object_ref mpn mutex libuv uv/net_addr uv/event_loop uv/timer uv/tcp \
            uv/udp uv/dns uv/system uv/signal openssl cadical; do
     echo "$L/runtime/$s.cpp $W/rt/obj/$(echo "$s" | tr / _ | sed "s/^\\.//").o"
-  done | xargs -P "$JOBS" -n 2 sh -c 'em++ '"$RT_FLAGS"' -c "$0" -o "$1"'
+  done | xargs -r -P "$JOBS" -n 2 sh -c 'em++ '"$RT_FLAGS"' -c "$0" -o "$1"'
   emar rcs "$W/rt/libleanrt.a" "$W"/rt/obj/*.o
 fi
 
@@ -118,10 +118,13 @@ EOF
 export LEAN_PATH; LEAN_PATH=$(dirname "$(cd "$ROOT" && elan which lean)")/../lib/lean
 export LEAN_BIN; LEAN_BIN=$(cd "$ROOT" && elan which lean)
 export L W
+# `xargs -r` throughout: GNU xargs runs its command once even on empty input (here: every
+# module's C already present, e.g. restored from the CI cache), which would run `sh -c` with
+# no module and fail as "FAIL sh". macOS xargs skips empty input and accepts -r.
 while read -r m; do
   rel=${m//./\/}
   [ -f "$W/stdc/$rel.c" ] || echo "$m"
-done < "$W/stdlib-modules.txt" | xargs -P "$JOBS" -n 1 sh -c '
+done < "$W/stdlib-modules.txt" | xargs -r -P "$JOBS" -n 1 sh -c '
   rel=$(echo "$0" | tr . /); mkdir -p "$W/stdc/$(dirname "$rel")"
   "$LEAN_BIN" --root="$L" "$L/$rel.lean" -c "$W/stdc/$rel.c" > /dev/null 2>&1 || { echo "FAIL $0"; exit 1; }'
 
@@ -137,7 +140,7 @@ mkdir -p "$W/obj"
   echo "$c $W/obj/$(echo "${c#"$ROOT"/}" | tr / _ | sed "s/^\\.//").o"
 done > "$W/objects.txt"
 while read -r c o; do [ "$o" -nt "$c" ] || echo "$c $o"; done < "$W/objects.txt" \
-  | xargs -P "$JOBS" -n 2 sh -c 'emcc '"$CFLAGS"' -c "$0" -o "$1"'
+  | xargs -r -P "$JOBS" -n 2 sh -c 'emcc '"$CFLAGS"' -c "$0" -o "$1"'
 cut -d' ' -f2 "$W/objects.txt" > "$W/link.rsp"
 
 # --- 6. bundled demo ROM ------------------------------------------------------------------
