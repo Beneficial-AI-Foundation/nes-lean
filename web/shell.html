@@ -47,6 +47,9 @@
     align-items: center; justify-content: space-between; margin-top: 12px;
   }
   #status { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+  .vol { display: inline-block; min-width: 3.2em; color: var(--muted); font-size: 14px;
+    font-variant-numeric: tabular-nums; margin-right: 6px; }
+  #voldown, #volup { min-width: 2.4em; padding-left: 0; padding-right: 0; }
   .keys {
     width: 100%; max-width: 768px; margin-top: 18px; display: grid;
     grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px 18px;
@@ -95,6 +98,10 @@
 <div class="bar">
   <span id="status"></span>
   <span>
+    <button class="ghost" id="voldown" title="Volume down" aria-label="Volume down">−</button>
+    <button class="ghost" id="mute" title="Mute" aria-label="Mute">Mute</button>
+    <button class="ghost" id="volup" title="Volume up" aria-label="Volume up">+</button>
+    <span id="vol" class="vol"></span>
     <button class="ghost" id="pause" disabled>Pause</button>
     <button class="ghost" id="other" disabled>Open another ROM</button>
   </span>
@@ -153,6 +160,7 @@
       ready = true;
       $('hint').textContent = 'Ready. Pick a game to play.';
       $('open').disabled = false;
+      applyVolume();
       // The demo ROM is bundled only when the build had it (see web/build.sh).
       fetch('roms/nes15.nes', { method: 'HEAD' }).then((r) => {
         if (!r.ok) return;
@@ -214,6 +222,30 @@
     $('pause').textContent = paused ? 'Resume' : 'Pause';
     $('canvas').focus();
   };
+
+  // Volume: 0–100 % in steps of 10, plus a mute toggle that keeps the level. Remembered
+  // per browser when storage is available.
+  let volume = 100, muted = false;
+  try {
+    const v = JSON.parse(localStorage.getItem('nes-volume') || 'null');
+    if (v) { volume = Math.min(100, Math.max(0, v.volume | 0)); muted = !!v.muted; }
+  } catch (e) {}
+  function applyVolume() {
+    $('vol').textContent = muted ? 'muted' : volume + '%';
+    $('mute').textContent = muted ? 'Unmute' : 'Mute';
+    $('voldown').disabled = !muted && volume === 0;
+    $('volup').disabled = !muted && volume === 100;
+    if (ready) Module.ccall('nes_web_volume', null, ['number'], [muted ? 0 : volume]);
+    try { localStorage.setItem('nes-volume', JSON.stringify({ volume, muted })); } catch (e) {}
+  }
+  function changeVolume(d) {
+    muted = false; volume = Math.min(100, Math.max(0, volume + d)); applyVolume();
+    if (loaded) $('canvas').focus();
+  }
+  $('voldown').onclick = () => changeVolume(-10);
+  $('volup').onclick = () => changeVolume(10);
+  $('mute').onclick = () => { muted = !muted; applyVolume(); if (loaded) $('canvas').focus(); };
+  applyVolume();
 
   for (const ev of ['dragenter', 'dragover']) stage.addEventListener(ev, (e) => {
     e.preventDefault(); stage.classList.add('drag');
