@@ -216,4 +216,6 @@ EMSCRIPTEN_KEEPALIVE int nes_web_load(const char *path) { return nes_play_load_f
 EMSCRIPTEN_KEEPALIVE const char *nes_web_status(void) { return status; }
 EMSCRIPTEN_KEEPALIVE uint32_t nes_web_frames(void) { return frames_run; }
 EMSCRIPTEN_KEEPALIVE void nes_web_pause(int p) { if (sess) { paused = p; next_ns = SDL_GetTicksNS(); } }
+/* Volume in percent (0 = mute, 100 = unchanged); applied as the audio stream's gain. */
+EMSCRIPTEN_KEEPALIVE void nes_web_volume(int pct) { if (aud) SDL_SetAudioStreamGain(aud, (float)pct / 100.0f); }
 #endif
