@@ -22,6 +22,8 @@ INC=$W/rt/include
 mkdir -p "$W" "$SITE"
 command -v emcc > /dev/null || { echo "emcc not found: install Emscripten" >&2; exit 1; }
 JOBS=$(sysctl -n hw.ncpu 2> /dev/null || nproc)
+# Every `xargs` below takes -r: when the caches leave nothing to rebuild its input is empty,
+# and GNU xargs (Linux CI) would otherwise still run the command once, with no arguments.
 
 # --- 1. Lean sources at the pinned version -----------------------------------------------
 if [ ! -d "$W/lean4" ]; then
