@@ -1,0 +1,55 @@
+# VeriLib release recipe (docs/release.md). It says what the build needs and how to run it,
+# never where to download anything: VeriLib takes the repository and commit from the release
+# request, pins every input itself, builds twice offline as the unprivileged user `builder`,
+# and publishes only if both archives are byte for byte equal.
+
+[app]
+slug = "nes-lean"
+lean_toolchain = "leanprover/lean4:v4.36.0"   # must match lean-toolchain
+platform = "linux/amd64"
+output = "nes-lean-linux-x86_64.tar.gz"
+reproducible = true
+
+[build]
+# Debian 12 names. gcc, make, pkg-config: Lean's C output and the lakefile's SDL3 flags;
+# python3: the image and WAV suites decode their PNG/WAV output with it as a cross-check;
+# cmake and the -dev packages: SDL3 (X11 video, ALSA and PulseAudio sound; SDL loads the
+# libraries at run time, the headers are needed to build it).
+system_packages = [
+  "gcc", "make", "cmake", "pkg-config", "python3",
+  "libx11-dev", "libxext-dev", "libxrandr-dev", "libxcursor-dev", "libxfixes-dev",
+  "libxi-dev", "libxss-dev", "libxtst-dev",
+  "libasound2-dev", "libpulse-dev",
+]
+steps = [
+  "mkdir -p /build/batteries /build/sdl3-src",
+  "tar -xzf /deps/batteries/batteries-b4b25a3886a16daacaf6615c2eea7170a6e8f458.tar.gz -C /build/batteries --strip-components=1",
+  "tar -xzf /deps/sdl3/SDL3-3.4.20.tar.gz -C /build/sdl3-src --strip-components=1",
+  "cmake -S /build/sdl3-src -B /build/sdl3-build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/build/sdl3 -DCMAKE_INSTALL_LIBDIR=lib -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_INSTALL_DOCS=OFF -DSDL_RPATH=OFF -DSDL_X11=ON -DSDL_WAYLAND=OFF -DSDL_KMSDRM=OFF -DSDL_ALSA=ON -DSDL_PULSEAUDIO=ON -DSDL_PIPEWIRE=OFF -DSDL_JACK=OFF -DSDL_SNDIO=OFF -DSDL_OSS=OFF -DSDL_DBUS=OFF -DSDL_IBUS=OFF -DSDL_LIBUDEV=OFF -DSDL_HIDAPI_LIBUSB=OFF -DSDL_LIBURING=OFF -DSDL_FRIBIDI=OFF -DSDL_LIBTHAI=OFF",
+  "cmake --build /build/sdl3-build && cmake --install /build/sdl3-build",
+  # build (batteries from /build/batteries, not the network), the sorry/native_decide check,
+  # `lake test` (axiom check + every suite whose data is in the repository), deterministic pack
+  "sh packaging/linux/build-release.sh /opt/lean /build/batteries /build/sdl3 /build/sdl3-src /out/nes-lean-linux-x86_64.tar.gz",
+]
+
+[lean]                      # the Lean code the certificate is about
+src_dir = "."
+modules = ["Nes"]           # the emulator library: spec, implementation and proofs (not read by VeriLib yet)
+exe_root = "Main"
+
+[[source]]                  # third-party sources: name, version and hash only (pinned by VeriLib)
+# The one Lake dependency (lakefile.lean `require batteries`), at the revision in
+# lake-manifest.json: GitHub's archive of that commit
+# (github.com/leanprover-community/batteries/archive/<rev>.tar.gz). Change it together with
+# the manifest.
+name = "batteries"
+version = "b4b25a3886a16daacaf6615c2eea7170a6e8f458"
+file = "batteries-b4b25a3886a16daacaf6615c2eea7170a6e8f458.tar.gz"
+sha256 = "dfb91e30d8a0f7665d3b7c1ca7ffcae70e973d35a6a6cea09a913589a64fd016"
+
+[[source]]
+# SDL3 for nes-play (github.com/libsdl-org/SDL release-3.4.20, asset SDL3-3.4.20.tar.gz).
+name = "sdl3"
+version = "3.4.20"
+file = "SDL3-3.4.20.tar.gz"
+sha256 = "f3bb06f55bed9557227a700af2ea62e49497ebdf58037732a731a5fb3ef8581f"

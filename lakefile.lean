@@ -51,6 +51,12 @@ lean_exe «nes-play» where
   moreLeancArgs := #["-O3", "-DNDEBUG"]
   moreLinkObjs := #[playNative.o]
   -- macOS: the shim's entry point keeps the main thread for Cocoa (see Play/native.c).
+  -- Linux: Lean links with its bundled clang/ld.lld against its own old glibc stubs
+  -- (`--sysroot`); a system- or source-built libSDL3.so references newer glibc symbol
+  -- versions, resolved by the system glibc at run time, so let shared libraries keep
+  -- undefined symbols (as safe-pdf does for Tk; docs/release.md).
   moreLinkArgs := run_io do
     let darwin := System.Platform.isOSX
+    let linux := !darwin && !System.Platform.isWindows
     return (← sdl3Flags "--libs") ++ (if darwin then #["-Wl,-e,_nes_play_entry"] else #[])
+      ++ (if linux then #["-Wl,--allow-shlib-undefined"] else #[])
