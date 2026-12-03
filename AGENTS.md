@@ -1,8 +1,9 @@
 # Conventions for changes to nes-lean
 
 - Layout: SRC/LEAN is the Lake project with CODE (implementation), SPEC (statements) and PROOF
-  (proofs). CODE imports neither SPEC nor PROOF; SPEC imports CODE only. Modules: `Nes.*` in
-  CODE, `NesSpec.*` in SPEC, `NesProofs.*` in PROOF (each library has its folder as `srcDir`).
+  (proofs). CODE imports neither SPEC nor PROOF; SPEC imports CODE only. Module names start with
+  their folder (`CODE.Nes.*`, `SPEC.NesSpec.*`, `PROOF.NesProofs.*`; no `srcDir`), because
+  VeriLib's atomizer looks for every module at its module path.
 - Every guarantee is `def <name> : Prop` in SPEC with a `/--PRIMARY SPEC` or `/--SECONDARY SPEC`
   English description, and exactly one `theorem <name> : NesSpec.<name>` in PROOF
   (`NesProofs.<name>`, in PROOF/NesProofs/Specs/). It may restate the theorem that proves it

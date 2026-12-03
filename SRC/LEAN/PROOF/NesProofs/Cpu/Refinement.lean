@@ -1,8 +1,8 @@
-import NesProofs.Cpu.Refinement.SuffixRmw
-import NesProofs.Cpu.Refinement.SuffixBranch
-import NesProofs.Cpu.Refinement.SuffixControl
-import NesProofs.Cpu.Refinement.SuffixStack
-import NesProofs.Cpu.Refinement.Classes
+import PROOF.NesProofs.Cpu.Refinement.SuffixRmw
+import PROOF.NesProofs.Cpu.Refinement.SuffixBranch
+import PROOF.NesProofs.Cpu.Refinement.SuffixControl
+import PROOF.NesProofs.Cpu.Refinement.SuffixStack
+import PROOF.NesProofs.Cpu.Refinement.Classes
 
 /-!
 # `Nes.Cpu.Proofs.Refinement` — T-REF-1 (top level)

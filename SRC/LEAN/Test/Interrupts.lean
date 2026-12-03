@@ -1,4 +1,4 @@
-import Nes.Cpu.Core
+import CODE.Nes.Cpu.Core
 import Test.Harte
 
 /-!

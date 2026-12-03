@@ -1,5 +1,5 @@
-import NesProofs.Ppu.Sprites
-import NesSpec.SECONDARY_SPECS.Sprites
+import PROOF.NesProofs.Ppu.Sprites
+import SPEC.NesSpec.SECONDARY_SPECS.Sprites
 
 /-! Proofs of the specs: each restates the theorem(s) that prove it. -/
 

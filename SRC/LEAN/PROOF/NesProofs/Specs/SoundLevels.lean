@@ -1,6 +1,6 @@
-import NesProofs.Apu.Dmc
-import NesProofs.Apu.Mixer
-import NesSpec.SPECS_FOR_HUMANS.Stability.SoundLevels
+import PROOF.NesProofs.Apu.Dmc
+import PROOF.NesProofs.Apu.Mixer
+import SPEC.NesSpec.SPECS_FOR_HUMANS.Stability.SoundLevels
 
 /-! Proofs of the specs: each restates the theorem(s) that prove it. -/
 

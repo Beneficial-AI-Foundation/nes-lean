@@ -1,5 +1,5 @@
-import Nes
-import NesSpec.Model.PpuDeclarative
+import CODE.Nes
+import SPEC.NesSpec.Model.PpuDeclarative
 
 /-!
 # Declarative renderer vs the PPU pipeline on static frames (T-PPU-6 evidence)

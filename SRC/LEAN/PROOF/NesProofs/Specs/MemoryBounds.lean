@@ -1,6 +1,6 @@
-import NesProofs.Cart.Banks
-import NesProofs.Cart.MMC3
-import NesSpec.SPECS_FOR_HUMANS.Stability.MemoryBounds
+import PROOF.NesProofs.Cart.Banks
+import PROOF.NesProofs.Cart.MMC3
+import SPEC.NesSpec.SPECS_FOR_HUMANS.Stability.MemoryBounds
 
 /-! Proofs of the specs: each restates the theorem(s) that prove it. -/
 

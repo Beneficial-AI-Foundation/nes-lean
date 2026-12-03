@@ -1,5 +1,5 @@
-import Nes.Cpu.Micro
-import Nes.Cpu.Isa
+import CODE.Nes.Cpu.Micro
+import CODE.Nes.Cpu.Isa
 import Test.Harte
 
 /-!

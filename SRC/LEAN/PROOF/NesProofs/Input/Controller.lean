@@ -1,5 +1,5 @@
-import Nes.Input.Controller
-import NesSpec.Model.Input.Controller
+import CODE.Nes.Input.Controller
+import SPEC.NesSpec.Model.Input.Controller
 
 /-!
 # `Nes.Input.Proofs.Controller` — standard-controller read protocol

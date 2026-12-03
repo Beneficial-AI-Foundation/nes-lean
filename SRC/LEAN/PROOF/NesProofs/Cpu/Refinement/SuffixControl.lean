@@ -1,4 +1,4 @@
-import NesProofs.Cpu.Refinement.Classes
+import PROOF.NesProofs.Cpu.Refinement.Classes
 
 /-!
 # `Nes.Cpu.Proofs.Refinement.SuffixControl` — T-REF-1 for the control-flow classes

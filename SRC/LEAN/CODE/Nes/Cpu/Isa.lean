@@ -1,6 +1,6 @@
-import Nes.Cpu.Types
-import Nes.Cpu.Decode
-import Nes.Cpu.Alu
+import CODE.Nes.Cpu.Types
+import CODE.Nes.Cpu.Decode
+import CODE.Nes.Cpu.Alu
 
 /-!
 # `Nes.Cpu.Isa` — instruction-level semantics of the 2A03

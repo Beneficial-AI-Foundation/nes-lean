@@ -1,7 +1,7 @@
-import NesProofs.System.Clock
-import NesProofs.System.Dma
-import NesProofs.Cpu.InterruptsLatency
-import NesSpec.Model.System.Interrupts
+import PROOF.NesProofs.System.Clock
+import PROOF.NesProofs.System.Dma
+import PROOF.NesProofs.Cpu.InterruptsLatency
+import SPEC.NesSpec.Model.System.Interrupts
 
 /-!
 # `Nes.System.Proofs.Interrupts` — T-SYS-4: interrupt delivery in the whole machine

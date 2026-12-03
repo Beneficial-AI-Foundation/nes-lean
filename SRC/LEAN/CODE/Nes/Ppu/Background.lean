@@ -1,4 +1,4 @@
-import Nes.Ppu.Types
+import CODE.Nes.Ppu.Types
 
 /-!
 # `Nes.Ppu.Background` — background fetch pipeline and shifters

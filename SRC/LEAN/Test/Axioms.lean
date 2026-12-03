@@ -1,5 +1,5 @@
 import Lean
-import NesProofs
+import PROOF.NesProofs
 
 /-!
 # Axiom check

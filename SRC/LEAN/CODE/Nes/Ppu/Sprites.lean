@@ -1,4 +1,4 @@
-import Nes.Ppu.Types
+import CODE.Nes.Ppu.Types
 
 /-!
 # `Nes.Ppu.Sprites` — sprite evaluation (dots 1–256) and sprite fetches (dots 257–320)

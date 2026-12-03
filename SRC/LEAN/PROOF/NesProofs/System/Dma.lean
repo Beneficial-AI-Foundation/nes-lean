@@ -1,5 +1,5 @@
-import NesProofs.System.Clock
-import NesSpec.Model.System.Dma
+import PROOF.NesProofs.System.Clock
+import SPEC.NesSpec.Model.System.Dma
 
 namespace Nes.System.Proofs
 

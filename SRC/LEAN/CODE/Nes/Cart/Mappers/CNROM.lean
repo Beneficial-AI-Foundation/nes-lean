@@ -1,4 +1,4 @@
-import Nes.Cart.Mappers.NROM
+import CODE.Nes.Cart.Mappers.NROM
 
 /-!
 # `Nes.Cart.Mappers.CNROM` — mapper 3

@@ -32,7 +32,7 @@ if grep -q "declaration uses 'sorry'" "$work/build.log"; then echo "sorry in the
 # 2. Checks: the axiom audit of specs.csv, then the test driver (which also runs the axiom check
 #    of Test/Axioms.lean). Suites whose third-party data (nestest, blargg ROMs, SingleStepTests;
 #    SRC/scripts/fetch-testdata.sh) is not in the repository report "skipped" offline; CI runs them.
-python3 "$root/SRC/packaging/check_axioms.py" "$root/specs.csv" NesProofs NesProofs
+python3 "$root/SRC/packaging/check_axioms.py" "$root/specs.csv" NesProofs PROOF.NesProofs
 lake test
 
 # 3. Stage.

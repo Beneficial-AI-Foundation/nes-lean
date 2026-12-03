@@ -1,5 +1,5 @@
-import Nes.Cart.Mapper
-import NesSpec.Model.Cart.MMC1
+import CODE.Nes.Cart.Mapper
+import SPEC.NesSpec.Model.Cart.MMC1
 
 /-!
 # T-CART-3 — the MMC1 shift register

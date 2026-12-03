@@ -1,5 +1,5 @@
-import NesProofs.Cpu.Isa
-import NesSpec.SECONDARY_SPECS.MemoryAddressing
+import PROOF.NesProofs.Cpu.Isa
+import SPEC.NesSpec.SECONDARY_SPECS.MemoryAddressing
 
 /-! Proofs of the specs: each restates the theorem(s) that prove it. -/
 

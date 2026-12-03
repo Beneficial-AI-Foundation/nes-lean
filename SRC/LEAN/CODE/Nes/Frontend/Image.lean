@@ -1,4 +1,4 @@
-import Nes.Frontend.Palette
+import CODE.Nes.Frontend.Palette
 
 /-!
 # `Nes.Frontend.Image` — frame → RGB → PPM / PNG, and the golden frame hash

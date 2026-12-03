@@ -1,4 +1,4 @@
-import Nes.Ppu.Data
+import CODE.Nes.Ppu.Data
 
 /-!
 # `Nes.Ppu.Proofs.Data` — T-PPU-7 (`$2007` read buffer)

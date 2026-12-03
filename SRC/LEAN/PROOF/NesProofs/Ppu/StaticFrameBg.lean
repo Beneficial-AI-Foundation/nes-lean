@@ -1,5 +1,5 @@
-import NesSpec.Model.PpuDeclarative
-import NesProofs.Ppu.Shifter
+import SPEC.NesSpec.Model.PpuDeclarative
+import PROOF.NesProofs.Ppu.Shifter
 
 /-!
 # `Nes.Ppu.Proofs.StaticFrameBg` — T-PPU-6, background half

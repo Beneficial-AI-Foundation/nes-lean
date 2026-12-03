@@ -1,5 +1,5 @@
-import Nes.Frontend.Wav
-import Nes.Apu.Mixer
+import CODE.Nes.Frontend.Wav
+import CODE.Nes.Apu.Mixer
 
 /-!
 # WAV / downsampler tests (`Nes.Frontend.Wav`)

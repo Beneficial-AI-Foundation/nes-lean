@@ -1,6 +1,6 @@
-import Nes.System.Nes
-import NesProofs.Ppu.Timing
-import NesSpec.Model.System.Clock
+import CODE.Nes.System.Nes
+import PROOF.NesProofs.Ppu.Timing
+import SPEC.NesSpec.Model.System.Clock
 
 namespace Nes.System.Proofs
 

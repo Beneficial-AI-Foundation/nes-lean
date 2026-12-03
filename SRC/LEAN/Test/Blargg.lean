@@ -1,4 +1,4 @@
-import Nes.Cpu.Core
+import CODE.Nes.Cpu.Core
 
 /-!
 # blargg CPU test ROMs (test-only system scaffolding)

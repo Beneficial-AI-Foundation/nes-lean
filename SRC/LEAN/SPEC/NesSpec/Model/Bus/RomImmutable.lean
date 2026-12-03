@@ -1,6 +1,6 @@
-import Nes.Cart.Mapper
+import CODE.Nes.Cart.Mapper
 
-/-! Definitions used to state the specs, moved here from `NesProofs.Bus.RomImmutable`. -/
+/-! Definitions used to state the specs, moved here from `PROOF.NesProofs.Bus.RomImmutable`. -/
 
 namespace Nes.Cart
 /-- A state-changing cartridge bus operation (reads do not change a `Cart`). -/

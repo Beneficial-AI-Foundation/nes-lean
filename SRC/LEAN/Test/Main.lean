@@ -1,4 +1,4 @@
-import Nes
+import CODE.Nes
 import Test.Axioms
 import Test.CpuIsa
 import Test.CpuMicro

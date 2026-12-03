@@ -1,8 +1,8 @@
-import Nes.Ppu.Timing
-import Nes.Ppu.Registers
-import Nes.Ppu.Background
-import Nes.Ppu.Sprites
-import Nes.Ppu.Render
+import CODE.Nes.Ppu.Timing
+import CODE.Nes.Ppu.Registers
+import CODE.Nes.Ppu.Background
+import CODE.Nes.Ppu.Sprites
+import CODE.Nes.Ppu.Render
 
 /-!
 # `Nes.Ppu.Step` — one PPU dot: timing + background + sprites + pixel

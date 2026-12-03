@@ -1,5 +1,5 @@
-import NesProofs.System.Clock
-import NesSpec.SECONDARY_SPECS.ClockAndFrames
+import PROOF.NesProofs.System.Clock
+import SPEC.NesSpec.SECONDARY_SPECS.ClockAndFrames
 
 /-! Proofs of the specs: each restates the theorem(s) that prove it. -/
 

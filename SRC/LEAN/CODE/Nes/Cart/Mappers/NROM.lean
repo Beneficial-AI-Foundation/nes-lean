@@ -1,4 +1,4 @@
-import Nes.Cart.Ines
+import CODE.Nes.Cart.Ines
 
 /-!
 # `Nes.Cart.Mappers.NROM` — mapper 0

@@ -1,12 +1,12 @@
-import Nes.System.Nes
-import NesProofs.Bus.Mirroring
-import NesProofs.Input.Controller
-import NesProofs.System.Clock
-import NesProofs.System.Determinism
-import NesProofs.System.Dma
-import NesProofs.System.Interrupts
-import NesProofs.System.SaveState
-import NesSpec.SPECS_FOR_HUMANS.Correctness.Console
+import CODE.Nes.System.Nes
+import PROOF.NesProofs.Bus.Mirroring
+import PROOF.NesProofs.Input.Controller
+import PROOF.NesProofs.System.Clock
+import PROOF.NesProofs.System.Determinism
+import PROOF.NesProofs.System.Dma
+import PROOF.NesProofs.System.Interrupts
+import PROOF.NesProofs.System.SaveState
+import SPEC.NesSpec.SPECS_FOR_HUMANS.Correctness.Console
 
 /-! Proofs of the specs: each restates the theorem(s) that prove it. -/
 

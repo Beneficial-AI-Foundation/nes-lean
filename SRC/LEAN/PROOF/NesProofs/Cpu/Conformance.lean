@@ -1,5 +1,5 @@
-import Nes.Cpu.Isa
-import NesSpec.Model.Cpu.Conformance
+import CODE.Nes.Cpu.Isa
+import SPEC.NesSpec.Model.Cpu.Conformance
 
 /-!
 # `Nes.Cpu.Proofs.Conformance` — T-CPU-8 (SingleStepTests cases as theorems)

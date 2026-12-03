@@ -1,6 +1,6 @@
-import NesProofs.Cpu.Interrupts
-import NesProofs.Cpu.InterruptsHijack
-import NesSpec.Model.Cpu.InterruptsLatency
+import PROOF.NesProofs.Cpu.Interrupts
+import PROOF.NesProofs.Cpu.InterruptsHijack
+import SPEC.NesSpec.Model.Cpu.InterruptsLatency
 
 /-!
 # `Nes.Cpu.Proofs.InterruptsLatency` — T-CPU-7: NMI latency end to end over `Core`

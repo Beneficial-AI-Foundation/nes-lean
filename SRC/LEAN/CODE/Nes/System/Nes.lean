@@ -1,13 +1,13 @@
-import Nes.Cpu.Core
-import Nes.Ppu.Step
-import Nes.Ppu.Data
-import Nes.Cart.Mapper
-import Nes.Input.Controller
-import Nes.Bus.Map
-import Nes.Bus.OpenBus
-import Nes.Bus.Dma
-import Nes.Apu.Apu
-import Nes.Frontend.Wav
+import CODE.Nes.Cpu.Core
+import CODE.Nes.Ppu.Step
+import CODE.Nes.Ppu.Data
+import CODE.Nes.Cart.Mapper
+import CODE.Nes.Input.Controller
+import CODE.Nes.Bus.Map
+import CODE.Nes.Bus.OpenBus
+import CODE.Nes.Bus.Dma
+import CODE.Nes.Apu.Apu
+import CODE.Nes.Frontend.Wav
 
 /-!
 # `Nes.System.Nes` — the machine and its master clock

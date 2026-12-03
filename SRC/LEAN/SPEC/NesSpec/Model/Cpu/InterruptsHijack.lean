@@ -1,6 +1,6 @@
-import NesSpec.Model.Cpu.Interrupts
+import SPEC.NesSpec.Model.Cpu.Interrupts
 
-/-! Definitions used to state the specs, moved here from `NesProofs.Cpu.InterruptsHijack`. -/
+/-! Definitions used to state the specs, moved here from `PROOF.NesProofs.Cpu.InterruptsHijack`. -/
 
 namespace Nes.Cpu.Proofs
 set_option linter.unusedSimpArgs false

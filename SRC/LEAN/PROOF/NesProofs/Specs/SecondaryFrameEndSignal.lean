@@ -1,5 +1,5 @@
-import NesProofs.Ppu.Vblank
-import NesSpec.SECONDARY_SPECS.FrameEndSignal
+import PROOF.NesProofs.Ppu.Vblank
+import SPEC.NesSpec.SECONDARY_SPECS.FrameEndSignal
 
 /-! Proofs of the specs: each restates the theorem(s) that prove it. -/
 

@@ -1,5 +1,5 @@
-import NesProofs.Cpu.Refinement.Prefix
-import NesSpec.SECONDARY_SPECS.CycleAccurateProcessor
+import PROOF.NesProofs.Cpu.Refinement.Prefix
+import SPEC.NesSpec.SECONDARY_SPECS.CycleAccurateProcessor
 
 /-! Proofs of the specs: each restates the theorem(s) that prove it. -/
 

@@ -1,4 +1,4 @@
-import Nes.Ppu.Render
+import CODE.Nes.Ppu.Render
 
 /-!
 # Sprite evaluation / fetch / render tests

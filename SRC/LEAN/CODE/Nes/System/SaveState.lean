@@ -1,5 +1,5 @@
-import Nes.System.Nes
-import Nes.Frontend.Image
+import CODE.Nes.System.Nes
+import CODE.Nes.Frontend.Image
 
 /-!
 # `Nes.System.SaveState` — save states and input scripts (PLAN §5.5)

@@ -1,5 +1,5 @@
-import Nes.Ppu.Registers
-import Nes.Bus.Map
+import CODE.Nes.Ppu.Registers
+import CODE.Nes.Bus.Map
 
 /-!
 # `Nes.Ppu.Data` — `$2007` PPUDATA read buffer

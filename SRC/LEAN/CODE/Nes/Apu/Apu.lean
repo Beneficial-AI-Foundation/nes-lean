@@ -1,9 +1,9 @@
-import Nes.Apu.FrameCounter
-import Nes.Apu.Pulse
-import Nes.Apu.Triangle
-import Nes.Apu.Noise
-import Nes.Apu.Dmc
-import Nes.Apu.Mixer
+import CODE.Nes.Apu.FrameCounter
+import CODE.Nes.Apu.Pulse
+import CODE.Nes.Apu.Triangle
+import CODE.Nes.Apu.Noise
+import CODE.Nes.Apu.Dmc
+import CODE.Nes.Apu.Mixer
 
 /-!
 # `Nes.Apu.Apu` — the composed APU (2A03 sound part)

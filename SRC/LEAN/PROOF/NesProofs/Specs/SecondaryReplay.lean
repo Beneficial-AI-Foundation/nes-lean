@@ -1,5 +1,5 @@
-import NesProofs.System.Determinism
-import NesSpec.SECONDARY_SPECS.Replay
+import PROOF.NesProofs.System.Determinism
+import SPEC.NesSpec.SECONDARY_SPECS.Replay
 
 /-! Proofs of the specs: each restates the theorem(s) that prove it. -/
 

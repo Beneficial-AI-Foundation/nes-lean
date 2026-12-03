@@ -1,5 +1,5 @@
-import NesProofs.Apu.Mixer
-import NesSpec.SECONDARY_SPECS.SoundMixing
+import PROOF.NesProofs.Apu.Mixer
+import SPEC.NesSpec.SECONDARY_SPECS.SoundMixing
 
 /-! Proofs of the specs: each restates the theorem(s) that prove it. -/
 

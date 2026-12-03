@@ -1,5 +1,5 @@
-import Nes.Cpu.Micro
-import Nes.Cpu.Interrupts
+import CODE.Nes.Cpu.Micro
+import CODE.Nes.Cpu.Interrupts
 
 /-!
 # `Nes.Cpu.Core` — the clocked CPU core: `Micro` + `Interrupts`

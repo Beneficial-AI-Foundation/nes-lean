@@ -22,5 +22,5 @@ steps = [
 # The Lean code the certificate is about. No Lake dependencies, so no [[source]] entries.
 [lean]
 src_dir = "SRC/LEAN"
-modules = ["Nes", "NesSpec", "NesProofs"]
-exe_root = "Main"
+modules = ["CODE.Nes", "SPEC.NesSpec", "PROOF.NesProofs"]
+exe_root = "CODE.Main"

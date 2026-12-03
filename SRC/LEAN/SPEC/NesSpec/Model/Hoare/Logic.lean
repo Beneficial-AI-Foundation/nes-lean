@@ -1,7 +1,7 @@
-import Nes.Cpu.Isa
-import NesSpec.Model.Cpu.Stack
+import CODE.Nes.Cpu.Isa
+import SPEC.NesSpec.Model.Cpu.Stack
 
-/-! Definitions used to state the specs, moved here from `NesProofs.Hoare.Logic`. -/
+/-! Definitions used to state the specs, moved here from `PROOF.NesProofs.Hoare.Logic`. -/
 
 namespace Nes.Hoare
 open Nes Nes.Cpu Nes.Cpu.Proofs

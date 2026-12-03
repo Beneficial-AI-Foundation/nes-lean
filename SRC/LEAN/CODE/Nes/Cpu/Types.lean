@@ -1,4 +1,4 @@
-import Nes.Prelude.Bits
+import CODE.Nes.Prelude.Bits
 
 /-!
 # `Nes.Cpu.Types` — 2A03 registers, status flags, CPU state

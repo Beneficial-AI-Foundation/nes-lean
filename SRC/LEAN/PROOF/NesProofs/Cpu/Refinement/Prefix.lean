@@ -1,5 +1,5 @@
-import NesProofs.Cpu.Refinement.Core
-import NesSpec.Model.Cpu.Refinement.Prefix
+import PROOF.NesProofs.Cpu.Refinement.Core
+import SPEC.NesSpec.Model.Cpu.Refinement.Prefix
 
 /-!
 # `Nes.Cpu.Proofs.Refinement.Prefix` — T-REF-1: the 13 addressing-mode prefixes

@@ -1,6 +1,6 @@
-import NesSpec.Model.Hoare.Tactics
+import SPEC.NesSpec.Model.Hoare.Tactics
 
-/-! Definitions used to state the specs, moved here from `NesProofs.Hoare.Examples.Homebrew`. -/
+/-! Definitions used to state the specs, moved here from `PROOF.NesProofs.Hoare.Examples.Homebrew`. -/
 
 namespace Nes.Hoare.Examples
 open Nes Nes.Cpu Nes.Cpu.Proofs Nes.Hoare

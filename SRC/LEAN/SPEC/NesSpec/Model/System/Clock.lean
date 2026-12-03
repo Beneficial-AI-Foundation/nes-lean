@@ -1,7 +1,7 @@
-import Nes.System.Nes
-import NesSpec.Model.Ppu.Timing
+import CODE.Nes.System.Nes
+import SPEC.NesSpec.Model.Ppu.Timing
 
-/-! Definitions used to state the specs, moved here from `NesProofs.System.Clock`. -/
+/-! Definitions used to state the specs, moved here from `PROOF.NesProofs.System.Clock`. -/
 
 namespace Nes.System.Proofs
 open Nes.System Nes.Ppu Nes.Ppu.Proofs Nes.Bus

@@ -1,5 +1,5 @@
-import Nes.Cpu.Micro
-import NesSpec.Model.Cpu.Refinement.Core
+import CODE.Nes.Cpu.Micro
+import SPEC.NesSpec.Model.Cpu.Refinement.Core
 
 /-!
 # `Nes.Cpu.Proofs.Refinement.Core` — T-REF-1 framework: running the micro-machine symbolically

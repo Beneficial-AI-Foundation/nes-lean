@@ -1,4 +1,4 @@
-import Nes.Ppu.Sprites
+import CODE.Nes.Ppu.Sprites
 
 /-!
 # `Nes.Ppu.Declarative` — reference renderer for a static frame (right-hand side of T-PPU-6)

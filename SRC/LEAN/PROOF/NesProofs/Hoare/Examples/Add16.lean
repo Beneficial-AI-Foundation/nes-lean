@@ -1,5 +1,5 @@
-import NesProofs.Hoare.Tactics
-import NesProofs.Cpu.Alu
+import PROOF.NesProofs.Hoare.Tactics
+import PROOF.NesProofs.Cpu.Alu
 
 /-!
 # `Nes.Hoare.Examples.Add16` — a verified 16-bit add

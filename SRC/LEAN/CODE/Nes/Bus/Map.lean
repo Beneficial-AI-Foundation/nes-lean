@@ -1,4 +1,4 @@
-import Nes.Cart.Mirroring
+import CODE.Nes.Cart.Mirroring
 
 /-!
 # `Nes.Bus.Map` — CPU and PPU address decode

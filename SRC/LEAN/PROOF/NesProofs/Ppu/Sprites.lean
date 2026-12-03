@@ -1,5 +1,5 @@
-import Nes.Ppu.Sprites
-import NesSpec.Model.Ppu.Sprites
+import CODE.Nes.Ppu.Sprites
+import SPEC.NesSpec.Model.Ppu.Sprites
 
 /-!
 # `Nes.Ppu.Proofs.Sprites` — T-PPU-3 (sprite evaluation)

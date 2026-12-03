@@ -1,6 +1,6 @@
-import Nes.Apu.Pulse
-import Nes.Apu.Noise
-import NesSpec.Model.Apu.Units
+import CODE.Nes.Apu.Pulse
+import CODE.Nes.Apu.Noise
+import SPEC.NesSpec.Model.Apu.Units
 
 /-!
 # `Nes.Apu.Proofs.Units` — facts about the APU length counter, envelope, sweep and noise LFSR

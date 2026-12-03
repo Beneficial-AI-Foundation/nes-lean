@@ -1,5 +1,5 @@
-import NesProofs.Hoare.Rules
-import NesSpec.SECONDARY_SPECS.ProgramReasoning
+import PROOF.NesProofs.Hoare.Rules
+import SPEC.NesSpec.SECONDARY_SPECS.ProgramReasoning
 
 /-! Proofs of the specs: each restates the theorem(s) that prove it. -/
 

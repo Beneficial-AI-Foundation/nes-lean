@@ -1,6 +1,6 @@
-import Nes.Cpu.Isa
-import NesProofs.Cpu.Stack
-import NesSpec.Model.Hoare.Logic
+import CODE.Nes.Cpu.Isa
+import PROOF.NesProofs.Cpu.Stack
+import SPEC.NesSpec.Model.Hoare.Logic
 
 /-!
 # `Nes.Hoare.Logic` — a Hoare logic over `Cpu.Isa`

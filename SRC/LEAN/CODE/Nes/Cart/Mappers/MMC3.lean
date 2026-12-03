@@ -1,4 +1,4 @@
-import Nes.Cart.Ines
+import CODE.Nes.Cart.Ines
 
 /-!
 # `Nes.Cart.Mappers.MMC3` — mapper 4 (MMC3 / TxROM)

@@ -1,6 +1,6 @@
-import NesSpec.Model.Hoare.Logic
+import SPEC.NesSpec.Model.Hoare.Logic
 
-/-! Definitions used to state the specs, moved here from `NesProofs.Hoare.Rules`. -/
+/-! Definitions used to state the specs, moved here from `PROOF.NesProofs.Hoare.Rules`. -/
 
 namespace Nes.Hoare
 open Nes Nes.Cpu Nes.Cpu.Proofs

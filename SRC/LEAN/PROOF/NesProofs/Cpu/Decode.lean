@@ -1,5 +1,5 @@
-import Nes.Cpu.Decode
-import NesSpec.Model.Cpu.Decode
+import CODE.Nes.Cpu.Decode
+import SPEC.NesSpec.Model.Cpu.Decode
 
 /-!
 # `Nes.Cpu.Proofs.Decode` — T-CPU-3 (decoder structure) and T-CPU-4 (cycle table)

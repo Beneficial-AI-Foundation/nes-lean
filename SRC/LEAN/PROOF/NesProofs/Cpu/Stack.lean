@@ -1,5 +1,5 @@
-import Nes.Cpu.Isa
-import NesSpec.Model.Cpu.Stack
+import CODE.Nes.Cpu.Isa
+import SPEC.NesSpec.Model.Cpu.Stack
 
 /-!
 # `Nes.Cpu.Proofs.Stack` — T-CPU-6 (stack discipline)

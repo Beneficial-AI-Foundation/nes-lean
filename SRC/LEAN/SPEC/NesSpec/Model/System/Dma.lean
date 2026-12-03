@@ -1,6 +1,6 @@
-import NesSpec.Model.System.Clock
+import SPEC.NesSpec.Model.System.Clock
 
-/-! Definitions used to state the specs, moved here from `NesProofs.System.Dma`. -/
+/-! Definitions used to state the specs, moved here from `PROOF.NesProofs.System.Dma`. -/
 
 namespace Nes.System.Proofs
 open Nes.System Nes.Ppu Nes.Bus

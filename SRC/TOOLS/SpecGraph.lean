@@ -21,7 +21,7 @@ wraps counts as the proof of that spec too (`wrapped`).
 -/
 
 /-- Root module of the proofs, the spec namespace, and the namespaces that belong to this project. -/
-def proofRoot : Name := `NesProofs
+def proofRoot : Name := `PROOF.NesProofs
 def specNs : Name := `NesSpec
 def ourRoots : List Name := [`NesSpec, `NesProofs, `Nes]
 

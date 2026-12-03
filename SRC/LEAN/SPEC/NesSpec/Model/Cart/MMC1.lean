@@ -1,6 +1,6 @@
-import Nes.Cart.Mapper
+import CODE.Nes.Cart.Mapper
 
-/-! Definitions used to state the specs, moved here from `NesProofs.Cart.MMC1`. -/
+/-! Definitions used to state the specs, moved here from `PROOF.NesProofs.Cart.MMC1`. -/
 
 namespace Nes.Cart.Mmc1
 /-- The 5-bit value carried by five serial writes (bit 0 of each, first write = bit 0). -/

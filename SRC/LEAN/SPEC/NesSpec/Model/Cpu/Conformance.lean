@@ -1,6 +1,6 @@
-import Nes.Cpu.Isa
+import CODE.Nes.Cpu.Isa
 
-/-! Definitions used to state the specs, moved here from `NesProofs.Cpu.Conformance`. -/
+/-! Definitions used to state the specs, moved here from `PROOF.NesProofs.Cpu.Conformance`. -/
 
 namespace Nes.Cpu.Proofs
 open Nes.Cpu

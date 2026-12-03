@@ -1,4 +1,4 @@
-import Nes.Cpu.Isa
+import CODE.Nes.Cpu.Isa
 
 /-!
 # `Nes.Cpu.Micro` — cycle-level 2A03 microcode

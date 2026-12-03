@@ -1,4 +1,4 @@
-import Nes.Cpu.Isa
+import CODE.Nes.Cpu.Isa
 import Test.Harte
 import Test.Nestest
 

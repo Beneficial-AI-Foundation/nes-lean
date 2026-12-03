@@ -1,4 +1,4 @@
-import Nes.Cart.Mirroring
+import CODE.Nes.Cart.Mirroring
 
 /-!
 # `Nes.Cart.Ines` — iNES / NES 2.0 header, serializer, and the immutable ROM image

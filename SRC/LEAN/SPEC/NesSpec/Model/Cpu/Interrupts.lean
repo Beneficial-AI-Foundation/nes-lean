@@ -1,6 +1,6 @@
-import Nes.Cpu.Core
+import CODE.Nes.Cpu.Core
 
-/-! Definitions used to state the specs, moved here from `NesProofs.Cpu.Interrupts`. -/
+/-! Definitions used to state the specs, moved here from `PROOF.NesProofs.Cpu.Interrupts`. -/
 
 namespace Nes.Cpu.Proofs
 set_option linter.unusedSimpArgs false

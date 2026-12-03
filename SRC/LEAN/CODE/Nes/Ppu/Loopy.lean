@@ -1,4 +1,4 @@
-import Nes.Prelude.Bits
+import CODE.Nes.Prelude.Bits
 
 /-!
 # `Nes.Ppu.Loopy` — the PPU scroll/address registers `v`, `t` ("loopy" registers)

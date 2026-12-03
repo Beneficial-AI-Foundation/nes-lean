@@ -1,6 +1,6 @@
-import Nes.Apu.FrameCounter
+import CODE.Nes.Apu.FrameCounter
 
-/-! Definitions used to state the specs, moved here from `NesProofs.Apu.FrameCounter`. -/
+/-! Definitions used to state the specs, moved here from `PROOF.NesProofs.Apu.FrameCounter`. -/
 
 namespace Nes.Apu.Proofs
 open Nes.Apu Nes.Apu.FrameCounter

@@ -1,6 +1,6 @@
-import Nes.Cpu.Core
-import NesProofs.Cpu.Refinement
-import NesSpec.Model.Cpu.Interrupts
+import CODE.Nes.Cpu.Core
+import PROOF.NesProofs.Cpu.Refinement
+import SPEC.NesSpec.Model.Cpu.Interrupts
 
 /-!
 # `Nes.Cpu.Proofs.Interrupts` — T-CPU-7: interrupt semantics

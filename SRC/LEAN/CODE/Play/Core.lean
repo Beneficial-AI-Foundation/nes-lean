@@ -1,4 +1,4 @@
-import Nes
+import CODE.Nes
 
 /-!
 # `Play.Core` — the emulator session the live players drive

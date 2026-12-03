@@ -1,4 +1,4 @@
-import Nes.Ppu.Loopy
+import CODE.Nes.Ppu.Loopy
 
 /-!
 # `Nes.Ppu.Types` — 2C02 PPU state
