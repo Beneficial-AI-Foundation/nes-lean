@@ -21,14 +21,14 @@ jobs:
 
       # Invariants first: cheap, and fail fast before the Lean build.
       # grep exits 1 on "no match" (= success here); exit 0 means a hit (= failure).
-      - name: No `sorry` / `native_decide` under Nes/
+      - name: No `sorry` / `native_decide` in CODE, SPEC, PROOF
         run: |
-          if grep -rn "sorry" Nes/; then
-            echo "::error::'sorry' found under Nes/"
+          if grep -rn "sorry" SRC/LEAN/CODE SRC/LEAN/SPEC SRC/LEAN/PROOF; then
+            echo "::error::'sorry' found in the Lean sources"
             exit 1
           fi
-          if grep -rnw "native_decide" Nes/; then
-            echo "::error::'native_decide' found under Nes/"
+          if grep -rnw "native_decide" SRC/LEAN/CODE SRC/LEAN/SPEC SRC/LEAN/PROOF; then
+            echo "::error::'native_decide' found in the Lean sources"
             exit 1
           fi
 
@@ -38,20 +38,22 @@ jobs:
       - name: Cache testdata
         uses: actions/cache@v4
         with:
-          path: testdata
-          key: testdata-${{ hashFiles('scripts/fetch-testdata.sh') }}
+          path: SRC/LEAN/testdata
+          key: testdata-${{ hashFiles('SRC/scripts/fetch-testdata.sh') }}
       - name: Fetch testdata
-        run: bash scripts/fetch-testdata.sh
+        run: bash SRC/scripts/fetch-testdata.sh
 
       # elan + toolchain from lean-toolchain, `.lake` cache (actions/cache keyed
       # on OS/arch/manifest/commit), `lake build`, then `lake test`.
       #
+      # The Lake project is SRC/LEAN.
       # Axiom check: implemented as an elaboration-time check in Test/Axioms.lean,
       # which is compiled as part of the `Test` driver. `lake test` builds that
       # target, so a disallowed axiom (sorryAx, Lean.ofReduceBool, ...) fails here.
       - name: Build, test (incl. axiom check via Test/Axioms.lean)
         uses: leanprover/lean-action@v1.7.1
         with:
+          lake-package-directory: SRC/LEAN
           auto-config: false
           build: true
           test: true

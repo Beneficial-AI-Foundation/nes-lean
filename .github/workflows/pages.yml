@@ -1,6 +1,6 @@
 name: Pages
 
-# Builds the browser player (web/build.sh) and deploys it to GitHub Pages from `main`.
+# Builds the browser player (SRC/web/build.sh) and deploys it to GitHub Pages from `main`.
 # Pull requests build it too (no deploy), so a broken web build shows up before merging.
 on:
   push:
@@ -26,15 +26,16 @@ jobs:
       - name: Cache test ROMs
         uses: actions/cache@v4
         with:
-          path: testdata/nes-test-roms
-          key: nes-test-roms-${{ hashFiles('scripts/fetch-testdata.sh') }}
+          path: SRC/LEAN/testdata/nes-test-roms
+          key: nes-test-roms-${{ hashFiles('SRC/scripts/fetch-testdata.sh') }}
       - name: Fetch test ROMs
-        run: bash scripts/fetch-testdata.sh --cpu-only
+        run: bash SRC/scripts/fetch-testdata.sh --cpu-only
 
       # elan + the pinned toolchain; `lake build PlayCore` writes the C for Nes and Play.Core.
       - name: Lean build (PlayCore)
         uses: leanprover/lean-action@v1.7.1
         with:
+          lake-package-directory: SRC/LEAN
           auto-config: false
           build: true
           build-args: PlayCore
@@ -53,20 +54,20 @@ jobs:
         uses: actions/cache@v4
         with:
           path: |
-            .lake/web/lean4
-            .lake/web/libuv
-            .lake/web/rt
-            .lake/web/stdc
-            .lake/web/obj
-          key: web-${{ hashFiles('lean-toolchain', 'web/build.sh') }}-emsdk-7.0.0
+            SRC/LEAN/.lake/web/lean4
+            SRC/LEAN/.lake/web/libuv
+            SRC/LEAN/.lake/web/rt
+            SRC/LEAN/.lake/web/stdc
+            SRC/LEAN/.lake/web/obj
+          key: web-${{ hashFiles('SRC/LEAN/lean-toolchain', 'SRC/web/build.sh') }}-emsdk-7.0.0
 
       - name: Build web player
-        run: web/build.sh
+        run: SRC/web/build.sh
 
       - name: Upload site
         uses: actions/upload-pages-artifact@v5.0.0
         with:
-          path: .lake/web/site
+          path: SRC/LEAN/.lake/web/site
 
   deploy:
     name: deploy to GitHub Pages
