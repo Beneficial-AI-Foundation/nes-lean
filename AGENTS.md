@@ -1,0 +1,28 @@
+# Conventions for changes to nes-lean
+
+- Layout: SRC/LEAN is the Lake project with CODE (implementation), SPEC (statements) and PROOF
+  (proofs). CODE imports neither SPEC nor PROOF; SPEC imports CODE only. Modules: `Nes.*` in
+  CODE, `NesSpec.*` in SPEC, `NesProofs.*` in PROOF (each library has its folder as `srcDir`).
+- Every guarantee is `def <name> : Prop` in SPEC with a `/--PRIMARY SPEC` or `/--SECONDARY SPEC`
+  English description, and exactly one `theorem <name> : NesSpec.<name>` in PROOF
+  (`NesProofs.<name>`, in PROOF/NesProofs/Specs/). It may restate the theorem that proves it
+  (`:= @Nes.….<theorem>`); SRC/TOOLS/SpecGraph.lean follows that restatement.
+- PRIMARY = a root of the spec dependency graph (no other spec's proof uses it; isolated specs too):
+  SRC/LEAN/SPEC/NesSpec/SPECS_FOR_HUMANS/<Security|Privacy|Stability|Correctness>/<Group>.lean.
+  SECONDARY = used by another spec's proof: SRC/LEAN/SPEC/NesSpec/SECONDARY_SPECS/<Group>.lean.
+  Regenerate the graph (SRC/TOOLS/SpecGraph.lean) after changing proofs, and reclassify.
+- Definitions used only to state specs live in SRC/LEAN/SPEC/NesSpec/Model/.
+- Each category folder has a README saying what is proved and what is not (open obligations).
+- specs.csv at the repository root lists every PRIMARY spec (Folder, Topic, plain-language
+  description, Lean name), ordered Security, Privacy, Stability, Correctness. The docstrings and
+  specs.csv say the same thing. Regenerate it whenever specs change.
+- Never weaken a statement to make it provable; never describe a guarantee as proved without a
+  checked proof; no sorry/admit; only the axioms propext, Classical.choice, Quot.sound.
+  Theorems whose proofs use `bv_decide` (which adds a `_native.bv_decide.ax_*` axiom) are not
+  specs; they are listed in SPEC/NesSpec/SPECS_FOR_HUMANS/Correctness/README.md until reproved.
+- Regenerate specs.csv with `python3 SRC/TOOLS/make_specs_csv.py > specs.csv` and the graph with
+  `lake env lean --run ../TOOLS/SpecGraph.lean > SPEC/dependencies.json` and
+  `python3 ../TOOLS/spec_graph_md.py SPEC/dependencies.json > SPEC/DEPENDENCIES.md` (in SRC/LEAN).
+- veriapps-build.toml builds offline from pinned [[source]] files only; no URLs, no downloads.
+- No game ROMs in the repository or in a release, ever. Test ROMs are fetched into the
+  gitignored SRC/LEAN/testdata by SRC/scripts/fetch-testdata.sh.
