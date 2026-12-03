@@ -28,7 +28,8 @@ player needs Emscripten (`brew install emscripten`).
 ## Building
 
 ```sh
-lake build          # the Nes library and the `nes` emulator at .lake/build/bin/nes
+cd SRC/LEAN         # the Lake project
+lake build          # CODE, SPEC, PROOF and the `nes` emulator at .lake/build/bin/nes
 ```
 
 `nes` is the headless emulator and needs no SDL. The live window is a separate,
@@ -47,7 +48,7 @@ both. The same player also compiles to WebAssembly and is deployed to GitHub Pag
 lake test           # builds and runs the `Test` driver (incl. the axiom check)
 ```
 
-`lake test` fetches pinned test ROMs and CPU vectors via `scripts/fetch-testdata.sh`
+`lake test` uses the pinned test ROMs and CPU vectors that `SRC/scripts/fetch-testdata.sh` fetches
 and runs the fast subset. Continuous integration (`.github/workflows/ci.yml`) runs the
 `sorry`/`native_decide` grep, the build and `lake test` on Linux; `.github/workflows/pages.yml`
 builds the browser player on every PR. Please make sure these pass locally before
@@ -58,7 +59,7 @@ opening a PR.
 Correctness here comes from machine-checked proofs, so the sources must stay free of
 proof escape hatches:
 
-- **No `sorry` or `native_decide` under `Nes/`.** CI greps for them and fails on a hit;
+- **No `sorry` or `native_decide` in `SRC/LEAN/{CODE,SPEC,PROOF}`.** CI greps for them and fails on a hit;
   artifacts must also be portable, so never pass `-march=native` in CI (see PLAN.md).
 - The axiom check is an elaboration-time check in `Test/Axioms.lean`, compiled as part
   of the `Test` driver, so a disallowed axiom (`sorryAx`, `Lean.ofReduceBool`, …)
@@ -69,7 +70,7 @@ proof escape hatches:
 1. **Branch** off `main` (or fork the repository). Milestone PRs may be stacked on
    non-`main` bases; CI runs on any branch and base.
 2. Keep each pull request focused, and add or update a spec/test for behaviour you
-   change — tests are theorems here.
+   change — tests are theorems here. Follow the spec conventions in [AGENTS.md](AGENTS.md).
 3. Make sure `lake build` and `lake test` pass, and that CI is green.
 4. Write a clear PR description: what changed, why, and how you verified it.
 5. By contributing, you agree your contribution is licensed under this repository's

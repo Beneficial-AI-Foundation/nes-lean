@@ -36,6 +36,7 @@ jobs:
       - name: Build the nes emulator binary
         uses: leanprover/lean-action@v1
         with:
+          lake-package-directory: SRC/LEAN
           auto-config: false
           build: true
           build-args: "nes"
@@ -57,6 +58,7 @@ jobs:
 
       - name: Build nes-play if SDL3 is available
         shell: bash
+        working-directory: SRC/LEAN
         run: |
           if pkg-config --exists sdl3 2>/dev/null; then
             echo "SDL3 found; building nes-play"
@@ -72,9 +74,9 @@ jobs:
           ver="${GITHUB_REF_NAME:-dev}"
           name="nes-lean-${ver}-${{ matrix.target }}"
           mkdir -p "dist/${name}"
-          cp .lake/build/bin/nes "dist/${name}/"
+          cp SRC/LEAN/.lake/build/bin/nes "dist/${name}/"
           if [ "${HAVE_NESPLAY:-}" = "1" ]; then
-            cp .lake/build/bin/nes-play "dist/${name}/"
+            cp SRC/LEAN/.lake/build/bin/nes-play "dist/${name}/"
           fi
           cp README.md LICENSE "dist/${name}/" 2>/dev/null || true
           cat > "dist/${name}/RELEASE.txt" <<EOF
