@@ -1,8 +1,8 @@
-import Nes.Ppu.Step
-import NesSpec.Model.PpuDeclarative
-import NesProofs.Ppu.Sprites
-import NesProofs.Ppu.Sprite0
-import NesProofs.Ppu.Shifter
+import CODE.Nes.Ppu.Step
+import SPEC.NesSpec.Model.PpuDeclarative
+import PROOF.NesProofs.Ppu.Sprites
+import PROOF.NesProofs.Ppu.Sprite0
+import PROOF.NesProofs.Ppu.Shifter
 
 /-!
 # `Nes.Ppu.Proofs.StaticFrameSpr` — sprite half and priority mux of T-PPU-6

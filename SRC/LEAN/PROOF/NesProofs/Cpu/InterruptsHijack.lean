@@ -1,5 +1,5 @@
-import NesProofs.Cpu.Interrupts
-import NesSpec.Model.Cpu.InterruptsHijack
+import PROOF.NesProofs.Cpu.Interrupts
+import SPEC.NesSpec.Model.Cpu.InterruptsHijack
 
 /-!
 # `Nes.Cpu.Proofs.InterruptsHijack` — T-CPU-7: mid-BRK NMI hijack, IRQ masking from the opcode

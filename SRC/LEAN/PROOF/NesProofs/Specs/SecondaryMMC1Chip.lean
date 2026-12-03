@@ -1,5 +1,5 @@
-import NesProofs.Cart.MMC1
-import NesSpec.SECONDARY_SPECS.MMC1Chip
+import PROOF.NesProofs.Cart.MMC1
+import SPEC.NesSpec.SECONDARY_SPECS.MMC1Chip
 
 /-! Proofs of the specs: each restates the theorem(s) that prove it. -/
 

@@ -1,6 +1,6 @@
-import Nes.Ppu.Sprites
+import CODE.Nes.Ppu.Sprites
 
-/-! Definitions used to state the specs, moved here from `NesProofs.Ppu.Sprites`. -/
+/-! Definitions used to state the specs, moved here from `PROOF.NesProofs.Ppu.Sprites`. -/
 
 namespace Nes.Ppu.Proofs.SpriteEval
 open Nes.Ppu Nes.Ppu.Sprites

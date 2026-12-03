@@ -1,5 +1,5 @@
-import Nes.Apu.Mixer
-import NesSpec.Model.Apu.Mixer
+import CODE.Nes.Apu.Mixer
+import SPEC.NesSpec.Model.Apu.Mixer
 
 /-!
 # `Nes.Apu.Proofs.Mixer` — T-APU-2 (mixer bounds, monotonicity, table accuracy)

@@ -8,35 +8,34 @@ package nes where
 
 /-! ## Layout (SRC/LEAN)
 
-* `CODE/`  the emulator itself (`Nes.*`, `Play.Core`, `Main`, `Play`): imports neither SPEC nor PROOF.
-* `SPEC/`  the spec statements (`NesSpec.*`) and the definitions used only to state them:
+* `CODE/`  the emulator itself (`CODE.Nes.*`, `CODE.Play.Core`, `CODE.Main`, `CODE.Play`): imports
+  neither SPEC nor PROOF.
+* `SPEC/`  the spec statements (`SPEC.NesSpec.*`) and the definitions used only to state them:
   imports CODE only.
-* `PROOF/` everything that exists only to prove the specs (`NesProofs.*`): imports SPEC and CODE.
+* `PROOF/` everything that exists only to prove the specs (`PROOF.NesProofs.*`): imports SPEC and
+  CODE.
 
-The executables are built from CODE only. -/
+Module names start with their folder (no `srcDir`), so every module sits at its module path in
+the Lake project, as VeriLib's atomizer expects. The executables are built from CODE only. -/
 
 lean_lib CODE where
-  srcDir := "CODE"
-  roots := #[`Nes]
+  roots := #[`CODE.Nes]
   precompileModules := true
 
 -- SPEC and PROOF are not precompiled: nothing evaluates their code at elaboration time, and
 -- compiling every proof module to C and a shared library only slows the build down.
 lean_lib SPEC where
-  srcDir := "SPEC"
-  roots := #[`NesSpec]
+  roots := #[`SPEC.NesSpec]
 
 @[default_target] lean_lib PROOF where
-  srcDir := "PROOF"
-  roots := #[`NesProofs]
+  roots := #[`PROOF.NesProofs]
 
 -- Test-suite modules (`Test.*`); the `Test` exe imports them. Lake only builds a module
 -- that some lean_lib owns, so the suites live in this library.
 lean_lib TestSuite where globs := #[`Test.+]
 
 @[default_target] lean_exe nes where
-  srcDir := "CODE"
-  root := `Main
+  root := `CODE.Main
   moreLeancArgs := #["-O3", "-DNDEBUG"]
 
 lean_exe Test where root := `Test.Main
@@ -58,8 +57,7 @@ def sdl3Flags (flag : String) : IO (Array String) := do
 /-- The emulator session the players drive (exported to C); no `main`, so the browser build
 can link it under its own entry point. -/
 lean_lib PlayCore where
-  srcDir := "CODE"
-  roots := #[`Play.Core]
+  roots := #[`CODE.Play.Core]
 
 target playNative.o pkg : FilePath := do
   let src ← inputTextFile <| pkg.dir / "CODE" / "Play" / "native.c"
@@ -70,8 +68,7 @@ target playNative.o pkg : FilePath := do
     (extraDepTrace := do let _ ← app.await; return (← getTrace))
 
 lean_exe «nes-play» where
-  srcDir := "CODE"
-  root := `Play
+  root := `CODE.Play
   moreLeancArgs := #["-O3", "-DNDEBUG"]
   moreLinkObjs := #[playNative.o]
   -- macOS: the shim's entry point keeps the main thread for Cocoa (see Play/native.c).

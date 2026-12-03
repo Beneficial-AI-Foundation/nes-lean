@@ -1,7 +1,7 @@
-import Nes.Apu.Pulse
-import Nes.Apu.Noise
+import CODE.Nes.Apu.Pulse
+import CODE.Nes.Apu.Noise
 
-/-! Definitions used to state the specs, moved here from `NesProofs.Apu.Units`. -/
+/-! Definitions used to state the specs, moved here from `PROOF.NesProofs.Apu.Units`. -/
 
 namespace Nes.Apu.Proofs
 open Nes.Apu

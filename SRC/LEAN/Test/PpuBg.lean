@@ -1,4 +1,4 @@
-import Nes.Ppu.Background
+import CODE.Nes.Ppu.Background
 
 /-!
 # Background pipeline test (`Nes.Ppu.Background`)

@@ -1,6 +1,6 @@
-import Nes.Ppu.Step
-import Nes.Ppu.Registers
-import NesProofs.Ppu.Timing
+import CODE.Nes.Ppu.Step
+import CODE.Nes.Ppu.Registers
+import PROOF.NesProofs.Ppu.Timing
 
 /-!
 # `Nes.Ppu.Proofs.Sprite0` — T-PPU-4 (sprite-0 hit)

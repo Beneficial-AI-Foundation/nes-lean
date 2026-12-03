@@ -1,13 +1,13 @@
-import NesProofs.Cpu.Alu
-import NesProofs.Cpu.Conformance
-import NesProofs.Cpu.Decode
-import NesProofs.Cpu.Isa
-import NesProofs.Cpu.Refinement.Classes
-import NesProofs.Cpu.Refinement.SuffixControl
-import NesProofs.Cpu.Refinement.SuffixRmw
-import NesProofs.Cpu.Refinement.SuffixStack
-import NesProofs.Cpu.Stack
-import NesSpec.SPECS_FOR_HUMANS.Correctness.Processor
+import PROOF.NesProofs.Cpu.Alu
+import PROOF.NesProofs.Cpu.Conformance
+import PROOF.NesProofs.Cpu.Decode
+import PROOF.NesProofs.Cpu.Isa
+import PROOF.NesProofs.Cpu.Refinement.Classes
+import PROOF.NesProofs.Cpu.Refinement.SuffixControl
+import PROOF.NesProofs.Cpu.Refinement.SuffixRmw
+import PROOF.NesProofs.Cpu.Refinement.SuffixStack
+import PROOF.NesProofs.Cpu.Stack
+import SPEC.NesSpec.SPECS_FOR_HUMANS.Correctness.Processor
 
 /-! Proofs of the specs: each restates the theorem(s) that prove it. -/
 

@@ -1,4 +1,4 @@
-import Nes.Ppu.Types
+import CODE.Nes.Ppu.Types
 
 /-!
 # `Nes.Ppu.Timing` — dot/scanline counters, vblank, odd-frame skip, NMI line

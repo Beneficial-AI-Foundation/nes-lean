@@ -1,4 +1,4 @@
-import Nes.System.Nes
+import CODE.Nes.System.Nes
 
 /-!
 # blargg PPU test ROMs on the real system

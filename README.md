@@ -7,13 +7,14 @@ product is the native binary Lean's C backend produces from it.
 
 `SRC/LEAN` is the Lake project, in three layers:
 
-- `CODE/` — the emulator (`Nes.*`), the CLI (`Main.lean`) and the players (`Play*`). It imports
-  neither SPEC nor PROOF, and the executables are built from it alone.
+- `CODE/` — the emulator (`CODE.Nes.*`), the CLI (`CODE/Main.lean`) and the players
+  (`CODE/Play*`). It imports neither SPEC nor PROOF, and the executables are built from it alone.
 - `SPEC/` — what is proved: every guarantee is a named `def … : Prop` in `NesSpec`, with a
   plain-English description. The ones meant for users are in `SPEC/NesSpec/SPECS_FOR_HUMANS/`
   (Security, Privacy, Stability, Correctness, each with a README of what is and is not proved);
   the helper specs are in `SPEC/NesSpec/SECONDARY_SPECS/`.
-- `PROOF/` — the proofs (`NesProofs.*`); `NesProofs.<name>` proves `NesSpec.<name>`.
+- `PROOF/` — the proofs (modules `PROOF.NesProofs.*`); the theorem `NesProofs.<name>` proves
+  `NesSpec.<name>`.
 
 [`specs.csv`](specs.csv) lists the user-facing specs in plain English, and
 `SRC/LEAN/SPEC/DEPENDENCIES.md` shows which spec proofs use which. The web player is in

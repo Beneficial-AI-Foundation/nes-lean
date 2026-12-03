@@ -1,5 +1,5 @@
-import NesProofs.Hoare.Tactics
-import NesProofs.Cpu.Alu
+import PROOF.NesProofs.Hoare.Tactics
+import PROOF.NesProofs.Cpu.Alu
 
 /-!
 # `Nes.Hoare.Examples.Mul8` — a verified 8×8→16 shift-and-add multiply

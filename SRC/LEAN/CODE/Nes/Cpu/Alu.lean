@@ -1,4 +1,4 @@
-import Nes.Cpu.Types
+import CODE.Nes.Cpu.Types
 
 /-!
 # `Nes.Cpu.Alu` — the 2A03 ALU, as an arithmetic spec and a bit-trick implementation

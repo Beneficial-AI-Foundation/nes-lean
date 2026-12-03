@@ -1,4 +1,4 @@
-import Nes.Ppu.Types
+import CODE.Nes.Ppu.Types
 
 /-!
 # `Nes.Ppu.Registers` — CPU-facing PPU registers `$2000–$2007`

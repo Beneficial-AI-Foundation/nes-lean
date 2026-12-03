@@ -1,6 +1,6 @@
-import Nes.Apu.Dmc
+import CODE.Nes.Apu.Dmc
 
-/-! Definitions used to state the specs, moved here from `NesProofs.Apu.Dmc`. -/
+/-! Definitions used to state the specs, moved here from `PROOF.NesProofs.Apu.Dmc`. -/
 
 namespace Nes.Apu.Proofs
 open Nes.Apu Nes.Apu.Dmc

@@ -1,8 +1,8 @@
-import NesSpec.Model.System.Clock
-import NesSpec.Model.System.Dma
-import NesSpec.Model.Cpu.InterruptsLatency
+import SPEC.NesSpec.Model.System.Clock
+import SPEC.NesSpec.Model.System.Dma
+import SPEC.NesSpec.Model.Cpu.InterruptsLatency
 
-/-! Definitions used to state the specs, moved here from `NesProofs.System.Interrupts`. -/
+/-! Definitions used to state the specs, moved here from `PROOF.NesProofs.System.Interrupts`. -/
 
 namespace Nes.System.Proofs
 open Nes.System Nes.Cpu Nes.Cpu.Proofs MicroState

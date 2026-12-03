@@ -1,4 +1,4 @@
-import Nes.Bus.Map
+import CODE.Nes.Bus.Map
 
 /-!
 # `Nes.Bus.Proofs.Mirroring` — T-BUS-1 (mirroring laws) and fast-path agreement

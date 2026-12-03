@@ -1,4 +1,4 @@
-import Play.Core
+import CODE.Play.Core
 
 /-!
 # `nes-play` — live window with keyboard and sound

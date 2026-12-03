@@ -1,4 +1,4 @@
-import Nes.Ppu.Sprites
+import CODE.Nes.Ppu.Sprites
 
 /-!
 # `Nes.Ppu.Render` — sprite pixel, background/sprite priority mux, sprite-0 hit, frame write

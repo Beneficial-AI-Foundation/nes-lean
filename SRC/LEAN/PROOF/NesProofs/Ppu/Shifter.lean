@@ -1,5 +1,5 @@
-import Nes.Ppu.Step
-import NesProofs.Ppu.Loopy
+import CODE.Nes.Ppu.Step
+import PROOF.NesProofs.Ppu.Loopy
 
 /-!
 # `Nes.Ppu.Proofs.Shifter` — background shifter invariant (T-PPU-6 building block)

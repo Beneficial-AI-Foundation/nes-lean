@@ -1,4 +1,4 @@
-import Nes.Cpu.Isa
+import CODE.Nes.Cpu.Isa
 
 /-!
 # `Nes.Cpu.Proofs.Isa` — T-CPU-5 (addressing-mode laws)

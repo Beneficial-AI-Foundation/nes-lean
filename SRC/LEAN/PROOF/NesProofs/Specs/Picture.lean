@@ -1,9 +1,9 @@
-import NesProofs.Ppu.Data
-import NesProofs.Ppu.Sprite0
-import NesProofs.Ppu.Sprites
-import NesProofs.Ppu.Timing
-import NesProofs.Ppu.Vblank
-import NesSpec.SPECS_FOR_HUMANS.Correctness.Picture
+import PROOF.NesProofs.Ppu.Data
+import PROOF.NesProofs.Ppu.Sprite0
+import PROOF.NesProofs.Ppu.Sprites
+import PROOF.NesProofs.Ppu.Timing
+import PROOF.NesProofs.Ppu.Vblank
+import SPEC.NesSpec.SPECS_FOR_HUMANS.Correctness.Picture
 
 /-! Proofs of the specs: each restates the theorem(s) that prove it. -/
 

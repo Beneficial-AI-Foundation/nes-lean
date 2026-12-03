@@ -94,8 +94,8 @@ IR=$ROOT/.lake/build/ir
 
 # --- 4. Lean → C for the Init/Std modules they import -------------------------------------
 # Roots: every external module the generated C initializes (`initialize_Init`, ...).
-ROOTS=$(grep -rhoE "lean_object\* initialize_[A-Z][A-Za-z0-9_]*\(uint8_t" "$IR/Nes" "$IR/Nes.c" \
-          "$IR/Play" | sed 's/lean_object\* initialize_//; s/(uint8_t//' | sort -u)
+ROOTS=$(grep -rhoE "lean_object\* initialize_[A-Z][A-Za-z0-9_]*\(uint8_t" "$IR/CODE/Nes" "$IR/CODE/Nes.c" \
+          "$IR/CODE/Play" | sed 's/lean_object\* initialize_//; s/(uint8_t//' | sort -u)
 python3 - "$L" "$W/stdlib-modules.txt" $ROOTS << 'EOF'
 import os, re, sys
 src, out, roots = sys.argv[1], sys.argv[2], sys.argv[3:]
@@ -138,7 +138,7 @@ mkdir -p "$W/obj"
 # left over from deleted modules (or restored from a CI cache) never are.
 {
   while read -r m; do echo "$W/stdc/${m//./\/}.c"; done < "$W/stdlib-modules.txt"
-  find "$IR/Nes" "$IR/Play" -name '*.c'; echo "$IR/Nes.c"
+  find "$IR/CODE/Nes" "$IR/CODE/Play" -name '*.c'; echo "$IR/CODE/Nes.c"
 } | while read -r c; do
   echo "$c $W/obj/$(echo "${c#"$ROOT"/}" | tr / _ | sed "s/^\\.//").o"
 done > "$W/objects.txt"

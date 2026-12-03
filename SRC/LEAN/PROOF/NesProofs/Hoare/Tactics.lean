@@ -1,5 +1,5 @@
-import NesProofs.Hoare.Rules
-import NesSpec.Model.Hoare.Tactics
+import PROOF.NesProofs.Hoare.Rules
+import SPEC.NesSpec.Model.Hoare.Tactics
 
 /-!
 # `Nes.Hoare.Tactics` — discharging single instructions

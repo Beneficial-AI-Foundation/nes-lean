@@ -1,8 +1,8 @@
-import NesProofs.Bus.RomImmutable
-import NesProofs.Cart.Banks
-import NesProofs.Cart.MMC1
-import NesProofs.Cart.MMC3
-import NesSpec.SPECS_FOR_HUMANS.Correctness.Cartridges
+import PROOF.NesProofs.Bus.RomImmutable
+import PROOF.NesProofs.Cart.Banks
+import PROOF.NesProofs.Cart.MMC1
+import PROOF.NesProofs.Cart.MMC3
+import SPEC.NesSpec.SPECS_FOR_HUMANS.Correctness.Cartridges
 
 /-! Proofs of the specs: each restates the theorem(s) that prove it. -/
 

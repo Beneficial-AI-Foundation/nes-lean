@@ -1,6 +1,6 @@
-import Nes.Apu.Pulse
-import Nes.Apu.Triangle
-import Nes.Apu.Noise
+import CODE.Nes.Apu.Pulse
+import CODE.Nes.Apu.Triangle
+import CODE.Nes.Apu.Noise
 
 /-!
 # APU unit spot checks (pulse / triangle / noise / length / envelope / sweep)

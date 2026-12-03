@@ -1,6 +1,6 @@
-import NesSpec.Model.Cpu.Refinement.Core
+import SPEC.NesSpec.Model.Cpu.Refinement.Core
 
-/-! Definitions used to state the specs, moved here from `NesProofs.Cpu.Refinement.Prefix`. -/
+/-! Definitions used to state the specs, moved here from `PROOF.NesProofs.Cpu.Refinement.Prefix`. -/
 
 namespace Nes.Cpu.Proofs.Refinement
 set_option linter.unusedSimpArgs false

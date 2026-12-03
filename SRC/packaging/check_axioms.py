@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail unless the proof of every spec in specs.csv (column D) exists and uses only the standard axioms.
     python3 SRC/packaging/check_axioms.py specs.csv <ProofNamespace> <Module> [<Module> ...]
-e.g. check_axioms.py specs.csv NesProofs NesProofs
+e.g. check_axioms.py specs.csv NesProofs PROOF.NesProofs
 Run from the Lake project folder (it uses `lake env lean`). A name that already contains a dot
 is used as written; a short name is looked up as <ProofNamespace>.<name>, the proof theorem."""
 import csv, re, subprocess, sys, tempfile

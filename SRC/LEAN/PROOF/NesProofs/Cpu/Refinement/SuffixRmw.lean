@@ -1,4 +1,4 @@
-import NesProofs.Cpu.Refinement.Classes
+import PROOF.NesProofs.Cpu.Refinement.Classes
 
 /-!
 # `Nes.Cpu.Proofs.Refinement.SuffixRmw` — T-REF-1 for the read-modify-write class

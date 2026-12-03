@@ -1,6 +1,6 @@
-import NesProofs.Bus.RomImmutable
-import NesProofs.Cart.Ines
-import NesSpec.SPECS_FOR_HUMANS.Security.GameFiles
+import PROOF.NesProofs.Bus.RomImmutable
+import PROOF.NesProofs.Cart.Ines
+import SPEC.NesSpec.SPECS_FOR_HUMANS.Security.GameFiles
 
 /-! Proofs of the specs: each restates the theorem(s) that prove it. -/
 

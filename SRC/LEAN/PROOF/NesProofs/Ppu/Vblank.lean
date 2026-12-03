@@ -1,5 +1,5 @@
-import Nes.Ppu.Registers
-import NesProofs.Ppu.Timing
+import CODE.Nes.Ppu.Registers
+import PROOF.NesProofs.Ppu.Timing
 
 /-!
 # `Nes.Ppu.Proofs.Vblank` — T-PPU-5 (NMI generation)

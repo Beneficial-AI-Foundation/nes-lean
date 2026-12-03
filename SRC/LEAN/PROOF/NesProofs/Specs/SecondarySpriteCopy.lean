@@ -1,5 +1,5 @@
-import NesProofs.System.Dma
-import NesSpec.SECONDARY_SPECS.SpriteCopy
+import PROOF.NesProofs.System.Dma
+import SPEC.NesSpec.SECONDARY_SPECS.SpriteCopy
 
 /-! Proofs of the specs: each restates the theorem(s) that prove it. -/
 

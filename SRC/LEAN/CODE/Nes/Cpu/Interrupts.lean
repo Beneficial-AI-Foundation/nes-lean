@@ -1,4 +1,4 @@
-import Nes.Cpu.Decode
+import CODE.Nes.Cpu.Decode
 
 /-!
 # `Nes.Cpu.Interrupts` — NMI/IRQ/RESET detection, polling and vector selection

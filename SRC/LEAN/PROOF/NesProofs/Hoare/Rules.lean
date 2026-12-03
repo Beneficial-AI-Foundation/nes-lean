@@ -1,5 +1,5 @@
-import NesProofs.Hoare.Logic
-import NesSpec.Model.Hoare.Rules
+import PROOF.NesProofs.Hoare.Logic
+import SPEC.NesSpec.Model.Hoare.Rules
 
 /-!
 # `Nes.Hoare.Rules` — the proof rules of the 6502 Hoare logic

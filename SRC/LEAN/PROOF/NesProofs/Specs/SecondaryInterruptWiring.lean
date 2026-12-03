@@ -1,5 +1,5 @@
-import NesProofs.System.Interrupts
-import NesSpec.SECONDARY_SPECS.InterruptWiring
+import PROOF.NesProofs.System.Interrupts
+import SPEC.NesSpec.SECONDARY_SPECS.InterruptWiring
 
 /-! Proofs of the specs: each restates the theorem(s) that prove it. -/
 

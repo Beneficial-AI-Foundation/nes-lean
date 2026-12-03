@@ -1,5 +1,5 @@
-import NesProofs.Cpu.Refinement.Prefix
-import NesSpec.Model.Cpu.Refinement.Classes
+import PROOF.NesProofs.Cpu.Refinement.Prefix
+import SPEC.NesSpec.Model.Cpu.Refinement.Classes
 
 /-!
 # `Nes.Cpu.Proofs.Refinement` — T-REF-1: the cycle model refines the ISA model

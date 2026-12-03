@@ -1,4 +1,4 @@
-import Nes.Cart.Ines
+import CODE.Nes.Cart.Ines
 import Std.Tactic.BVDecide
 
 /-!

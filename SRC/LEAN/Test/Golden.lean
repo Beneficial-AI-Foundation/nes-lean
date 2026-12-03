@@ -1,4 +1,4 @@
-import Nes
+import CODE.Nes
 
 /-!
 # Golden frame hashes of homebrew ROMs (PLAN.md §7, end-to-end regression)

@@ -1,4 +1,4 @@
-import Nes.Frontend.Image
+import CODE.Nes.Frontend.Image
 
 /-!
 # Image encoder tests (`Nes.Frontend.Image`)

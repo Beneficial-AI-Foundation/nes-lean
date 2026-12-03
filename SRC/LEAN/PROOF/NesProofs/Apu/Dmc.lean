@@ -1,5 +1,5 @@
-import Nes.Apu.Dmc
-import NesSpec.Model.Apu.Dmc
+import CODE.Nes.Apu.Dmc
+import SPEC.NesSpec.Model.Apu.Dmc
 
 /-!
 # `Nes.Apu.Proofs.Dmc` — T-APU-3 (DMC addressing and DMA)

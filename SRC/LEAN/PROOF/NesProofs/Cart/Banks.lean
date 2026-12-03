@@ -1,4 +1,4 @@
-import Nes.Cart.Mapper
+import CODE.Nes.Cart.Mapper
 
 /-!
 # T-CART-2 — bank offsets are in range (NROM, CNROM, MMC1, UxROM, AxROM)

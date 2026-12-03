@@ -1,4 +1,4 @@
-import NesProofs.Hoare.Tactics
+import PROOF.NesProofs.Hoare.Tactics
 
 /-!
 # `Nes.Hoare.Examples.Memcpy` — a verified small-block copy

@@ -1,4 +1,4 @@
-import Nes.Cart.Mappers.MMC3
+import CODE.Nes.Cart.Mappers.MMC3
 
 /-!
 # T-CART-2 / T-CART-4 for MMC3 (mapper 4)

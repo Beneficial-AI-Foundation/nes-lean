@@ -1,6 +1,6 @@
-import Nes.Input.Controller
+import CODE.Nes.Input.Controller
 
-/-! Definitions used to state the specs, moved here from `NesProofs.Input.Controller`. -/
+/-! Definitions used to state the specs, moved here from `PROOF.NesProofs.Input.Controller`. -/
 
 namespace Nes.Input.Proofs
 open Nes.Input

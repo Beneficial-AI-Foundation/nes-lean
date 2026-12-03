@@ -1,6 +1,6 @@
-import Nes.Cpu.Decode
+import CODE.Nes.Cpu.Decode
 
-/-! Definitions used to state the specs, moved here from `NesProofs.Cpu.Decode`. -/
+/-! Definitions used to state the specs, moved here from `PROOF.NesProofs.Cpu.Decode`. -/
 
 namespace Nes.Cpu.Proofs
 open Nes.Cpu

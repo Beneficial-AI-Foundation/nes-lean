@@ -1,4 +1,4 @@
-import Nes.Cpu.Alu
+import CODE.Nes.Cpu.Alu
 
 /-!
 # `Nes.Cpu.Proofs.Alu` — T-CPU-1 (flag arithmetic), T-CPU-2 (shift/rotate algebra), T-REF-2 (ALU)

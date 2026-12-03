@@ -1,10 +1,10 @@
-import Nes.Cart.Ines
-import Nes.Cart.Mappers.NROM
-import Nes.Cart.Mappers.CNROM
-import Nes.Cart.Mappers.MMC1
-import Nes.Cart.Mappers.UxROM
-import Nes.Cart.Mappers.AxROM
-import Nes.Cart.Mappers.MMC3
+import CODE.Nes.Cart.Ines
+import CODE.Nes.Cart.Mappers.NROM
+import CODE.Nes.Cart.Mappers.CNROM
+import CODE.Nes.Cart.Mappers.MMC1
+import CODE.Nes.Cart.Mappers.UxROM
+import CODE.Nes.Cart.Mappers.AxROM
+import CODE.Nes.Cart.Mappers.MMC3
 
 /-!
 # `Nes.Cart.Mapper` — the mapper interface and the cartridge

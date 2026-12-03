@@ -1,4 +1,4 @@
-import Nes.Apu.Units
+import CODE.Nes.Apu.Units
 
 /-!
 # `Nes.Apu.Pulse` — pulse (square) channels 1 and 2

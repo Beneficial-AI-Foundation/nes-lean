@@ -1,4 +1,4 @@
-import Nes
+import CODE.Nes
 
 open Nes.Cpu
 

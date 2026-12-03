@@ -1,5 +1,5 @@
-import NesProofs.Hoare.Tactics
-import NesSpec.Model.Hoare.Examples.Homebrew
+import PROOF.NesProofs.Hoare.Tactics
+import SPEC.NesSpec.Model.Hoare.Examples.Homebrew
 
 /-!
 # `Nes.Hoare.Examples.Homebrew` — a routine lifted from a homebrew NES program

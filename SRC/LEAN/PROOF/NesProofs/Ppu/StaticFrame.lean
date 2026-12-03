@@ -1,5 +1,5 @@
-import NesProofs.Ppu.StaticFrameBg
-import NesProofs.Ppu.StaticFrameSpr
+import PROOF.NesProofs.Ppu.StaticFrameBg
+import PROOF.NesProofs.Ppu.StaticFrameSpr
 
 /-!
 # `Nes.Ppu.Proofs.StaticFrame` — T-PPU-6, the static-frame rendering theorem

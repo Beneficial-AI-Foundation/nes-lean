@@ -1,8 +1,8 @@
-import NesProofs.Apu.Dmc
-import NesProofs.Apu.FrameCounter
-import NesProofs.Apu.Mixer
-import NesProofs.Apu.Units
-import NesSpec.SPECS_FOR_HUMANS.Correctness.Sound
+import PROOF.NesProofs.Apu.Dmc
+import PROOF.NesProofs.Apu.FrameCounter
+import PROOF.NesProofs.Apu.Mixer
+import PROOF.NesProofs.Apu.Units
+import SPEC.NesSpec.SPECS_FOR_HUMANS.Correctness.Sound
 
 /-! Proofs of the specs: each restates the theorem(s) that prove it. -/
 

@@ -1,5 +1,5 @@
-import Nes.Apu.FrameCounter
-import NesSpec.Model.Apu.FrameCounter
+import CODE.Nes.Apu.FrameCounter
+import SPEC.NesSpec.Model.Apu.FrameCounter
 
 /-!
 # `Nes.Apu.Proofs.FrameCounter` — T-APU-1 (frame counter)

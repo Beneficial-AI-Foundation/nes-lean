@@ -1,4 +1,4 @@
-import Nes.Cart.Mappers.NROM
+import CODE.Nes.Cart.Mappers.NROM
 
 /-!
 # `Nes.Cart.Mappers.MMC1` — mapper 1 (SxROM)

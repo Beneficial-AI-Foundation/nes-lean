@@ -1,7 +1,7 @@
-import NesProofs.Cpu.Interrupts
-import NesProofs.Cpu.InterruptsHijack
-import NesProofs.Cpu.InterruptsLatency
-import NesSpec.SPECS_FOR_HUMANS.Correctness.Interrupts
+import PROOF.NesProofs.Cpu.Interrupts
+import PROOF.NesProofs.Cpu.InterruptsHijack
+import PROOF.NesProofs.Cpu.InterruptsLatency
+import SPEC.NesSpec.SPECS_FOR_HUMANS.Correctness.Interrupts
 
 /-! Proofs of the specs: each restates the theorem(s) that prove it. -/
 

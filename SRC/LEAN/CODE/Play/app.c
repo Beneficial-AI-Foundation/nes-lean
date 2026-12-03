@@ -115,8 +115,8 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
   /* In the browser C owns `main`, so the Lean runtime and modules start here. */
   lean_initialize_runtime_module();
   lean_set_panic_messages(false);
-  extern lean_object *initialize_nes_Play_Core(uint8_t builtin);
-  lean_object *res = initialize_nes_Play_Core(1);
+  extern lean_object *initialize_nes_CODE_Play_Core(uint8_t builtin);
+  lean_object *res = initialize_nes_CODE_Play_Core(1);
   lean_io_mark_end_initialization();
   if (!lean_io_result_is_ok(res)) { lean_io_result_show_error(res); return SDL_APP_FAILURE; }
   lean_dec_ref(res);

@@ -1,4 +1,4 @@
-import Nes.Ppu.Registers
+import CODE.Nes.Ppu.Registers
 
 /-!
 # `Nes.Ppu.Proofs.Loopy` — T-PPU-2 (loopy algebra), T-REF-2 (loopy fields)

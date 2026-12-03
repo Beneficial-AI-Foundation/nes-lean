@@ -1,5 +1,5 @@
-import NesProofs.System.SaveState
-import NesSpec.SECONDARY_SPECS.SaveStates
+import PROOF.NesProofs.System.SaveState
+import SPEC.NesSpec.SECONDARY_SPECS.SaveStates
 
 /-! Proofs of the specs: each restates the theorem(s) that prove it. -/
 

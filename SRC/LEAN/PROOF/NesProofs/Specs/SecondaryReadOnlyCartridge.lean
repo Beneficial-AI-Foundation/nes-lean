@@ -1,5 +1,5 @@
-import NesProofs.Bus.RomImmutable
-import NesSpec.SECONDARY_SPECS.ReadOnlyCartridge
+import PROOF.NesProofs.Bus.RomImmutable
+import SPEC.NesSpec.SECONDARY_SPECS.ReadOnlyCartridge
 
 /-! Proofs of the specs: each restates the theorem(s) that prove it. -/
 

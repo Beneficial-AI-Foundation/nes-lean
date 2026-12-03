@@ -1,5 +1,5 @@
-import Nes.Cart.Mapper
-import NesSpec.Model.Bus.RomImmutable
+import CODE.Nes.Cart.Mapper
+import SPEC.NesSpec.Model.Bus.RomImmutable
 
 /-!
 # T-BUS-2 — ROM immutability

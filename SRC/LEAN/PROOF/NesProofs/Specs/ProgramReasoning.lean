@@ -1,8 +1,8 @@
-import NesProofs.Hoare.Examples.Homebrew
-import NesProofs.Hoare.Logic
-import NesProofs.Hoare.Rules
-import NesProofs.Hoare.Tactics
-import NesSpec.SPECS_FOR_HUMANS.Correctness.ProgramReasoning
+import PROOF.NesProofs.Hoare.Examples.Homebrew
+import PROOF.NesProofs.Hoare.Logic
+import PROOF.NesProofs.Hoare.Rules
+import PROOF.NesProofs.Hoare.Tactics
+import SPEC.NesSpec.SPECS_FOR_HUMANS.Correctness.ProgramReasoning
 
 /-! Proofs of the specs: each restates the theorem(s) that prove it. -/
 

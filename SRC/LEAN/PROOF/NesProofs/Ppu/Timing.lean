@@ -1,5 +1,5 @@
-import Nes.Ppu.Timing
-import NesSpec.Model.Ppu.Timing
+import CODE.Nes.Ppu.Timing
+import SPEC.NesSpec.Model.Ppu.Timing
 
 /-!
 # `Nes.Ppu.Proofs.Timing` — T-PPU-1 (timing constants)
