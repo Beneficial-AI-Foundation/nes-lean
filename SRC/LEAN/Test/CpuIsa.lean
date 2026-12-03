@@ -33,7 +33,7 @@ private def hex2 (n : Nat) : String :=
 /-- Every case of all 256 opcode files: final state and cycle count. Returns failures. -/
 def fullSweep (limit : Nat := 10000) : IO UInt32 := do
   unless ← Test.Harte.dataDir.pathExists do
-    IO.println "harte full sweep: SKIPPED (no testdata; run scripts/fetch-testdata.sh)"
+    IO.println "harte full sweep: SKIPPED (no testdata; run SRC/scripts/fetch-testdata.sh)"
     return 0
   let mut okFiles := 0
   let mut cases := 0

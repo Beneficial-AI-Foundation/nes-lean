@@ -62,7 +62,7 @@ def checkRom (rom : String) : IO Bool := do
 
 def run : IO UInt32 := do
   unless ← dataDir.pathExists do
-    IO.println "savestate: SKIPPED (no testdata; run scripts/fetch-testdata.sh)"
+    IO.println "savestate: SKIPPED (no testdata; run SRC/scripts/fetch-testdata.sh)"
     return 0
   let mut fails : UInt32 := 0
   for rom in roms do

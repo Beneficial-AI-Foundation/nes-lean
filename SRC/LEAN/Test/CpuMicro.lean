@@ -42,7 +42,7 @@ def checkCase (c : Case) : Option String :=
 /-- Run `limit` cases of each opcode file in `ops`. Returns 0 on success, 1 on failure. -/
 def sweep (label : String) (ops : List String) (limit : Nat) : IO UInt32 := do
   unless ← dataDir.pathExists do
-    IO.println s!"{label}: SKIPPED (no testdata; run scripts/fetch-testdata.sh)"
+    IO.println s!"{label}: SKIPPED (no testdata; run SRC/scripts/fetch-testdata.sh)"
     return 0
   let mut okOps := 0
   let mut cases := 0

@@ -3,7 +3,7 @@ import Nes
 /-!
 # Golden frame hashes of homebrew ROMs (PLAN.md §7, end-to-end regression)
 
-Each entry: a ROM (path relative to `testdata/`, fetched by `scripts/fetch-testdata.sh`, never
+Each entry: a ROM (path relative to `testdata/`, fetched by `SRC/scripts/fetch-testdata.sh`, never
 committed), a frame count from power-on with no input, and the expected `frameHash` (FNV-1a 64
 over the 256×240 palette-index bytes) of the frame finished at the `frames`-th vblank start —
 the same frame `nes run <rom> --frames N` reports. Only hashes are committed, never ROMs or
@@ -56,7 +56,7 @@ def runFrames : Nat → Nes.System.Nes → Nes.System.Nes
 
 def run : IO UInt32 := do
   unless ← dataDir.pathExists do
-    IO.println "golden: SKIPPED (no testdata; run scripts/fetch-testdata.sh)"
+    IO.println "golden: SKIPPED (no testdata; run SRC/scripts/fetch-testdata.sh)"
     return 0
   let mut fails := 0
   -- the run in progress: (rom, frames done, console)
