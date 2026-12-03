@@ -189,7 +189,7 @@ def loadGolden : IO (Array TraceLine) := do
 /-- Run nestest; 0 on full match (or skipped when `testdata/` is absent), else 1. -/
 def runNestest (step : StepFn) : IO UInt32 := do
   unless (← romPath.pathExists) && (← logPath.pathExists) do
-    IO.println "nestest: SKIPPED (testdata/ absent; run scripts/fetch-testdata.sh)"
+    IO.println "nestest: SKIPPED (testdata/ absent; run SRC/scripts/fetch-testdata.sh)"
     return 0
   let mem ← match loadNrom128 (← IO.FS.readBinFile romPath) with
     | .ok m => pure m

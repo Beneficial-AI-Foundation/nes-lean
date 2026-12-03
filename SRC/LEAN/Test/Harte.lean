@@ -5,7 +5,7 @@ import Lean
 
 Loader and final-state diff for Tom Harte's SingleStepTests `nes6502` suite
 (`testdata/ProcessorTests/nes6502/v1/XX.json`, 10 000 cases per opcode, MIT; fetched by
-`scripts/fetch-testdata.sh`). Each case gives an initial CPU/RAM state, the expected final
+`SRC/scripts/fetch-testdata.sh`). Each case gives an initial CPU/RAM state, the expected final
 state after one instruction, and the per-cycle bus trace.
 
 The harness is written against an abstract `StepFn` over a flat 64 KiB memory (the
@@ -179,7 +179,7 @@ def fastSubset : List String :=
 Prints one line per file; skips (returns 0) if the test data is absent. -/
 def runFast (step : StepFn) (casesPerFile : Nat := 100) : IO UInt32 := do
   unless ← dataDir.isDir do
-    IO.println s!"harte: {dataDir} absent (run scripts/fetch-testdata.sh); skipped"
+    IO.println s!"harte: {dataDir} absent (run SRC/scripts/fetch-testdata.sh); skipped"
     return 0
   let mut failures : UInt32 := 0
   for op in fastSubset do

@@ -45,7 +45,7 @@ def oneLine (t : String) : String :=
 /-- Run the ROMs whose path contains `filter`; returns the number of failures. -/
 def runFiltered (filter : String) : IO UInt32 := do
   unless ← romDir.pathExists do
-    IO.println "mmc3: SKIPPED (no testdata; run scripts/fetch-testdata.sh)"
+    IO.println "mmc3: SKIPPED (no testdata; run SRC/scripts/fetch-testdata.sh)"
     return 0
   let sel := roms.filter fun (r, _) => has r filter || filter.isEmpty
   let mut fails : UInt32 := 0

@@ -128,7 +128,7 @@ def roms : List (String × Report × Nat) :=
 /-- Run the ROMs whose path contains `filter`; returns the number of failures. -/
 def runFiltered (filter : String) : IO UInt32 := do
   unless ← romDir.pathExists do
-    IO.println "blargg-apu: SKIPPED (no testdata; run scripts/fetch-testdata.sh)"
+    IO.println "blargg-apu: SKIPPED (no testdata; run SRC/scripts/fetch-testdata.sh)"
     return 0
   let sel := roms.filter fun (r, _) => has r filter || filter.isEmpty
   let mut fails : UInt32 := 0

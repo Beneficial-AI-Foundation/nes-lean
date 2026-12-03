@@ -25,6 +25,9 @@ import NesSpec.Model.System.Clock
 import NesSpec.Model.System.Dma
 import NesSpec.Model.System.Interrupts
 
+-- Hypotheses are named as in the original theorems, even where the statement does not use the name.
+set_option linter.unusedVariables false
+
 /-!
 # Processor
 

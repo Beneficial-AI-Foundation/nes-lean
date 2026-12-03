@@ -89,7 +89,7 @@ def check (label : String) (s0 : State) (rd : UInt16 → UInt8) (palRd : UInt8 �
 
 def run : IO UInt32 := do
   unless ← dataDir.pathExists do
-    IO.println "declarative: SKIPPED (no testdata; run scripts/fetch-testdata.sh)"
+    IO.println "declarative: SKIPPED (no testdata; run SRC/scripts/fetch-testdata.sh)"
     return 0
   let mut fails := 0
   for (rom, frames) in roms do

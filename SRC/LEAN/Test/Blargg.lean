@@ -508,7 +508,7 @@ def lastLine (txt : String) : String :=
 /-- Run `passing`; returns the number of failing ROMs. -/
 def run : IO UInt32 := do
   unless ← romDir.pathExists do
-    IO.println "blargg: SKIPPED (no testdata; run scripts/fetch-testdata.sh)"
+    IO.println "blargg: SKIPPED (no testdata; run SRC/scripts/fetch-testdata.sh)"
     return 0
   let mut fails : UInt32 := 0
   for (r, maxCycles) in passing do
