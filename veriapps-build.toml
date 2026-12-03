@@ -19,8 +19,16 @@ steps = [
   "sh SRC/packaging/linux/build-release.sh /opt/lean /deps /out/nes-lean-linux-x86_64.tar.gz",
 ]
 
-# The Lean code the certificate is about. No Lake dependencies, so no [[source]] entries.
+# The Lean code the certificate is about. No Lake dependencies.
 [lean]
 src_dir = "SRC/LEAN"
 modules = ["CODE.Nes", "SPEC.NesSpec", "PROOF.NesProofs"]
 exe_root = "CODE.Main"
+
+# The Linux builder needs at least one [[source]]. The app itself uses none; this is the
+# already-pinned zlib, declared only for that reason and unused by the build.
+[[source]]
+name = "zlib"
+version = "1.4"
+file = "zlib-1.4.tar.gz"
+sha256 = "02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584"
