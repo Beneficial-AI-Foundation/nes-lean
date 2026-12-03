@@ -1,4 +1,5 @@
 import NesProofs.Hoare.Logic
+import NesSpec.Model.Hoare.Rules
 
 /-!
 # `Nes.Hoare.Rules` — the proof rules of the 6502 Hoare logic
@@ -156,16 +157,6 @@ theorem Triple.frame {P Q : Assn} {R : Mem → Prop} {e x : UInt16} {F : Region}
 
 /-! ## Branches -/
 
-/-- The eight conditional-branch opcodes and their instruction. -/
-inductive IsBranch : UInt8 → Instr → Prop
-  | bpl : IsBranch 0x10 .BPL
-  | bmi : IsBranch 0x30 .BMI
-  | bvc : IsBranch 0x50 .BVC
-  | bvs : IsBranch 0x70 .BVS
-  | bcc : IsBranch 0x90 .BCC
-  | bcs : IsBranch 0xB0 .BCS
-  | bne : IsBranch 0xD0 .BNE
-  | beq : IsBranch 0xF0 .BEQ
 
 /-- Cycles of a branch at `pc` with offset `off`: 2 not taken, 3 taken, 4 taken to another page. -/
 def branchCycles (taken : Bool) (pc : UInt16) (off : UInt8) : Nat :=

@@ -1,4 +1,5 @@
 import Nes.Apu.Mixer
+import NesSpec.Model.Apu.Mixer
 
 /-!
 # `Nes.Apu.Proofs.Mixer` — T-APU-2 (mixer bounds, monotonicity, table accuracy)
@@ -129,8 +130,6 @@ theorem pulseLevels_length : pulseLevels.length = 31 := by decide +kernel
 
 theorem tndLevels_length : tndLevels.length = 203 := by decide +kernel
 
-/-- Round half up: `⌊a / b + 1/2⌋`. -/
-def roundFrac (a b : Nat) : Nat := (2 * a + b) / (2 * b)
 
 theorem T_APU_2_pulseTable :
     ∀ i < 31, pulseLevels.getD i 0 = roundFrac (65535 * (9588 * i)) (812800 + 10000 * i) := by

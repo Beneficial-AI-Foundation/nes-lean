@@ -1,4 +1,5 @@
 import Nes.Ppu.Sprites
+import NesSpec.Model.Ppu.Sprites
 
 /-!
 # `Nes.Ppu.Proofs.Sprites` — T-PPU-3 (sprite evaluation)
@@ -671,11 +672,6 @@ theorem act_dot (s0 t : State) (e : Ev) (k : Nat) (h1 : 66 ≤ k) (h2 : k ≤ 25
 
 /-! ### Running the dots -/
 
-/-- `evalFrom d k s` runs evaluation dots `d + 1, …, d + k` (each `evalDot` on the state with
-`dot` set to that dot, as `Nes.Ppu.Step` does after `advance`). -/
-def evalFrom : Nat → Nat → State → State
-  | _, 0, s => s
-  | d, k + 1, s => evalFrom (d + 1) k (evalDot { s with dot := (d + 1).toUInt16 })
 
 theorem evalFrom_add (d a b : Nat) (s : State) :
     evalFrom d (a + b) s = evalFrom (d + a) b (evalFrom d a s) := by
@@ -735,10 +731,6 @@ theorem pairs (s0 : State) : ∀ q (t : State) (e : Ev), 2 * q ≤ 190 → Rel s
       (pair_dots s0 t e _ (by omega) (by omega) (by omega) R (inv_bounds _ _ _ hi))
       (inv_step _ _ _ hi)
 
-/-- The whole of evaluation (dots 1–256) as `Nes.Ppu.Step` runs it on a visible line: each dot
-sets `dot` and calls `evalDot`. -/
-def evalLine (s : State) : State :=
-  (List.range 256).foldl (fun t i => evalDot { t with dot := (i + 1).toUInt16 }) s
 
 theorem evalLine_rel (s : State) (hdot : s.dot = 0) (hsz : s.secOam.size = 32) :
     Rel s (evalLine s) (iter (step s.oam s.scanline.toNat (hgt s)) 96 (e0 fun _ => 0xFF)) := by

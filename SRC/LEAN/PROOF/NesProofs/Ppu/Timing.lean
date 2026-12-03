@@ -1,4 +1,5 @@
 import Nes.Ppu.Timing
+import NesSpec.Model.Ppu.Timing
 
 /-!
 # `Nes.Ppu.Proofs.Timing` — T-PPU-1 (timing constants)
@@ -33,8 +34,6 @@ open Nes.Ppu Nes.Ppu.State
 /-- Linear position within a frame. -/
 def lin (s : State) : Nat := s.scanline.toNat * 341 + s.dot.toNat
 
-/-- The counters are in range. -/
-def Valid (s : State) : Prop := s.dot.toNat ≤ 340 ∧ s.scanline.toNat ≤ 261
 
 /-! ### Bit helpers (decided over the 256 bytes) -/
 
