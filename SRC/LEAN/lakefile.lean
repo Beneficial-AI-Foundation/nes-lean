@@ -20,15 +20,15 @@ lean_lib CODE where
   roots := #[`Nes]
   precompileModules := true
 
+-- SPEC and PROOF are not precompiled: nothing evaluates their code at elaboration time, and
+-- compiling every proof module to C and a shared library only slows the build down.
 lean_lib SPEC where
   srcDir := "SPEC"
   roots := #[`NesSpec]
-  precompileModules := true
 
 @[default_target] lean_lib PROOF where
   srcDir := "PROOF"
   roots := #[`NesProofs]
-  precompileModules := true
 
 -- Test-suite modules (`Test.*`); the `Test` exe imports them. Lake only builds a module
 -- that some lean_lib owns, so the suites live in this library.
