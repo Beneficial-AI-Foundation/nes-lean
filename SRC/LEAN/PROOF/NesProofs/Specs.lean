@@ -1,0 +1,25 @@
+-- The proofs of every spec in NesSpec (`NesProofs.<name> : NesSpec.<name>`).
+import NesProofs.Specs.Cartridges
+import NesProofs.Specs.Console
+import NesProofs.Specs.GameFiles
+import NesProofs.Specs.Interrupts
+import NesProofs.Specs.MemoryBounds
+import NesProofs.Specs.Picture
+import NesProofs.Specs.Processor
+import NesProofs.Specs.ProgramReasoning
+import NesProofs.Specs.SecondaryClockAndFrames
+import NesProofs.Specs.SecondaryCycleAccurateProcessor
+import NesProofs.Specs.SecondaryFrameEndSignal
+import NesProofs.Specs.SecondaryInterruptWiring
+import NesProofs.Specs.SecondaryInterrupts
+import NesProofs.Specs.SecondaryMMC1Chip
+import NesProofs.Specs.SecondaryMemoryAddressing
+import NesProofs.Specs.SecondaryProgramReasoning
+import NesProofs.Specs.SecondaryReadOnlyCartridge
+import NesProofs.Specs.SecondaryReplay
+import NesProofs.Specs.SecondarySaveStates
+import NesProofs.Specs.SecondarySoundMixing
+import NesProofs.Specs.SecondarySpriteCopy
+import NesProofs.Specs.SecondarySprites
+import NesProofs.Specs.Sound
+import NesProofs.Specs.SoundLevels

@@ -44,3 +44,4 @@ import NesProofs.Hoare.Examples.Add16
 import NesProofs.Hoare.Examples.Homebrew
 import NesProofs.Hoare.Examples.Memcpy
 import NesProofs.Hoare.Examples.Mul8
+import NesProofs.Specs

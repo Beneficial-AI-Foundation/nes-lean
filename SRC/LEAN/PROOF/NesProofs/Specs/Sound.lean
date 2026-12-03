@@ -1,0 +1,48 @@
+import NesProofs.Apu.Dmc
+import NesProofs.Apu.FrameCounter
+import NesProofs.Apu.Mixer
+import NesProofs.Apu.Units
+import NesSpec.SPECS_FOR_HUMANS.Correctness.Sound
+
+/-! Proofs of the specs: each restates the theorem(s) that prove it. -/
+
+namespace NesProofs
+
+theorem sample_channel : NesSpec.sample_channel := by
+  unfold NesSpec.sample_channel
+  exact ⟨@Nes.Apu.Proofs.T_APU_3_wrap,
+    @Nes.Apu.Proofs.T_APU_3_length,
+    @Nes.Apu.Proofs.T_APU_3_loop,
+    @Nes.Apu.Proofs.T_APU_3_irq,
+    @Nes.Apu.Proofs.T_APU_3_stall⟩
+
+theorem frame_sequencer : NesSpec.frame_sequencer := by
+  unfold NesSpec.frame_sequencer
+  exact ⟨@Nes.Apu.Proofs.T_APU_1_four_step,
+    @Nes.Apu.Proofs.T_APU_1_five_step,
+    @Nes.Apu.Proofs.T_APU_1_irq,
+    @Nes.Apu.Proofs.T_APU_1_immediate⟩
+
+theorem tone_and_noise_channels : NesSpec.tone_and_noise_channels := by
+  unfold NesSpec.tone_and_noise_channels
+  exact ⟨@Nes.Apu.Proofs.lengthTable_values,
+    @Nes.Apu.Proofs.length_halt,
+    @Nes.Apu.Proofs.envelope_decay,
+    @Nes.Apu.Proofs.sweep_mute,
+    @Nes.Apu.Proofs.pulse1_negate_ones_complement,
+    @Nes.Apu.Proofs.pulse2_negate_twos_complement,
+    @Nes.Apu.Proofs.noise_lfsr_period⟩
+
+theorem mixing : NesSpec.mixing := by
+  unfold NesSpec.mixing
+  exact ⟨@Nes.Apu.Proofs.T_APU_2_mono_p1,
+    @Nes.Apu.Proofs.T_APU_2_mono_p2,
+    @Nes.Apu.Proofs.T_APU_2_mono_t,
+    @Nes.Apu.Proofs.T_APU_2_mono_n,
+    @Nes.Apu.Proofs.T_APU_2_mono_d,
+    @Nes.Apu.Proofs.T_APU_2_pulseTable,
+    @Nes.Apu.Proofs.T_APU_2_tndTable,
+    @Nes.Apu.Proofs.T_APU_2_pulseTable_err,
+    @Nes.Apu.Proofs.T_APU_2_tndTable_err⟩
+
+end NesProofs

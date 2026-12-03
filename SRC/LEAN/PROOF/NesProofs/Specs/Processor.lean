@@ -1,0 +1,113 @@
+import NesProofs.Cpu.Alu
+import NesProofs.Cpu.Conformance
+import NesProofs.Cpu.Decode
+import NesProofs.Cpu.Isa
+import NesProofs.Cpu.Refinement.Classes
+import NesProofs.Cpu.Refinement.SuffixControl
+import NesProofs.Cpu.Refinement.SuffixRmw
+import NesProofs.Cpu.Refinement.SuffixStack
+import NesProofs.Cpu.Stack
+import NesSpec.SPECS_FOR_HUMANS.Correctness.Processor
+
+/-! Proofs of the specs: each restates the theorem(s) that prove it. -/
+
+namespace NesProofs
+
+theorem cycle_model_matches_instruction_model : NesSpec.cycle_model_matches_instruction_model := by
+  unfold NesSpec.cycle_model_matches_instruction_model
+  exact ⟨@Nes.Cpu.Proofs.Refinement.T_REF_1_read,
+    @Nes.Cpu.Proofs.Refinement.T_REF_1_imm,
+    @Nes.Cpu.Proofs.Refinement.T_REF_1_imp,
+    @Nes.Cpu.Proofs.Refinement.T_REF_1_write,
+    @Nes.Cpu.Proofs.Refinement.T_REF_1_rmw,
+    @Nes.Cpu.Proofs.Refinement.T_REF_1_jsr,
+    @Nes.Cpu.Proofs.Refinement.T_REF_1_rts,
+    @Nes.Cpu.Proofs.Refinement.T_REF_1_rti,
+    @Nes.Cpu.Proofs.Refinement.T_REF_1_brk,
+    @Nes.Cpu.Proofs.Refinement.T_REF_1_jmpAbs,
+    @Nes.Cpu.Proofs.Refinement.T_REF_1_jmpInd,
+    @Nes.Cpu.Proofs.Refinement.T_REF_1_push,
+    @Nes.Cpu.Proofs.Refinement.T_REF_1_pull,
+    @Nes.Cpu.Proofs.Refinement.T_REF_1_jam,
+    @Nes.Cpu.Proofs.Refinement.T_REF_1_of_classes⟩
+
+theorem reference_test_cases : NesSpec.reference_test_cases := by
+  unfold NesSpec.reference_test_cases
+  exact ⟨@Nes.Cpu.Proofs.T_CPU_8_a9_lda_imm,
+    @Nes.Cpu.Proofs.T_CPU_8_bd_lda_absx,
+    @Nes.Cpu.Proofs.T_CPU_8_8d_sta_abs,
+    @Nes.Cpu.Proofs.T_CPU_8_91_sta_indy,
+    @Nes.Cpu.Proofs.T_CPU_8_69_adc_imm,
+    @Nes.Cpu.Proofs.T_CPU_8_e9_sbc_imm,
+    @Nes.Cpu.Proofs.T_CPU_8_2d_and_abs,
+    @Nes.Cpu.Proofs.T_CPU_8_2c_bit_abs,
+    @Nes.Cpu.Proofs.T_CPU_8_c9_cmp_imm,
+    @Nes.Cpu.Proofs.T_CPU_8_0e_asl_abs,
+    @Nes.Cpu.Proofs.T_CPU_8_6a_ror_acc,
+    @Nes.Cpu.Proofs.T_CPU_8_ee_inc_abs,
+    @Nes.Cpu.Proofs.T_CPU_8_ca_dex,
+    @Nes.Cpu.Proofs.T_CPU_8_d0_bne,
+    @Nes.Cpu.Proofs.T_CPU_8_4c_jmp_abs,
+    @Nes.Cpu.Proofs.T_CPU_8_6c_jmp_ind,
+    @Nes.Cpu.Proofs.T_CPU_8_20_jsr,
+    @Nes.Cpu.Proofs.T_CPU_8_60_rts,
+    @Nes.Cpu.Proofs.T_CPU_8_48_pha,
+    @Nes.Cpu.Proofs.T_CPU_8_68_pla,
+    @Nes.Cpu.Proofs.T_CPU_8_08_php,
+    @Nes.Cpu.Proofs.T_CPU_8_28_plp,
+    @Nes.Cpu.Proofs.T_CPU_8_00_brk,
+    @Nes.Cpu.Proofs.T_CPU_8_40_rti,
+    @Nes.Cpu.Proofs.T_CPU_8_18_clc,
+    @Nes.Cpu.Proofs.T_CPU_8_38_sec,
+    @Nes.Cpu.Proofs.T_CPU_8_aa_tax,
+    @Nes.Cpu.Proofs.T_CPU_8_9a_txs,
+    @Nes.Cpu.Proofs.T_CPU_8_a7_lax_zp,
+    @Nes.Cpu.Proofs.T_CPU_8_c7_dcp_zp,
+    @Nes.Cpu.Proofs.T_CPU_8_02_jam⟩
+
+theorem arithmetic_is_correct : NesSpec.arithmetic_is_correct := by
+  unfold NesSpec.arithmetic_is_correct
+  exact ⟨@Nes.Cpu.Proofs.T_CPU_1_adc,
+    @Nes.Cpu.Proofs.T_CPU_1_sbc_eq_adc_compl,
+    @Nes.Cpu.Proofs.T_CPU_1_cmp,
+    @Nes.Cpu.Proofs.T_CPU_2_ror_rol,
+    @Nes.Cpu.Proofs.T_CPU_2_rol_ror,
+    @Nes.Cpu.Proofs.T_CPU_2_asl,
+    @Nes.Cpu.Proofs.T_CPU_2_lsr⟩
+
+theorem fast_arithmetic_matches_reference : NesSpec.fast_arithmetic_matches_reference := by
+  unfold NesSpec.fast_arithmetic_matches_reference
+  exact ⟨@Nes.Cpu.Proofs.T_REF_2_cmp,
+    @Nes.Cpu.Proofs.T_REF_2_shifts,
+    @Nes.Cpu.Proofs.T_REF_2_bit,
+    @Nes.Cpu.Proofs.T_REF_2_incdec⟩
+
+theorem instruction_decoding : NesSpec.instruction_decoding := by
+  unfold NesSpec.instruction_decoding
+  exact ⟨@Nes.Cpu.Proofs.T_CPU_3_total,
+    @Nes.Cpu.Proofs.T_CPU_3_jam,
+    @Nes.Cpu.Proofs.T_CPU_3_struct,
+    @Nes.Cpu.Proofs.T_CPU_3_struct_exact⟩
+
+theorem instruction_timing_table : NesSpec.instruction_timing_table := by
+  unfold NesSpec.instruction_timing_table
+  exact ⟨@Nes.Cpu.Proofs.T_CPU_4_cycles,
+    @Nes.Cpu.Proofs.T_CPU_4_pageCross⟩
+
+theorem addressing_and_cycles : NesSpec.addressing_and_cycles := by
+  unfold NesSpec.addressing_and_cycles
+  exact ⟨@Nes.Cpu.Proofs.T_CPU_5_zp_page0,
+    @Nes.Cpu.Proofs.T_CPU_5_zpPtr,
+    @Nes.Cpu.Proofs.T_CPU_5_pageCross_unwrapped,
+    @Nes.Cpu.Proofs.T_CPU_5_resolve_indexed,
+    @Nes.Cpu.Proofs.T_CPU_5_step_cycles,
+    @Nes.Cpu.Proofs.T_CPU_5_step_cycles_branch,
+    @Nes.Cpu.Proofs.T_CPU_5_pc_wrap,
+    @Nes.Cpu.Proofs.T_CPU_5_branchTarget⟩
+
+theorem stack_push_pull : NesSpec.stack_push_pull := by
+  unfold NesSpec.stack_push_pull
+  exact ⟨@Nes.Cpu.Proofs.T_CPU_6_pull_push,
+    @Nes.Cpu.Proofs.T_CPU_6_pha_pla⟩
+
+end NesProofs
