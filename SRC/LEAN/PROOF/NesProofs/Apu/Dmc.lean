@@ -1,4 +1,5 @@
 import Nes.Apu.Dmc
+import NesSpec.Model.Apu.Dmc
 
 /-!
 # `Nes.Apu.Proofs.Dmc` — T-APU-3 (DMC addressing and DMA)
@@ -24,10 +25,6 @@ namespace Nes.Apu.Proofs
 
 open Nes.Apu Nes.Apu.Dmc
 
-/-- `n` fetches each delivering byte `b`. -/
-def fetchN (b : UInt8) : Nat → Dmc → Dmc
-  | 0, d => d
-  | n + 1, d => fetchN b n (dmaComplete d b)
 
 theorem u16_ne_zero {r : UInt16} (hr : r ≠ 0) : 1 ≤ r.toNat := by
   have : r.toNat ≠ 0 := fun h0 => hr (UInt16.toNat_inj.mp (by simpa using h0))

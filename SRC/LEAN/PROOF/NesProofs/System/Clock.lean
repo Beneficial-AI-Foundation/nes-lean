@@ -1,5 +1,6 @@
 import Nes.System.Nes
 import NesProofs.Ppu.Timing
+import NesSpec.Model.System.Clock
 
 namespace Nes.System.Proofs
 
@@ -359,10 +360,6 @@ theorem stepCycle_pos (n : Nes) (hv : Valid n.ppu) : CycStep n (Nes.stepCycle n)
 
 /-! ### T-SYS-1 -/
 
-/-- The clock invariant: `ppuDots = 3 · cpuCycles`, `apuHalf = cpuCycles`, `cpuOdd` is the
-parity of `cpuCycles` (all mod 2⁶⁴). -/
-def ClockInv (c : Clock) : Prop :=
-  c.ppuDots = 3 * c.cpuCycles ∧ c.apuHalf = c.cpuCycles ∧ c.cpuOdd = (c.cpuCycles % 2 == 1)
 
 theorem u64_parity_succ (x : UInt64) : ((x + 1) % 2 == 1) = !(x % 2 == 1) := by
   have h := x.toNat_lt
@@ -393,10 +390,6 @@ theorem runCycles_succ (k : Nat) (n : Nes) :
 
 theorem toU64_succ (k : Nat) : (k + 1).toUInt64 = k.toUInt64 + 1 := UInt64.ofNat_add k 1
 
-/-- `Clock.tick` iterated. -/
-def ticks : Nat → Clock → Clock
-  | 0, c => c
-  | k + 1, c => ticks k c.tick
 
 /-- `runCycles k` ticks the clock `k` times. -/
 theorem runCycles_clock (k : Nat) (n : Nes) : (Nes.runCycles k n).clock = ticks k n.clock := by

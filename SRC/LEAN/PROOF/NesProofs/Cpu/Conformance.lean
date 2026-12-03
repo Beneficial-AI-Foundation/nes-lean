@@ -1,4 +1,5 @@
 import Nes.Cpu.Isa
+import NesSpec.Model.Cpu.Conformance
 
 /-!
 # `Nes.Cpu.Proofs.Conformance` — T-CPU-8 (SingleStepTests cases as theorems)
@@ -35,20 +36,7 @@ theorem harte_read_write (m : Mem) (a b : UInt16) (v : UInt8) :
     (m.write a v).read b = if a = b then v else m.read b := by
   simp only [Mem.read, Mem.write, Vector.getElem_set, UInt16.toNat_inj]
 
-/-- One SingleStepTests case: registers, listed RAM cells, cycle count. -/
-structure HarteCase where
-  init : State
-  initRam : List (UInt16 × UInt8)
-  final : State
-  finalRam : List (UInt16 × UInt8)
-  cycles : Nat
 
-/-- For every memory holding the case's initial cells, `step` yields the final registers, the
-final cells and the cycle count. -/
-def HarteCase.Holds (c : HarteCase) : Prop :=
-  ∀ m : Mem, (∀ cell ∈ c.initRam, m.read cell.1 = cell.2) →
-    let r := step c.init m
-    r.1 = c.final ∧ (∀ cell ∈ c.finalRam, r.2.1.read cell.1 = cell.2) ∧ r.2.2 = c.cycles
 
 /-- Symbolically execute `step` on a memory known only through the case's initial cells. Uses the
 hypotheses in context (the decoded-entry lemma `hd`). -/

@@ -1,5 +1,6 @@
 import Nes.Cpu.Isa
 import NesProofs.Cpu.Stack
+import NesSpec.Model.Hoare.Logic
 
 /-!
 # `Nes.Hoare.Logic` — a Hoare logic over `Cpu.Isa`
@@ -42,18 +43,9 @@ namespace Nes.Hoare
 
 open Nes Nes.Cpu Nes.Cpu.Proofs
 
-/-- Assertions over CPU state and memory. -/
-abbrev Assn := State → Mem → Prop
 
 /-! ## Running instructions -/
 
-/-- Run `n` instructions; return the final state, memory and total cycles. -/
-def steps : Nat → State → Mem → State × Mem × Nat
-  | 0, s, m => (s, m, 0)
-  | n + 1, s, m =>
-    let r := step s m
-    let r' := steps n r.1 r.2.1
-    (r'.1, r'.2.1, r.2.2 + r'.2.2)
 
 @[simp] theorem steps_zero (s : State) (m : Mem) : steps 0 s m = (s, m, 0) := rfl
 
@@ -94,10 +86,6 @@ theorem steps_eq_repeat (n : Nat) (s : State) (m : Mem) :
 
 /-! ## Code in memory -/
 
-/-- `bytes` are stored at `base, base+1, …` (wrapping modulo 2^16). -/
-def codeAt (m : Mem) (base : UInt16) : List UInt8 → Prop
-  | [] => True
-  | b :: bs => m.read base = b ∧ codeAt m (base + 1) bs
 
 @[simp] theorem codeAt_nil (m : Mem) (base : UInt16) : codeAt m base [] = True := rfl
 
@@ -106,8 +94,6 @@ def codeAt (m : Mem) (base : UInt16) : List UInt8 → Prop
 
 /-! ## Separation: regions, agreement, independence -/
 
-/-- A set of addresses. -/
-abbrev Region := UInt16 → Prop
 
 /-- The `len` addresses `lo, lo+1, …, lo+len-1` (wrapping). -/
 def region (lo : UInt16) (len : Nat) : Region := fun a => (a - lo).toNat < len
@@ -124,14 +110,8 @@ def Region.Sub (A B : Region) : Prop := ∀ a, A a → B a
 /-- Disjoint regions. -/
 def Region.Disjoint (A B : Region) : Prop := ∀ a, A a → B a → False
 
-/-- `m'` agrees with `m` outside `F` (everything not in `F` is unchanged). -/
-def Agree (F : Region) (m m' : Mem) : Prop := ∀ a, ¬ F a → m'.read a = m.read a
 
-/-- The memory assertion `R` reads only cells outside `F`. -/
-def Indep (R : Mem → Prop) (F : Region) : Prop := ∀ m m', Agree F m m' → R m → R m'
 
-/-- The assertion does not depend on `pc`. -/
-def PcFree (P : Assn) : Prop := ∀ s m (pc : UInt16), P s m → P { s with pc := pc } m
 
 theorem Agree.refl (F : Region) (m : Mem) : Agree F m m := fun _ _ => rfl
 
@@ -186,25 +166,13 @@ theorem codeAt_indep (base : UInt16) (bytes : List UInt8) (F : Region)
 
 /-! ## Reachability and triples -/
 
-/-- From every `P`-state, finitely many instructions reach a `Q`-state. -/
-def Reach (P Q : Assn) : Prop :=
-  ∀ s m, P s m → ∃ n, Q (steps n s m).1 (steps n s m).2.1
 
-/-- `{P} entry ⟶ exit {Q}`: total correctness, existential fuel. -/
-def Triple (P : Assn) (entry exit : UInt16) (Q : Assn) : Prop :=
-  Reach (fun s m => P s m ∧ s.pc = entry) (fun s m => s.pc = exit ∧ Q s m)
 
 /-- `Triple` that also fixes the cycle count of the run to exactly `c`. -/
 def CTriple (P : Assn) (entry exit : UInt16) (Q : Assn) (c : Nat) : Prop :=
   ∀ s m, P s m → s.pc = entry →
     ∃ n, (steps n s m).1.pc = exit ∧ Q (steps n s m).1 (steps n s m).2.1 ∧ (steps n s m).2.2 = c
 
-/-- `Triple` whose run modifies only the region `F` (final memory agrees with the initial one
-outside `F`). -/
-def TripleM (P : Assn) (entry exit : UInt16) (Q : Assn) (F : Region) : Prop :=
-  ∀ s m, P s m → s.pc = entry →
-    ∃ n, (steps n s m).1.pc = exit ∧ Q (steps n s m).1 (steps n s m).2.1 ∧
-      Agree F m (steps n s m).2.1
 
 /-! ## Soundness, unfolded -/
 

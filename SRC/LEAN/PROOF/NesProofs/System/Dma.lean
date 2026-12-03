@@ -1,4 +1,5 @@
 import NesProofs.System.Clock
+import NesSpec.Model.System.Dma
 
 namespace Nes.System.Proofs
 
@@ -14,29 +15,9 @@ theorem pair_facts : ∀ r : Fin 256,
 
 /-! ### The DMA unit with the OAM it writes (abstract machine) -/
 
-/-- The part of the machine a DMA cycle changes: the DMA unit, OAM and `OAMADDR`. -/
-structure DmaView where
-  dma : OamDma
-  oam : ByteArray
-  oamAddr : UInt8
 
-/-- One DMA cycle on the view; `src a` is the byte the CPU bus returns for `a`. -/
-def DmaView.step (src : UInt16 → UInt8) (x : DmaView) : DmaView :=
-  match x.dma.op with
-  | .idle => { x with dma := x.dma.complete 0 }
-  | .read a => { x with dma := x.dma.complete (src a) }
-  | .write v =>
-    { dma := x.dma.complete v, oam := x.oam.set! x.oamAddr.toNat v, oamAddr := x.oamAddr + 1 }
 
-/-- `k` DMA cycles. -/
-def DmaView.run (src : UInt16 → UInt8) : Nat → DmaView → DmaView
-  | 0, x => x
-  | k + 1, x => DmaView.run src k (x.step src)
 
-/-- OAM after writing `f 0, …, f (k-1)` through `$2004` from `OAMADDR = a`. -/
-def oamFill (oam : ByteArray) (a : UInt8) (f : Nat → UInt8) : Nat → ByteArray
-  | 0 => oam
-  | k + 1 => (oamFill oam a f k).set! (a + k.toUInt8).toNat (f k)
 
 theorem u16_sub_sub (a b c : UInt16) : a - b - c = a - (b + c) :=
   UInt16.toBitVec_inj.mp (by simp [BitVec.sub_sub])
@@ -236,12 +217,6 @@ step (`src` = the RAM bytes), the CPU core is not clocked, RAM is untouched. -/
 theorem latchReset_of (n : Nes) (h : n.resetLine = false) : n.latchReset = n := by
   simp [Nes.latchReset, h]
 
-/-- The DMC DMA unit is idle and stays so: no fetch under way, no OAM realignment pending, and
-no sample playing (`bytesRemaining = 0`, so the DMC never requests a fetch). -/
-structure DmcIdle (n : Nes) : Prop where
-  left : n.dmcLeft = 0
-  align : n.dmcAlign = false
-  bytes : n.apu.dmc.bytesRemaining = 0
 
 theorem DmcIdle.busy {n : Nes} (h : DmcIdle n) : n.dmcBusy = false := by
   unfold Nes.dmcBusy Apu.Dmc.dmaRequest

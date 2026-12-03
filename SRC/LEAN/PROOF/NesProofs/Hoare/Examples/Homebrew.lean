@@ -1,4 +1,5 @@
 import NesProofs.Hoare.Tactics
+import NesSpec.Model.Hoare.Examples.Homebrew
 
 /-!
 # `Nes.Hoare.Examples.Homebrew` — a routine lifted from a homebrew NES program
@@ -101,8 +102,6 @@ def hb_inv (s : State) (m : Mem) : Prop := s.halted = false ∧ codeAt m 0xC5A0 
 /-- The 16-bit iteration counter `Y:X`. -/
 def hb_cnt (s : State) : Nat := s.y.toNat * 256 + s.x.toNat
 
-/-- The tail's classification of the counter's high byte. -/
-def hb_classify (y : UInt8) : UInt8 := if y - 10 < 3 then y - 10 else 3
 
 theorem hb_classify_ntsc : hb_classify (UInt8.ofNat (0xA93 / 256)) = 0 := by decide
 theorem hb_classify_pal : hb_classify (UInt8.ofNat (0xBCE / 256)) = 1 := by decide

@@ -1,4 +1,5 @@
 import Nes.Cart.Mapper
+import NesSpec.Model.Cart.MMC1
 
 /-!
 # T-CART-3 — the MMC1 shift register
@@ -23,11 +24,6 @@ shift state and forces PRG mode 3.
 
 namespace Nes.Cart.Mmc1
 
-/-- The 5-bit value carried by five serial writes (bit 0 of each, first write = bit 0). -/
-def serialValue (v₁ v₂ v₃ v₄ v₅ : UInt8) : UInt8 :=
-  (v₁ &&& (1 : UInt8)) ||| ((v₂ &&& (1 : UInt8)) <<< (1 : UInt8)) |||
-    ((v₃ &&& (1 : UInt8)) <<< (2 : UInt8)) ||| ((v₄ &&& (1 : UInt8)) <<< (3 : UInt8)) |||
-    ((v₅ &&& (1 : UInt8)) <<< (4 : UInt8))
 
 private theorem and_one (v : UInt8) : v &&& 1 = 0 ∨ v &&& 1 = 1 := by
   have h : (v &&& 1).toNat < 2 := by

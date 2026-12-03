@@ -1,5 +1,6 @@
 import Nes.Apu.Pulse
 import Nes.Apu.Noise
+import NesSpec.Model.Apu.Units
 
 /-!
 # `Nes.Apu.Proofs.Units` — facts about the APU length counter, envelope, sweep and noise LFSR
@@ -24,10 +25,6 @@ namespace Nes.Apu.Proofs
 
 open Nes.Apu
 
-/-- The NESdev "APU Length Counter" table, as documented. -/
-def lengthTableDoc : List UInt8 :=
-  [10, 254, 20, 2, 40, 4, 80, 6, 160, 8, 60, 10, 14, 12, 26, 14,
-   12, 16, 24, 18, 48, 20, 96, 22, 192, 24, 72, 26, 16, 28, 32, 30]
 
 theorem lengthTable_values :
     (List.range 32).map (fun i => lengthLoad i.toUInt8) = lengthTableDoc := by decide
@@ -94,13 +91,6 @@ example : ({ negate := true, shift := 1 } : Sweep).target true 0x100 = 127 ∧
     ({ negate := true, shift := 1 } : Sweep).target false 0x100 = 128 ∧
     ({ shift := 1 } : Sweep).target true 0x100 = 384 := by decide
 
-/-- First return of the long-mode LFSR to 1 within `fuel` steps: `k` such that
-`lfsrStep^[k] 1 = 1`, or `0` if none. -/
-def lfsrFirstReturn : Nat → Nat → UInt16 → Nat
-  | 0, _, _ => 0
-  | fuel + 1, k, x =>
-    let y := lfsrStep false x
-    if y == 1 then k + 1 else lfsrFirstReturn fuel (k + 1) y
 
 theorem noise_lfsr_period : lfsrFirstReturn 40000 0 1 = 32767 := by decide +kernel
 

@@ -1,4 +1,5 @@
 import NesProofs.Hoare.Rules
+import NesSpec.Model.Hoare.Tactics
 
 /-!
 # `Nes.Hoare.Tactics` — discharging single instructions
@@ -253,8 +254,6 @@ macro "hoare_run " n:num : tactic => `(tactic| (
 
 /-! ## Worked example: `LDA #$05; STA $10` -/
 
-/-- The code bytes of the example at `$8000`. -/
-def exCode : List UInt8 := [0xA9, 0x05, 0x85, 0x10]
 
 /-- Two `hoare_step`s glued by `Triple.seq`. -/
 theorem ex_lda_sta :

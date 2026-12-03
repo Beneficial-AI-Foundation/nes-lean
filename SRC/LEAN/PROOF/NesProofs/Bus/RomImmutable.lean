@@ -1,4 +1,5 @@
 import Nes.Cart.Mapper
+import NesSpec.Model.Bus.RomImmutable
 
 /-!
 # T-BUS-2 — ROM immutability
@@ -28,22 +29,10 @@ it explicit for the bundled `Cart` and add the observable consequence for NROM.
 
 namespace Nes.Cart
 
-/-- A state-changing cartridge bus operation (reads do not change a `Cart`). -/
-inductive BusOp where
-  | cpuWrite (a : UInt16) (v : UInt8) (cyc : UInt64 := 0)
-  | ppuWrite (a : UInt16) (v : UInt8)
-  | ppuA12 (b : Bool)
 
 namespace Cart
 
-/-- Apply one bus operation. -/
-def step (c : Cart) : BusOp → Cart
-  | .cpuWrite a v cyc => c.cpuWrite a v cyc
-  | .ppuWrite a v => c.ppuWrite a v
-  | .ppuA12 b => c.ppuA12 b
 
-/-- Apply a sequence of bus operations, left to right. -/
-def run (c : Cart) (ops : List BusOp) : Cart := ops.foldl step c
 
 theorem cpuWrite_rom (c : Cart) (a : UInt16) (v : UInt8) (cyc : UInt64 := 0) :
     (c.cpuWrite a v cyc).rom = c.rom := rfl
@@ -58,14 +47,6 @@ theorem run_rom (c : Cart) (ops : List BusOp) : (c.run ops).rom = c.rom := by
   | nil => rfl
   | cons op ops ih => simp only [run, List.foldl_cons] at *; rw [ih, step_rom]
 
-/-- The mapper constructor (which board the cartridge is). -/
-def _root_.Nes.Cart.MapperState.kind : MapperState → Nat
-  | .nrom _ => 0
-  | .cnrom _ => 3
-  | .mmc1 _ => 1
-  | .uxrom _ => 2
-  | .axrom _ => 7
-  | .mmc3 _ => 4
 
 theorem _root_.Nes.Cart.MapperState.kind_regWrite (rom : Rom) (m : MapperState) (a : UInt16)
     (v : UInt8) (cyc : UInt64) : (m.regWrite rom a v cyc).kind = m.kind := by

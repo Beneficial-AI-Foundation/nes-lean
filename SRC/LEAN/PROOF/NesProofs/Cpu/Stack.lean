@@ -1,4 +1,5 @@
 import Nes.Cpu.Isa
+import NesSpec.Model.Cpu.Stack
 
 /-!
 # `Nes.Cpu.Proofs.Stack` — T-CPU-6 (stack discipline)
@@ -39,8 +40,6 @@ namespace Nes.Cpu.Proofs
 
 open Nes Nes.Cpu
 
-/-- Address of the stack cell for stack pointer `sp`. -/
-@[inline] def stackAddr (sp : UInt8) : UInt16 := 0x100 ||| sp.toUInt16
 
 theorem stack_read_write (m : Mem) (a b : UInt16) (v : UInt8) :
     (m.write a v).read b = if a = b then v else m.read b := by

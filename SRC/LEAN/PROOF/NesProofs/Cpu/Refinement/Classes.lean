@@ -1,4 +1,5 @@
 import NesProofs.Cpu.Refinement.Prefix
+import NesSpec.Model.Cpu.Refinement.Classes
 
 /-!
 # `Nes.Cpu.Proofs.Refinement` — T-REF-1: the cycle model refines the ISA model
@@ -35,14 +36,7 @@ set_option linter.unusedSimpArgs false
 namespace Nes.Cpu.Proofs.Refinement
 open Nes Nes.Cpu MicroState
 
-/-- **T-REF-1** (statement). -/
-def T_REF_1_stmt : Prop :=
-  ∀ (s : State) (m : Mem), s.halted = false → microStep s m = step s m
 
-/-- T-REF-1 restricted to the opcodes of one instruction class. -/
-def ClassRefines (c : Cls) : Prop :=
-  ∀ (s : State) (m : Mem), s.halted = false → classify (decode (m.read s.pc)) = c →
-    microStep s m = step s m
 
 theorem T_REF_1_of_classes (h : ∀ c, ClassRefines c) : T_REF_1_stmt :=
   fun s m hs => h _ s m hs rfl

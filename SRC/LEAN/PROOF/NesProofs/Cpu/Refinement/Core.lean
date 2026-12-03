@@ -1,4 +1,5 @@
 import Nes.Cpu.Micro
+import NesSpec.Model.Cpu.Refinement.Core
 
 /-!
 # `Nes.Cpu.Proofs.Refinement.Core` — T-REF-1 framework: running the micro-machine symbolically
@@ -31,8 +32,6 @@ set_option linter.unusedSimpArgs false
 namespace Nes.Cpu.Proofs.Refinement
 open Nes Nes.Cpu MicroState
 
-/-- Add `k` cycles to a `runInstr` result. -/
-def bump (k : Nat) (r : MicroState × Mem × Nat) : MicroState × Mem × Nat := (r.1, r.2.1, r.2.2 + k)
 
 /-- One step of `runInstr`: run a cycle, stop if it reached a boundary. -/
 theorem runInstr_succ (f : Nat) (ms : MicroState) (m : Mem) :
@@ -51,10 +50,6 @@ theorem runInstr_fetch (f : Nat) (s : State) (m : Mem) (h : s.halted = false) :
   simp [cycle, busOp, ofState, complete, h, fetched]
 
 
-/-- Conditional micro-ops (the only ones `skips` can skip). -/
-def isCond : MicroOp → Bool
-  | .indexFixup | .branchTaken | .branchFixup => true
-  | _ => false
 
 theorem skips_of_not_isCond (ms : MicroState) (u : MicroOp) (h : isCond u = false) :
     ms.skips u = false := by

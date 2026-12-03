@@ -1,4 +1,5 @@
 import NesProofs.Cpu.Interrupts
+import NesSpec.Model.Cpu.InterruptsHijack
 
 /-!
 # `Nes.Cpu.Proofs.InterruptsHijack` — T-CPU-7: mid-BRK NMI hijack, IRQ masking from the opcode
@@ -29,13 +30,6 @@ set_option linter.unusedSimpArgs false
 namespace Nes.Cpu.Proofs
 open Nes Nes.Cpu IntState MicroState Refinement
 
-/-- Run `n` cycles against flat memory with a per-cycle line schedule: cycle `k` (0-based, i.e.
-1-based cycle `k + 1`) sees `ls k`. -/
-def runSched : Nat → (Nat → IntLines) → Core → Mem → Core × Mem
-  | 0, _, c, m => (c, m)
-  | n + 1, ls, c, m =>
-    let r := c.cycle (ls 0) m
-    runSched n (fun k => ls (k + 1)) r.1 r.2
 
 theorem runSched_const (n : Nat) (l : IntLines) (c : Core) (m : Mem) :
     runSched n (fun _ => l) c m = Core.runCycles n c l m := by
@@ -67,9 +61,6 @@ theorem runSched_add (a b : Nat) (ls : Nat → IntLines) (c : Core) (m : Mem) :
     (st.vectorFetch k).2.nmiPrev = st.nmiPrev := by
   simp only [IntState.vectorFetch]; split <;> rfl
 
-/-- NMI line asserted from 1-based cycle `j` on. -/
-def hjNmiFrom (j : Nat) (irq : Nat → Bool) : Nat → IntLines :=
-  fun k => { nmi := decide (j ≤ k + 1), irq := irq k, reset := false }
 
 @[local simp] theorem hj_sc_pollNmi (st : IntState) (l : IntLines) (i : Bool) :
     (st.sampleCycle l i false).pollNmi = st.pollNmi := rfl
@@ -139,10 +130,6 @@ theorem hj_brk_from (c : Core) (irq : Nat → Bool) (m : Mem) (j : Nat)
     by_cases a5 : j ≤ 5 <;> by_cases a6 : j ≤ 6 <;> by_cases a7 : j ≤ 7 <;> simp [a5, a6, a7] <;>
       omega
 
-/-- NMI-quiet invariant: the edge latch is clear, the line was asserted last cycle (no new
-edge while it stays asserted), no NMI poll latched and no NMI sequence requested. -/
-def hjQuiet (c : Core) : Prop :=
-  c.ints.nmiPending = false ∧ c.ints.nmiPrev = true ∧ c.ints.pollNmi = false ∧ c.kind ≠ .nmi
 
 theorem hj_boundary_quiet (c : Core) (h : hjQuiet c) : hjQuiet c.boundary := by
   obtain ⟨h1, h2, h3, h4⟩ := h

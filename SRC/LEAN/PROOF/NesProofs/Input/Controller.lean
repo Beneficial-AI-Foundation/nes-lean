@@ -1,4 +1,5 @@
 import Nes.Input.Controller
+import NesSpec.Model.Input.Controller
 
 /-!
 # `Nes.Input.Proofs.Controller` — standard-controller read protocol
@@ -22,14 +23,7 @@ def padReadN (p : Pad) : Nat → Pad × List UInt8
   | 0 => (p, [])
   | n + 1 => let (p', v) := p.read; let (p'', vs) := padReadN p' n; (p'', v :: vs)
 
-/-- The live buttons of a port. -/
-def liveOf (s : State) : Port → Buttons
-  | .p1 => s.live1
-  | .p2 => s.live2
 
-/-- The state after the game's latch sequence: set buttons, write 1, write 0. -/
-def latched (s : State) (b1 b2 : Buttons) : State :=
-  ((s.setButtons b1 b2).write4016 1).write4016 0
 
 theorem latched_eq (s : State) (b1 b2 : Buttons) :
     latched s b1 b2 = { s with strobe := false, live1 := b1, live2 := b2,

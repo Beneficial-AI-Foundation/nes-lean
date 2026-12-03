@@ -1,5 +1,6 @@
 import Nes.Cpu.Core
 import NesProofs.Cpu.Refinement
+import NesSpec.Model.Cpu.Interrupts
 
 /-!
 # `Nes.Cpu.Proofs.Interrupts` — T-CPU-7: interrupt semantics
@@ -56,10 +57,6 @@ theorem sampleCycle_pollIrq (st : IntState) (l : IntLines) (p : Bool) :
     (st.sampleCycle l true p).pollIrq = (!p && st.pollIrq) := by
   cases p <;> simp [sampleCycle]
 
-/-- Run `sampleCycle` over a sequence of `(lines, poll)` with the I flag seen at the poll set. -/
-def sampleMasked (st : IntState) : List (IntLines × Bool) → IntState
-  | [] => st
-  | (l, p) :: xs => sampleMasked (st.sampleCycle l true p) xs
 
 theorem sampleMasked_pollIrq (st : IntState) (xs : List (IntLines × Bool))
     (h : st.pollIrq = false) : (sampleMasked st xs).pollIrq = false := by
@@ -127,18 +124,10 @@ theorem atBoundary_nmi (st : IntState) (h : st.pollNmi = true) :
 
 /-! ## Core layer: interrupt entry -/
 
-/-- Memory after the three pushes of an interrupt entry. -/
-def entryMem (s : State) (m : Mem) (pb : UInt8) : Mem :=
-  ((m.write (0x100 ||| s.sp.toUInt16) (UInt16.hi s.pc)).write
-    (0x100 ||| (s.sp - 1).toUInt16) (UInt16.lo s.pc)).write
-    (0x100 ||| (s.sp - 2).toUInt16) pb
 
 theorem sub_two : ∀ x : UInt8, x - 1 - 1 = x - 2 := by decide
 theorem sub_three : ∀ x : UInt8, x - 2 - 1 = x - 3 := by decide
 
-/-- Registers after an interrupt entry from `s` that loads `pc`: I set, `SP - 3`. -/
-def entryCpu (s : State) (pc : UInt16) : State :=
-  { s.setI true with sp := s.sp - 3, pc := pc }
 
 /-- The interrupt-entry program of the micro-machine (`intPending` at a boundary, writes not
 suppressed) takes exactly 7 cycles, pushes `PCH, PCL, P|$20`, sets I, `SP - 3`, and loads `PC`
@@ -170,11 +159,6 @@ theorem entry_micro (ms : MicroState) (m : Mem) (f : Nat) (hpos : ms.pos = 0)
     if k == .nmi || (k.hijackable && st.nmiPending) then IntKind.vecNmi else k.vector := by
   simp only [IntState.vectorFetch]; split <;> simp_all
 
-/-- The vector a BRK/IRQ/NMI sequence started with lines held at `lines` fetches: `$FFFA` for
-NMI, or for BRK/IRQ when an NMI is pending by cycle 4 (latched before, or an edge in cycle 1). -/
-def entryVector (k : IntKind) (st : IntState) (lines : IntLines) : UInt16 :=
-  if k == .nmi || (k.hijackable && (st.nmiPending || (!st.nmiPrev && lines.nmi))) then
-    IntKind.vecNmi else k.vector
 
 /-- **T-CPU-7 (entry, NMI/IRQ).** From a boundary at which `Core.boundary` requested an NMI or
 IRQ sequence, with lines held at `lines`: no boundary in cycles 1–6; after cycle 7 the stack
@@ -287,10 +271,6 @@ theorem T_CPU_7_hijack (c : Core) (lines : IntLines) (m : Mem)
 
 /-! ## NMI latency (decision layer) -/
 
-/-- Run `sampleCycle` over a sequence of `(lines, iFlag, poll)`. -/
-def sampleAll (st : IntState) : List (IntLines × Bool × Bool) → IntState
-  | [] => st
-  | (l, i, p) :: xs => sampleAll (st.sampleCycle l i p) xs
 
 theorem sampleAll_nmiPending (st : IntState) (xs : List (IntLines × Bool × Bool))
     (h : st.nmiPending = true) : (sampleAll st xs).nmiPending = true := by

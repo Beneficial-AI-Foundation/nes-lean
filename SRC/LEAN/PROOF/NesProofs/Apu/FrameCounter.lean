@@ -1,4 +1,5 @@
 import Nes.Apu.FrameCounter
+import NesSpec.Model.Apu.FrameCounter
 
 /-!
 # `Nes.Apu.Proofs.FrameCounter` — T-APU-1 (frame counter)
@@ -45,12 +46,6 @@ theorem u16_succ (x : UInt16) (h : x.toNat < 65535) : (x + 1).toNat = x.toNat + 
 
 /-! ### Tables and the closed form -/
 
-/-- 4-step event table (CPU cycle → event byte). -/
-def ev4 (n : Nat) : UInt8 :=
-  if n = 7457 ∨ n = 22371 then 1 else if n = 14913 ∨ n = 29829 then 3 else 0
-/-- 5-step event table (CPU cycle → event byte). -/
-def ev5 (n : Nat) : UInt8 :=
-  if n = 7457 ∨ n = 22371 then 1 else if n = 14913 ∨ n = 37281 then 3 else 0
 /-- Sequence length in CPU cycles. -/
 def seqLen (m5 : Bool) : Nat := if m5 then 37282 else 29830
 
@@ -70,10 +65,6 @@ theorem tick_run (s : FrameCounter) (hr : s.resetIn = 0) (hc : s.cycle.toNat < s
     (refine ⟨?_, ?_⟩) <;> (try refine ⟨?_, ?_⟩) <;> (repeat' split) <;>
     first | rfl | omega | (simp; omega) | (exfalso; omega) | (rw [Bool.eq_iff_iff]; simp; omega) | simp
 
-/-- `tick` iterated `k` times. -/
-def ticks : Nat → FrameCounter → FrameCounter
-  | 0, s => s
-  | k + 1, s => (tick (ticks k s)).1
 
 /-- The state `k` cycles into a fresh sequence started from `s`. -/
 def runState (s : FrameCounter) (k : Nat) : FrameCounter :=

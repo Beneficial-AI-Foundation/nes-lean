@@ -1,6 +1,7 @@
 import NesProofs.System.Clock
 import NesProofs.System.Dma
 import NesProofs.Cpu.InterruptsLatency
+import NesSpec.Model.System.Interrupts
 
 /-!
 # `Nes.System.Proofs.Interrupts` — T-SYS-4: interrupt delivery in the whole machine
@@ -50,28 +51,9 @@ open Nes.System Nes.Cpu Nes.Cpu.Proofs MicroState
 
 /-! ## Wiring -/
 
-/-- The machine of one cycle just before `Core.complete` (after the RESET latch, the `preDots`
-dots, the CPU's bus access with the open-bus latch, the remaining dot), and the byte read or
-written. Valid when no DMA runs (`stepCycle` then takes the CPU branch). -/
-def busAccess (n : Nes) : Nes × UInt8 :=
-  match n.cpu.busOp with
-  | .read a =>
-    let (n, v) := n.cpuRead a
-    (Nes.ppuDots (3 - preDots) { n with bus := n.bus.latch v }, v)
-  | .write a v =>
-    let n := n.cpuWrite a v
-    (Nes.ppuDots (3 - preDots) { n with bus := n.bus.latch v }, v)
 
-/-- The machine of one cycle just before `Core.complete` (after the RESET latch, the `preDots`
-dots, the CPU's bus access with the open-bus latch, the remaining dot), and the byte read or
-written. Valid when no DMA runs (`stepCycle` then takes the CPU branch). -/
-def cpuPre (n : Nes) : Nes × UInt8 := busAccess (Nes.ppuDots preDots n.latchReset).apuTick
 
-/-- The interrupt lines the CPU core samples in the cycle starting from `n`. -/
-def cycleLines (n : Nes) : IntLines := (cpuPre n).1.lines
 
-/-- The bus byte the CPU core completes the cycle starting from `n` with. -/
-def cycleData (n : Nes) : UInt8 := (cpuPre n).2
 
 theorem cpuRead_cpu (n : Nes) (a : UInt16) : (n.cpuRead a).1.cpu = n.cpu := by
   unfold Nes.cpuRead
@@ -153,17 +135,8 @@ theorem T_SYS_4_dots (n : Nes) : ∃ m : Nes, (cpuPre n).1 = m.ppuDot := by
 
 /-! ## Projection onto the CPU core -/
 
-/-- The core driven by a line schedule `ls` and a bus-data stream `vs` (cycle `i` completes
-with `ls i`, `vs i`). -/
-def coreRun (ls : Nat → IntLines) (vs : Nat → UInt8) (c : Core) : Nat → Core
-  | 0 => c
-  | k + 1 => (coreRun ls vs c k).complete (ls k) (vs k)
 
-/-- Lines sampled by the CPU in system cycle `i` of the run from `n`. -/
-def sysLines (n : Nes) (i : Nat) : IntLines := cycleLines (Nes.runCycles i n)
 
-/-- Bus byte of the CPU in system cycle `i` of the run from `n`. -/
-def sysData (n : Nes) (i : Nat) : UInt8 := cycleData (Nes.runCycles i n)
 
 theorem runCycles_succ' (k : Nat) (n : Nes) :
     Nes.runCycles (k + 1) n = Nes.stepCycle (Nes.runCycles k n) := by
