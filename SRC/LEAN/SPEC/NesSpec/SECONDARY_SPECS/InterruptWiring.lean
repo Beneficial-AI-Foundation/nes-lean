@@ -1,0 +1,56 @@
+import Nes
+import NesSpec.Model.Apu.Dmc
+import NesSpec.Model.Apu.FrameCounter
+import NesSpec.Model.Apu.Mixer
+import NesSpec.Model.Apu.Units
+import NesSpec.Model.Bus.RomImmutable
+import NesSpec.Model.Cart.MMC1
+import NesSpec.Model.Cpu.Conformance
+import NesSpec.Model.Cpu.Decode
+import NesSpec.Model.Cpu.Interrupts
+import NesSpec.Model.Cpu.InterruptsHijack
+import NesSpec.Model.Cpu.InterruptsLatency
+import NesSpec.Model.Cpu.Refinement.Classes
+import NesSpec.Model.Cpu.Refinement.Core
+import NesSpec.Model.Cpu.Refinement.Prefix
+import NesSpec.Model.Cpu.Stack
+import NesSpec.Model.Hoare.Examples.Homebrew
+import NesSpec.Model.Hoare.Logic
+import NesSpec.Model.Hoare.Rules
+import NesSpec.Model.Hoare.Tactics
+import NesSpec.Model.Input.Controller
+import NesSpec.Model.Ppu.Sprites
+import NesSpec.Model.Ppu.Timing
+import NesSpec.Model.System.Clock
+import NesSpec.Model.System.Dma
+import NesSpec.Model.System.Interrupts
+
+/-!
+# Whole console: interrupt wiring (helper specs)
+
+Helper specs: each is used by the proof of another spec (SRC/LEAN/SPEC/DEPENDENCIES.md).
+
+Each statement is written in the namespace, and with the `open`s, of the theorem that proves
+it, so every name in it means exactly what it means there; the spec itself is `NesSpec.<name>`.
+-/
+
+namespace Nes.System.Proofs
+open Nes.System Nes.Cpu Nes.Cpu.Proofs MicroState
+/--SECONDARY SPEC
+If, in addition, the interrupt lines follow a given schedule and every byte the processor reads agrees with a flat memory image, the processor inside the console equals the processor-only model run on that memory, in every cycle up to k.
+-/
+def _root_.NesSpec.T_SYS_4_cpu_projection_mem : Prop :=
+  ∀ (n : Nes) (ls : Nat → IntLines) (m : Mem) (k : Nat) (hrst : n.resetLine = false) (hdma : ∀ i, i < k → (Nes.runCycles i n).dma.active = false) (hdmc : ∀ i, i < k → (Nes.runCycles i n).dmcBusy = false) (hl : ∀ i, i < k → sysLines n i = ls i) (hd : ∀ i, i < k → ∀ a, (runSched i ls n.cpu m).1.busOp = .read a →
+      sysData n i = (runSched i ls n.cpu m).2.read a),
+    ∀ i, i ≤ k → (Nes.runCycles i n).cpu = (runSched i ls n.cpu m).1
+end Nes.System.Proofs
+
+namespace Nes.System.Proofs
+open Nes.System Nes.Cpu Nes.Cpu.Proofs MicroState
+/--SECONDARY SPEC
+With no memory copy running, one console cycle advances the processor by one step, using the interrupt lines and data byte the rest of the console presents in that cycle.
+-/
+def _root_.NesSpec.T_SYS_4_step_cpu : Prop :=
+  ∀ (n : Nes) (hdma : n.dma.active = false) (hdmc : n.dmcBusy = false),
+    (Nes.stepCycle n).cpu = n.latchReset.cpu.complete (cycleLines n) (cycleData n)
+end Nes.System.Proofs
