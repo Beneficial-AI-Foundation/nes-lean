@@ -13,8 +13,10 @@ root=$(cd "$(dirname "$0")/../../.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# 0. No `sorry` and no `native_decide` anywhere in the Lean sources (as in CI).
-if grep -rn "sorry" "$root/SRC/LEAN/CODE" "$root/SRC/LEAN/SPEC" "$root/SRC/LEAN/PROOF"; then
+# 0. No `sorry` and no `native_decide` anywhere in the Lean sources (as in CI). The VeriApps
+#    Challenge (SPEC/Challenge.lean, SPEC/Challenge/) states its claims `:= sorry` by design and
+#    is not part of any library; the sorry scan skips it.
+if grep -rn --exclude=Challenge.lean --exclude-dir=Challenge "sorry" "$root/SRC/LEAN/CODE" "$root/SRC/LEAN/SPEC" "$root/SRC/LEAN/PROOF"; then
   echo "'sorry' found in the Lean sources" >&2; exit 1
 fi
 if grep -rnw "native_decide" "$root/SRC/LEAN/CODE" "$root/SRC/LEAN/SPEC" "$root/SRC/LEAN/PROOF"; then
