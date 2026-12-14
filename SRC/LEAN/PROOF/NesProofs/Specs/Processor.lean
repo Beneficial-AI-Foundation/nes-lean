@@ -1,4 +1,5 @@
 import PROOF.NesProofs.Cpu.Alu
+import PROOF.NesProofs.Cpu.AluStd
 import PROOF.NesProofs.Cpu.Conformance
 import PROOF.NesProofs.Cpu.Decode
 import PROOF.NesProofs.Cpu.Isa
@@ -81,6 +82,9 @@ theorem fast_arithmetic_matches_reference : NesSpec.fast_arithmetic_matches_refe
     @Nes.Cpu.Proofs.T_REF_2_shifts,
     @Nes.Cpu.Proofs.T_REF_2_bit,
     @Nes.Cpu.Proofs.T_REF_2_incdec⟩
+
+theorem fast_add_subtract_matches_reference : NesSpec.fast_add_subtract_matches_reference :=
+  @Nes.Cpu.Proofs.AluStd.fast_add_subtract
 
 theorem instruction_decoding : NesSpec.instruction_decoding := by
   unfold NesSpec.instruction_decoding

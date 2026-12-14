@@ -685,13 +685,50 @@ def _root_.NesSpec.Parts.fast_arithmetic_matches_reference.T_REF_2_incdec : Prop
 end Nes.Cpu.Proofs
 
 /--PRIMARY SPEC
-The fast versions of compare, shifts, rotates, bit test, increment and decrement that the emulator runs give exactly the same results as their reference definitions, for every input. (The same result for addition and subtraction is proved too, but with a tool this certificate does not count; see the README.)
+The fast versions of compare, shifts, rotates, bit test, increment and decrement that the emulator runs give exactly the same results as their reference definitions, for every input. (Addition and subtraction with carry, and the zero and negative flag update, are covered by the separate spec fast_add_subtract_matches_reference.)
 -/
 def NesSpec.fast_arithmetic_matches_reference : Prop :=
   NesSpec.Parts.fast_arithmetic_matches_reference.T_REF_2_cmp
   ∧ NesSpec.Parts.fast_arithmetic_matches_reference.T_REF_2_shifts
   ∧ NesSpec.Parts.fast_arithmetic_matches_reference.T_REF_2_bit
   ∧ NesSpec.Parts.fast_arithmetic_matches_reference.T_REF_2_incdec
+
+namespace Nes.Cpu.Proofs
+open Nes.Cpu Nes.Cpu.Alu
+/-- One part of `NesSpec.fast_add_subtract_matches_reference`: The fast addition with carry (ADC) used by the emulator gives exactly the same result, carry and overflow as the reference definition, for every pair of bytes and every carry-in. -/
+def _root_.NesSpec.Parts.fast_add_subtract_matches_reference.adc : Prop :=
+  ∀ (a m : UInt8) (c : Bool), fast.adc a m c = spec.adc a m c
+end Nes.Cpu.Proofs
+
+namespace Nes.Cpu.Proofs
+open Nes.Cpu Nes.Cpu.Alu
+/-- One part of `NesSpec.fast_add_subtract_matches_reference`: The fast subtraction with carry (SBC) used by the emulator gives exactly the same result, carry and overflow as the reference definition, for every pair of bytes and every carry-in. -/
+def _root_.NesSpec.Parts.fast_add_subtract_matches_reference.sbc : Prop :=
+  ∀ (a m : UInt8) (c : Bool), fast.sbc a m c = spec.sbc a m c
+end Nes.Cpu.Proofs
+
+namespace Nes.Cpu.Proofs
+open Nes.Cpu Nes.Cpu.Alu
+/-- One part of `NesSpec.fast_add_subtract_matches_reference`: For every status byte and result byte, the fast zero/negative update on the raw status byte, read back as flags, equals the reference zero/negative update of the flags read from that status byte. -/
+def _root_.NesSpec.Parts.fast_add_subtract_matches_reference.nz : Prop :=
+  ∀ (p r : UInt8), Flags.ofByte (fast.nz p r) = spec.nz (Flags.ofByte p) r
+end Nes.Cpu.Proofs
+
+namespace Nes.Cpu.Proofs
+open Nes.Cpu Nes.Cpu.Alu
+/-- One part of `NesSpec.fast_add_subtract_matches_reference`: The processor's zero/negative flag update (`State.setZN`) writes exactly the status byte that the fast zero/negative update computes, for every processor state and result byte. -/
+def _root_.NesSpec.Parts.fast_add_subtract_matches_reference.setZN : Prop :=
+  ∀ (s : State) (r : UInt8), (s.setZN r).p = fast.nz s.p r
+end Nes.Cpu.Proofs
+
+/--PRIMARY SPEC
+The fast addition and subtraction with carry that the emulator runs give exactly the same result, carry and overflow as their reference definitions for every pair of bytes and every carry-in; and the processor's zero/negative flag update writes exactly the status byte of the fast update, which sets the zero and negative flags as the reference flag update does and leaves the carry, interrupt-disable, decimal and overflow flags unchanged.
+-/
+def NesSpec.fast_add_subtract_matches_reference : Prop :=
+  NesSpec.Parts.fast_add_subtract_matches_reference.adc
+  ∧ NesSpec.Parts.fast_add_subtract_matches_reference.sbc
+  ∧ NesSpec.Parts.fast_add_subtract_matches_reference.nz
+  ∧ NesSpec.Parts.fast_add_subtract_matches_reference.setZN
 
 namespace Nes.Cpu.Proofs
 open Nes.Cpu
