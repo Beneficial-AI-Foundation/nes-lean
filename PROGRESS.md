@@ -68,12 +68,12 @@ Exit criterion checked: [x]
 | ID | Task | Needs | Owns | Par | Status |
 |---|---|---|---|---|---|
 | 1.1 | Re-prove in place, without `bv_decide` and with the statements unchanged: `UInt16.ofLoHi_lo_hi`, `lo_ofLoHi`, `hi_ofLoHi`, `ofLoHi_eq_add` (`C/Prelude/Bits.lean`), `Flags.toByte_ofByte` and `State.flags_setC`, `_setZ`, `_setI`, `_setD`, `_setV`, `_setN`, `_setZN` (`C/Cpu/Types.lean`). Leave `smoke_bv_decide`. On `main`, `T_REF_1`, `T_REF_1_branch` and `T_CPU_7_boundary_bound` have `ofLoHi_lo_hi` as their only non-standard axiom, and `hb_measure` has only `flags_setC` and `flags_setZN`: report `#print axioms` for these four and for `all_classes_refine`, `T_CPU_6_stack_page`, `hb_classify_tail` | — | `C/Prelude/Bits.lean`, `C/Cpu/Types.lean` | wt | done (2026-12-14) |
-| 1.2 | G1, S08: new PRIMARY `fast_add_subtract_matches_reference` (S-block of that name, four conjuncts), proved by exhaustive kernel evaluation. Update the parenthesis in the English of `fast_arithmetic_matches_reference` | — | `H/Correctness/Processor.lean`, `P/Cpu/AluStd.lean` (new), `P/Specs/Processor.lean` | wt | todo |
-| 1.3 | S05, G2, C3 (D4): add the branch class as a part of `cycle_model_matches_instruction_model` and replace the part `T_REF_1_of_classes` by the unconditional `T_REF_1_stmt`. If `T_REF_1_branch` still has a non-standard axiom after 1.1, remove it. English: drop "except conditional branches" and the JSR condition (S-block `cycle_model_matches_instruction_model`, "Written:") | 1.1 | `H/Correctness/Processor.lean`, `P/Cpu/Refinement.lean`, `P/Cpu/Refinement/SuffixBranch.lean`, `P/Specs/Processor.lean` | wt | todo |
+| 1.2 | G1, S08: new PRIMARY `fast_add_subtract_matches_reference` (S-block of that name, four conjuncts), proved by exhaustive kernel evaluation. Update the parenthesis in the English of `fast_arithmetic_matches_reference` | — | `H/Correctness/Processor.lean`, `P/Cpu/AluStd.lean` (new), `P/Specs/Processor.lean` | wt | done (2026-12-14) |
+| 1.3 | S05, G2, C3 (D4): add the branch class as a part of `cycle_model_matches_instruction_model` and replace the part `T_REF_1_of_classes` by the unconditional `T_REF_1_stmt`. If `T_REF_1_branch` still has a non-standard axiom after 1.1, remove it. English: drop "except conditional branches" and the JSR condition (S-block `cycle_model_matches_instruction_model`, "Written:") | 1.1 | `H/Correctness/Processor.lean`, `P/Cpu/Refinement.lean`, `P/Cpu/Refinement/SuffixBranch.lean`, `P/Specs/Processor.lean` | wt | done (2026-12-14) |
 | 1.4 | SECONDARY `runFrame_steps` (S-block "Shared bridges") (D5) | — | `S/FrameRunner.lean` (new), `P/System/FrameRunner.lean` (new), `P/Specs/SecondaryFrameRunner.lean` (new) | wt | done (2026-12-14) |
 | 1.5 | SECONDARY `cart_bus` (S-block "Shared bridges") (D5) | — | `S/CartridgeBus.lean` (new), `P/System/CartBus.lean` (new), `P/Specs/SecondaryCartridgeBus.lean` (new) | wt | done (2026-12-14) |
 | 1.6 | SECONDARY `sample_formula`, `sample_wiring` (S-block "Shared bridges") and `runtime_tables` (S-block `mixing`) (D5) | — | `S/SoundMixing.lean`, `P/Apu/MixSample.lean` (new), `P/Specs/SecondarySoundMixing.lean` | wt | done (2026-12-14) |
-| 1.7 | Re-prove `parse_serialize` without `bv_decide`, statement unchanged | — | `P/Cart/Ines.lean` | wt | todo |
+| 1.7 | Re-prove `parse_serialize` without `bv_decide`, statement unchanged | — | `P/Cart/Ines.lean` | wt | done (2026-12-14) |
 | 1.8 | H3, H4, H5: reword the three README sentences as `REVIEW_PLAN.md` section 4.3 says | — | `README.md` | new | done (2026-12-14) |
 | 1.9 | Phase close | 1.1–1.8 | generated and summarising files | solo | todo |
 
@@ -198,6 +198,12 @@ Exit criterion checked: [ ]
 * [lean] Quantify a flag lemma over `Bool` instead of a second byte (`∀ p, ∀ z n : Bool`): 1 024 cases for `decide` instead of 65 536. `decide +kernel` over two `UInt8` arguments takes about 10 s.
 * [lean] `if_true`/`if_false` are deprecated in this toolchain: use `↓reduceIte` in `simp only`.
 * [lean] In `mixSample`, `unfold` then `dsimp only` then `rw` keeps the `toUSize` index terms; `simp` leaves `% 256` terms that `omega` cannot use. `PROOF.NesProofs.Apu.Mixer` does not import `CODE.Nes.Apu.Apu`.
+* [lean] `decide +kernel` over `(List.range 4096).all (fun n => f n.toUInt16)` checks every 12-bit `UInt16` in seconds; bring the result back to `x` with `have e : x.toNat.toUInt16 = x := UInt16.ofNat_toNat` (a direct `rw` does not match).
+* [lean] No Mathlib: `not_not` is missing; `(· hx)` builds the `¬¬` proof.
+* [lean] `decide +kernel` on `Flags.ofByte (fast.nz p r) = …` over two bytes times out in the kernel; first reduce `r` to its zero bit and bit 7 (two `Bool`s): about 1 s.
+* [build] `P/Cpu/AluStd.lean` checks ADC over two bytes and the carry by `decide +kernel` (about 100 s): every rebuild of that file pays it.
+* [cart] Reusable `iNES` header lemmas for task 2.6 are in `P/Cart/Ines.lean`, namespace `Nes.Cart`: `ines_join_byte_nibble`, `ines_join_nibbles`, `ines_join_nibbles8`, `ines_toUInt8_toUInt16`, `ines_nibble{0,1,2}_lt`, `ines_pack_nibbles`, `ines_byte6`, `ines_byte7`, `decode_encode`.
+* [proofs] `ClassRefines c` (in `M/Cpu/Refinement/Classes.lean`) is `microStep s m = step s m` for a running processor whose next opcode is in class `c`; `T_REF_1_jsr` has no condition (the old English's JSR condition was stale).
 * [proofs] `runFrame` is `runFrame.go fuel n.frame n` by definition; `Nes.runCycles (j+1) n = Nes.runCycles j n.stepCycle` is `rfl`; `Nes.runFrameAudio_fst` exists in CODE.
 
 ## Decisions and deviations from the design document
@@ -220,3 +226,4 @@ Exit criterion checked: [ ]
 * 2026-12-14 — wave 0 (phase 0, PR #23): 0.1–0.4 done; baseline on `359e024`: `lake build` green (434 jobs), guards 1 to 4 pass, `lake test` not run (no test data in `SRC/LEAN/testdata`); commit "wave 0: ledger — plan for answering the three spec reviews"
 * 2026-12-14 — phase 0 milestone: PR #23 marked ready for review
 * 2026-12-14 — wave 1 (phase 1, PR #24): 1.1, 1.4, 1.5, 1.6, 1.8 done; none returned; build (448 jobs), `lake test` and guards 1 to 4 pass; commit "wave 1: 1.1 1.4 1.5 1.6 1.8 — bit and flag lemmas off bv_decide, three shared bridges, README H3–H5"
+* 2026-12-14 — wave 2 (phase 1, PR #24): 1.2, 1.3, 1.7 done; none returned; build, `lake test` and guards 1 to 4 pass; `specs.csv` now 36 primaries; commit "wave 2: 1.2 1.3 1.7 — ADC/SBC spec, branches and unconditional T-REF-1, parse_serialize off bv_decide"

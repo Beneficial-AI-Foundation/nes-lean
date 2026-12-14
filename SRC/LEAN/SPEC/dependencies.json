@@ -32,6 +32,7 @@
   "NesSpec.controllers": {"proof": "NesProofs.controllers", "kind": "PRIMARY", "uses": [], "usedBy": []},
   "NesSpec.cycle_model_matches_instruction_model": {"proof": "NesProofs.cycle_model_matches_instruction_model", "kind": "PRIMARY", "uses": ["NesSpec.prefix_spec"], "usedBy": []},
   "NesSpec.example_programs": {"proof": "NesProofs.example_programs", "kind": "PRIMARY", "uses": ["NesSpec.Triple_seq"], "usedBy": []},
+  "NesSpec.fast_add_subtract_matches_reference": {"proof": "NesProofs.fast_add_subtract_matches_reference", "kind": "PRIMARY", "uses": [], "usedBy": []},
   "NesSpec.fast_arithmetic_matches_reference": {"proof": "NesProofs.fast_arithmetic_matches_reference", "kind": "PRIMARY", "uses": [], "usedBy": []},
   "NesSpec.frame_end_interrupt": {"proof": "NesProofs.frame_end_interrupt", "kind": "PRIMARY", "uses": ["NesSpec.T_PPU_5_retrigger"], "usedBy": []},
   "NesSpec.frame_sequencer": {"proof": "NesProofs.frame_sequencer", "kind": "PRIMARY", "uses": [], "usedBy": []},

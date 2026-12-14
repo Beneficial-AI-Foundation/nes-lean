@@ -32,6 +32,9 @@ A spec is PRIMARY when no other spec's proof uses it, SECONDARY otherwise.
 - `NesSpec.example_programs` — NesSpec/SPECS_FOR_HUMANS/Correctness/ProgramReasoning.lean
   - uses: `NesSpec.Triple_seq`
   - used by: no other spec
+- `NesSpec.fast_add_subtract_matches_reference` — NesSpec/SPECS_FOR_HUMANS/Correctness/Processor.lean
+  - uses: no other spec
+  - used by: no other spec
 - `NesSpec.fast_arithmetic_matches_reference` — NesSpec/SPECS_FOR_HUMANS/Correctness/Processor.lean
   - uses: no other spec
   - used by: no other spec
