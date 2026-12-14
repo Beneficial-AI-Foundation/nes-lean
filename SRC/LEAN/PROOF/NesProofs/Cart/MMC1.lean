@@ -20,6 +20,10 @@ shift state and forces PRG mode 3.
 * `regWriteAt_consecutive`: a serial write on the cycle right after the previous one
   (`cyc ≠ 0`, `cyc = consecCycle`) leaves the shift state and all registers unchanged;
   `regWriteAt_eq_regWrite`: otherwise it acts as `regWrite` (up to `consecCycle`).
+* `T_CART_3_commit_frame`: the five writes of `T_CART_3_commit` change no register other
+  than `regIdx a₅`.
+* `T_CART_3_reset_frame`: a write with bit 7 set ORs `$0C` into control and keeps CHR 0,
+  CHR 1 and PRG.
 -/
 
 namespace Nes.Cart.Mmc1
@@ -134,5 +138,61 @@ theorem regWriteAt_eq_regWrite (rom : Rom) (s : State) (a : UInt16) (v : UInt8) 
     · simp [h]
     · simp [Ne.symm h]
   simp [regWrite, regWriteAt, ha, this]
+
+private theorem mmc1frame_getReg_setReg_ne (s : State) (i j : UInt16) (x : UInt8)
+    (hi : i < 4) (hj : j < 4) (h : j ≠ i) : getReg (setReg s i x) j = getReg s j := by
+  have hi' : i.toNat < 4 := hi
+  have hj' : j.toNat < 4 := hj
+  have hne : j.toNat ≠ i.toNat := fun e => h (UInt16.toNat_inj.mp e)
+  have ci : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by
+    have : i.toNat = 0 ∨ i.toNat = 1 ∨ i.toNat = 2 ∨ i.toNat = 3 := by omega
+    rcases this with e | e | e | e
+    · exact Or.inl (UInt16.toNat_inj.mp e)
+    · exact Or.inr (Or.inl (UInt16.toNat_inj.mp e))
+    · exact Or.inr (Or.inr (Or.inl (UInt16.toNat_inj.mp e)))
+    · exact Or.inr (Or.inr (Or.inr (UInt16.toNat_inj.mp e)))
+  have cj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 := by
+    have : j.toNat = 0 ∨ j.toNat = 1 ∨ j.toNat = 2 ∨ j.toNat = 3 := by omega
+    rcases this with e | e | e | e
+    · exact Or.inl (UInt16.toNat_inj.mp e)
+    · exact Or.inr (Or.inl (UInt16.toNat_inj.mp e))
+    · exact Or.inr (Or.inr (Or.inl (UInt16.toNat_inj.mp e)))
+    · exact Or.inr (Or.inr (Or.inr (UInt16.toNat_inj.mp e)))
+  rcases ci with rfl | rfl | rfl | rfl <;> rcases cj with rfl | rfl | rfl | rfl <;>
+    first | exact absurd rfl h | rfl
+
+private theorem mmc1frame_regIdx_lt (a : UInt16) : regIdx a < 4 := by
+  show ((a >>> 13) &&& 3).toNat < (4 : UInt16).toNat
+  rw [UInt16.toNat_and]
+  exact Nat.lt_of_le_of_lt Nat.and_le_right (by decide)
+
+/-- T-CART-3 (commit, frame): the five writes change no register other than the one
+selected by the fifth write's address. -/
+theorem T_CART_3_commit_frame (rom : Rom) (s : State) (h₀ : s.shift = 0) (hc : s.count = 0)
+    (a₁ a₂ a₃ a₄ a₅ : UInt16) (v₁ v₂ v₃ v₄ v₅ : UInt8)
+    (ha₁ : 0x8000 ≤ a₁) (ha₂ : 0x8000 ≤ a₂) (ha₃ : 0x8000 ≤ a₃) (ha₄ : 0x8000 ≤ a₄)
+    (ha₅ : 0x8000 ≤ a₅)
+    (h₁ : v₁ &&& 0x80 = 0) (h₂ : v₂ &&& 0x80 = 0) (h₃ : v₃ &&& 0x80 = 0)
+    (h₄ : v₄ &&& 0x80 = 0) (h₅ : v₅ &&& 0x80 = 0) (j : UInt16) (hj : j < 4)
+    (hji : j ≠ regIdx a₅) :
+    getReg (regWrite rom (regWrite rom (regWrite rom (regWrite rom (regWrite rom s a₁ v₁)
+      a₂ v₂) a₃ v₃) a₄ v₄) a₅ v₅) j = getReg s j := by
+  simp only [regWrite_serial _ _ _ _ ha₁, regWrite_serial _ _ _ _ ha₂,
+    regWrite_serial _ _ _ _ ha₃, regWrite_serial _ _ _ _ ha₄, regWrite_serial _ _ _ _ ha₅,
+    serialWrite_consecCycle, getReg_consecCycle]
+  have e : ∀ v : UInt8, v &&& 0x80 = 0 → (v &&& 0x80 != 0) = false := by
+    intro v h; simp [h]
+  simp only [serialWrite, e _ h₁, e _ h₂, e _ h₃, e _ h₄, e _ h₅, h₀, hc]
+  simp (config := { decide := true }) only [↓reduceIte]
+  rw [mmc1frame_getReg_setReg_ne _ _ _ _ (mmc1frame_regIdx_lt a₅) hj hji]
+  rfl
+
+/-- T-CART-3 (reset, frame): a write with bit 7 set ORs `$0C` into control and keeps the
+other registers. -/
+theorem T_CART_3_reset_frame (rom : Rom) (s : State) (a : UInt16) (v : UInt8)
+    (ha : 0x8000 ≤ a) (hv : v &&& 0x80 ≠ 0) :
+    (regWrite rom s a v).control = s.control ||| 0x0C ∧ (regWrite rom s a v).chr0 = s.chr0 ∧
+      (regWrite rom s a v).chr1 = s.chr1 ∧ (regWrite rom s a v).prg = s.prg := by
+  simp [regWrite_serial _ _ _ _ ha, serialWrite, hv]
 
 end Nes.Cart.Mmc1

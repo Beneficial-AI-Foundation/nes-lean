@@ -20,7 +20,10 @@ theorem cartridge_reads : NesSpec.cartridge_reads := by
 theorem mmc1_chip : NesSpec.mmc1_chip := by
   unfold NesSpec.mmc1_chip
   exact ⟨@Nes.Cart.Mmc1.T_CART_3_commit,
-    @Nes.Cart.Mmc1.T_CART_3_reset⟩
+    @Nes.Cart.Mmc1.T_CART_3_reset,
+    @Nes.Cart.Mmc1.T_CART_3_commit_frame,
+    @Nes.Cart.Mmc1.T_CART_3_reset_frame,
+    ⟨@Nes.Cart.Mmc1.regWriteAt_eq_regWrite, @Nes.Cart.Mmc1.regWriteAt_consecutive⟩⟩
 
 theorem mmc3_chip : NesSpec.mmc3_chip := by
   unfold NesSpec.mmc3_chip
