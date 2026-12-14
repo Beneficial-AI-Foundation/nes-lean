@@ -1,6 +1,10 @@
 ---
-description: One tick of the autonomous nes-lean build loop. Run under /loop. Works through PLAN.md milestone by milestone, a batch of independent checklist items per tick (fanned out to subagents), state in PROGRESS.md, one stacked PR per milestone. Does not stop until M7 is ready for review.
+description: Retired (M0–M7 are complete; use /next-wave). One tick of the autonomous nes-lean build loop. Run under /loop. Works through PLAN.md milestone by milestone, a batch of independent checklist items per tick (fanned out to subagents), state in PROGRESS.md, one stacked PR per milestone. Does not stop until M7 is ready for review.
 ---
+
+> **Retired.** Milestones M0–M7 are complete and their ledger is archived as
+> `PROGRESS-M0-M7.md`. `PROGRESS.md` is now the `/next-wave` ledger: do not run this
+> command against it. Current work runs with `/loop /next-wave` (see `CLAUDE.md`).
 
 You are one tick of a long-running autonomous loop building the formally verified NES
 emulator in this repo. The user is away. PROGRESS.md is the only memory that survives

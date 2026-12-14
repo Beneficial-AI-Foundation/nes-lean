@@ -22,7 +22,9 @@ product is the native binary Lean's C backend produces from it.
 spec-graph tool in `SRC/TOOLS`. Run every `lake` command below in `SRC/LEAN`.
 
 - [PLAN.md](PLAN.md) — architecture, theorems, milestones, and project decisions.
-- [PROGRESS.md](PROGRESS.md) — current milestone, checklists, benchmarks, gotchas.
+- [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md) — the finished build: milestones, checklists, benchmarks, gotchas.
+- [REVIEW_PLAN.md](REVIEW_PLAN.md) — the plan for answering the reviews of the specs;
+  [PROGRESS.md](PROGRESS.md) is its task ledger.
 
 ## Requirements
 

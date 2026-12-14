@@ -8,8 +8,9 @@ code to, and how to send a change. It follows the shared contribution standard u
 across the [Beneficial AI Foundation](https://github.com/Beneficial-AI-Foundation)
 Lean projects.
 
-See [PLAN.md](PLAN.md) for the architecture, theorems and milestones, and
-[PROGRESS.md](PROGRESS.md) for the current state and gotchas.
+See [PLAN.md](PLAN.md) for the architecture, theorems and milestones,
+[PROGRESS-M0-M7.md](PROGRESS-M0-M7.md) for the gotchas of the original build, and
+[REVIEW_PLAN.md](REVIEW_PLAN.md) with its ledger [PROGRESS.md](PROGRESS.md) for the work in progress.
 
 ## Prerequisites
 
