@@ -40,7 +40,7 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
 ## Branches and PRs
 | Phase | Branch | Base | PR | State |
 |---|---|---|---|---|
-| 0 | `phase-0-review-plan` | `origin/main` | — | none |
+| 0 | `phase-0-review-plan` | `origin/main` | [#23](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/23) | ready (2026-12-14) |
 | 1 | `phase-1-trust-base` | `phase-0-review-plan` | — | none |
 | 2 | `phase-2-cartridges` | `phase-1-trust-base` | — | none |
 | 3 | `phase-3-processor` | `phase-2-cartridges` | — | none |
@@ -206,3 +206,5 @@ Exit criterion checked: [ ]
 * Q4 — `T/Axioms.lean` still allows `bv_decide` for the registry. Default: unchanged until phase 7.
 
 ## Log (append-only; one line per integrated wave)
+* 2026-12-14 — wave 0 (phase 0, PR #23): 0.1–0.4 done; baseline on `359e024`: `lake build` green (434 jobs), guards 1 to 4 pass, `lake test` not run (no test data in `SRC/LEAN/testdata`); commit "wave 0: ledger — plan for answering the three spec reviews"
+* 2026-12-14 — phase 0 milestone: PR #23 marked ready for review
