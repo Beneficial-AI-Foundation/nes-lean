@@ -11,6 +11,7 @@ import PROOF.NesProofs.Specs.SecondaryCartridgeBus
 import PROOF.NesProofs.Specs.SecondaryClockAndFrames
 import PROOF.NesProofs.Specs.SecondaryCycleAccurateProcessor
 import PROOF.NesProofs.Specs.SecondaryFrameEndSignal
+import PROOF.NesProofs.Specs.SecondaryFrameRunner
 import PROOF.NesProofs.Specs.SecondaryInterruptWiring
 import PROOF.NesProofs.Specs.SecondaryInterrupts
 import PROOF.NesProofs.Specs.SecondaryMMC1Chip
