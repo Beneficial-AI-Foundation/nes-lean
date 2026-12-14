@@ -26,6 +26,7 @@ import PROOF.NesProofs.System.Dma
 import PROOF.NesProofs.System.SaveState
 import PROOF.NesProofs.System.Determinism
 import PROOF.NesProofs.System.Interrupts
+import PROOF.NesProofs.System.CartBus
 import PROOF.NesProofs.Apu.Dmc
 import PROOF.NesProofs.Apu.FrameCounter
 import PROOF.NesProofs.Apu.Units
