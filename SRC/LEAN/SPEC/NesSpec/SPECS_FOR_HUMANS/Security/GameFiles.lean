@@ -37,11 +37,11 @@ it, so every name in it means exactly what it means there; the spec itself is `N
 
 namespace Nes.Cart
 /--PRIMARY SPEC
-A file of at least 4 bytes that does not start with the NES file signature ('NES' followed by byte $1A) is rejected and never loaded as a game.
+A file of at least 4 bytes that does not start with the NES file signature ('NES' followed by byte $1A) is rejected by the header parser and by the loader `Cart.load` that `nes run` and the players use, so it is never loaded as a game.
 -/
 def _root_.NesSpec.rejects_non_nes_files : Prop :=
   ∀ (b : ByteArray) (hb : 4 ≤ b.size) (bad : ¬ (b[0] = 0x4E ∧ b[1] = 0x45 ∧ b[2] = 0x53 ∧ b[3] = 0x1A)),
-    parse b = none
+    parse b = none ∧ ∀ c : Cart, Cart.load b ≠ .ok c
 end Nes.Cart
 
 namespace Nes.Cart.Cart
@@ -72,6 +72,21 @@ def _root_.NesSpec.Parts.game_cannot_change_its_cartridge.run_kind : Prop :=
     (c.run ops).st.mapper.kind = c.st.mapper.kind
 end Nes.Cart.Cart
 
+namespace Nes.System
+open Nes.System
+/-- One part of `NesSpec.game_cannot_change_its_cartridge`: The console keeps the cartridge's read-only data and chip type through every clock step, any number of steps, a frame (with or without sound), and leaves the cartridge untouched on a warm reset or a change of controller buttons. -/
+def _root_.NesSpec.Parts.game_cannot_change_its_cartridge.console_keeps_cartridge : Prop :=
+  ∀ (n : Nes),
+    (n.stepCycle.cart.rom = n.cart.rom ∧ n.stepCycle.cart.st.mapper.kind = n.cart.st.mapper.kind) ∧
+    (∀ k, (Nes.runCycles k n).cart.rom = n.cart.rom ∧
+      (Nes.runCycles k n).cart.st.mapper.kind = n.cart.st.mapper.kind) ∧
+    (∀ fuel, (n.runFrame fuel).cart.rom = n.cart.rom ∧
+      (n.runFrame fuel).cart.st.mapper.kind = n.cart.st.mapper.kind) ∧
+    (∀ ds fuel, (n.runFrameAudio ds fuel).1.cart = (n.runFrame fuel).cart) ∧
+    n.reset.cart = n.cart ∧
+    (∀ b1 b2, ({ n with pads := n.pads.setButtons b1 b2 } : Nes).cart = n.cart)
+end Nes.System
+
 /--PRIMARY SPEC
 Nothing a game does can change the game data it was loaded from or the type of its cartridge: every write by the processor or the picture chip to the cartridge leaves the read-only game data unchanged, and so does any sequence of reads and writes.
 -/
@@ -80,3 +95,4 @@ def NesSpec.game_cannot_change_its_cartridge : Prop :=
   ∧ NesSpec.Parts.game_cannot_change_its_cartridge.ppuWrite_rom
   ∧ NesSpec.Parts.game_cannot_change_its_cartridge.run_rom
   ∧ NesSpec.Parts.game_cannot_change_its_cartridge.run_kind
+  ∧ NesSpec.Parts.game_cannot_change_its_cartridge.console_keeps_cartridge
