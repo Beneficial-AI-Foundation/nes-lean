@@ -41,7 +41,7 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
 | Phase | Branch | Base | PR | State |
 |---|---|---|---|---|
 | 0 | `phase-0-review-plan` | `origin/main` | [#23](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/23) | ready (2026-12-14) |
-| 1 | `phase-1-trust-base` | `phase-0-review-plan` | [#24](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/24) | draft |
+| 1 | `phase-1-trust-base` | `phase-0-review-plan` | [#24](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/24) | awaiting-ci |
 | 2 | `phase-2-cartridges` | `phase-1-trust-base` | — | none |
 | 3 | `phase-3-processor` | `phase-2-cartridges` | — | none |
 | 4 | `phase-4-console-picture` | `phase-3-processor` | — | none |
