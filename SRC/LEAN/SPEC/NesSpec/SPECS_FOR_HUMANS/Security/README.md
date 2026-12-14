@@ -9,7 +9,7 @@
 
 - *A malformed game file cannot crash the emulator or make it misbehave.* Only the signature check
   (`rejects_non_nes_files`) is proved. That a well-formed header, written and read back, is unchanged
-  is proved (`parse_serialize`), but with `bv_decide` (see Correctness/README.md), so it is not counted.
+  is proved with the three standard axioms (`parse_serialize`), but no spec states it yet (task 2.6).
 - *The command-line program and the players only read the files the user names.* Not proved: the
   `IO` and C code around the verified core (`CODE/Main.lean`, `CODE/Play*`) has no spec.
 

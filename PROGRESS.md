@@ -75,9 +75,9 @@ Exit criterion checked: [x]
 | 1.6 | SECONDARY `sample_formula`, `sample_wiring` (S-block "Shared bridges") and `runtime_tables` (S-block `mixing`) (D5) | — | `S/SoundMixing.lean`, `P/Apu/MixSample.lean` (new), `P/Specs/SecondarySoundMixing.lean` | wt | done (2026-12-14) |
 | 1.7 | Re-prove `parse_serialize` without `bv_decide`, statement unchanged | — | `P/Cart/Ines.lean` | wt | done (2026-12-14) |
 | 1.8 | H3, H4, H5: reword the three README sentences as `REVIEW_PLAN.md` section 4.3 says | — | `README.md` | new | done (2026-12-14) |
-| 1.9 | Phase close | 1.1–1.8 | generated and summarising files | solo | todo |
+| 1.9 | Phase close | 1.1–1.8 | generated and summarising files | solo | done (2026-12-14) |
 
-Exit criterion checked: [ ]
+Exit criterion checked: [x] (2026-12-14)
 
 ## Phase 2 — Game files, memory bounds and cartridges
 `REVIEW_PLAN.md` section 5, row 2. Exit: specs S01, S02, S03, S23, S24 and S25 contain the parts `REVIEW_PLAN.md` section 4.1 lists for them, with matching English; `valid_files_load` is a PRIMARY spec, or is recorded under rule R7; build, test and guards pass.
@@ -227,3 +227,4 @@ Exit criterion checked: [ ]
 * 2026-12-14 — phase 0 milestone: PR #23 marked ready for review
 * 2026-12-14 — wave 1 (phase 1, PR #24): 1.1, 1.4, 1.5, 1.6, 1.8 done; none returned; build (448 jobs), `lake test` and guards 1 to 4 pass; commit "wave 1: 1.1 1.4 1.5 1.6 1.8 — bit and flag lemmas off bv_decide, three shared bridges, README H3–H5"
 * 2026-12-14 — wave 2 (phase 1, PR #24): 1.2, 1.3, 1.7 done; none returned; build, `lake test` and guards 1 to 4 pass; `specs.csv` now 36 primaries; commit "wave 2: 1.2 1.3 1.7 — ADC/SBC spec, branches and unconditional T-REF-1, parse_serialize off bv_decide"
+* 2026-12-14 — wave 3 (phase 1, PR #24): 1.9 done (registry +10 theorems, Correctness/Security/Stability READMEs); exit criterion verified: build 450 jobs, `lake test` PASS, guards 1 to 4, `#print axioms` standard for all seven names, no `ClassRefines` hypothesis, H3–H5 gone; commit "wave 3: 1.9 — phase 1 close"
