@@ -50,6 +50,29 @@ A new or re-proved theorem counts only when `#print axioms` shows nothing beyond
 - A change to a file under `CODE/` rebuilds everything that imports it. Keep CODE edits to
   the tasks that own them, and never change emulator behaviour from a spec task.
 
+## Lean MCP (`lean-lsp`)
+
+- Every session in this repo, and every subagent, has the `lean-lsp` MCP server
+  (`lean-lsp-mcp`, pinned in `.mcp.json`, with `LEAN_PROJECT_PATH=SRC/LEAN`; needs `uv`). Claude
+  Code asks once per machine to approve a project's MCP servers; until it is approved,
+  `claude mcp get lean-lsp` shows "Pending approval" and the tools are absent.
+  Use it for all Lean work instead of guessing or rereading files: `lean_goal`/`lean_term_goal`
+  for the proof state at a line, `lean_diagnostic_messages` after every edit, `lean_hover_info`
+  and `lean_declaration_file` for signatures, `lean_local_search` for lemma names,
+  `lean_multi_attempt` to try several tactics at once, `lean_file_outline` for a file's
+  declarations.
+- Pass **absolute** file paths. In a git worktree they must point inside that worktree, or the
+  server reads the main checkout's copy. The worktree's `SRC/LEAN/.lake` must exist (copy it as
+  above) or the server starts a cold build there.
+- `lean_build` is disabled on purpose (concurrent builds in one checkout are not safe). The LSP is
+  for iterating; it does not replace the verification commands (`lake env lean <file>`,
+  `lake build`, `lake test`, the guards), whose output is what a report quotes.
+- The online search tools (`lean_loogle`, `lean_leansearch`, `lean_leanfinder`,
+  `lean_hammer_premise`) need hosts the sandbox firewall blocks (403). If one fails, fall back to
+  `lean_local_search` and `exact?`/`apply?` through `lean_multi_attempt`; do not retry it.
+- If the tools are missing (`uvx` absent, server failed to start), say so in your report and work
+  with `lake env lean` as before.
+
 ## Shared files
 
 Subagents in a worktree may edit these; conflicts in them are cheap to resolve, so two `wt`
