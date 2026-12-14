@@ -76,7 +76,7 @@ end Nes.Cpu.Proofs.Refinement
 
 namespace Nes.Cpu.Proofs.Refinement
 open Nes Nes.Cpu MicroState
-/-- One part of `NesSpec.cycle_model_matches_instruction_model`: The cycle-by-cycle processor model executes every subroutine call (JSR), provided its operand's high byte is not stored in one of the two stack cells the call overwrites, exactly like the instruction-level model: same registers, memory and cycle count. -/
+/-- One part of `NesSpec.cycle_model_matches_instruction_model`: The cycle-by-cycle processor model executes every subroutine call (JSR), even when the call's pushes overwrite its own operand, exactly like the instruction-level model: same registers, memory and cycle count. -/
 def _root_.NesSpec.Parts.cycle_model_matches_instruction_model.T_REF_1_jsr : Prop :=
   ClassRefines .jsr
 end Nes.Cpu.Proofs.Refinement
@@ -139,14 +139,20 @@ end Nes.Cpu.Proofs.Refinement
 
 namespace Nes.Cpu.Proofs.Refinement
 open Nes Nes.Cpu MicroState
-/-- One part of `NesSpec.cycle_model_matches_instruction_model`: If every instruction class of the cycle-by-cycle processor model matches the instruction-level model, then every instruction does. -/
-def _root_.NesSpec.Parts.cycle_model_matches_instruction_model.T_REF_1_of_classes : Prop :=
-  ∀ (h : ∀ c, ClassRefines c),
-    T_REF_1_stmt
+/-- One part of `NesSpec.cycle_model_matches_instruction_model`: The cycle-by-cycle processor model executes every conditional branch (not taken, taken to the same page, taken to another page) exactly like the instruction-level model: same registers, memory and cycle count. -/
+def _root_.NesSpec.Parts.cycle_model_matches_instruction_model.T_REF_1_branch : Prop :=
+  ClassRefines .branch
+end Nes.Cpu.Proofs.Refinement
+
+namespace Nes.Cpu.Proofs.Refinement
+open Nes Nes.Cpu MicroState
+/-- One part of `NesSpec.cycle_model_matches_instruction_model`: From any instruction boundary of a running processor with no interrupt pending, the cycle-by-cycle processor model executes every instruction exactly like the instruction-level model: same registers, memory and cycle count. -/
+def _root_.NesSpec.Parts.cycle_model_matches_instruction_model.T_REF_1 : Prop :=
+  T_REF_1_stmt
 end Nes.Cpu.Proofs.Refinement
 
 /--PRIMARY SPEC
-The emulator runs the processor cycle by cycle. Starting at an instruction boundary with no interrupt pending, for every kind of instruction except conditional branches (loads, arithmetic, stores, read-modify-write, jumps, subroutine calls and returns, interrupts, stack operations, and the instructions that stop the chip), running it cycle by cycle gives exactly the same registers, memory and cycle count as the simpler instruction-level model. A subroutine call needs one condition: its target's high byte is not stored in one of the two stack cells the call overwrites. These per-kind results, together with the same result for branches, give it for every instruction.
+The emulator runs the processor cycle by cycle. Starting at an instruction boundary with no interrupt pending, for every instruction (loads, arithmetic, stores, read-modify-write, conditional branches, jumps, subroutine calls and returns, interrupts, stack operations, and the instructions that stop the chip), running it cycle by cycle gives exactly the same registers, memory and cycle count as the simpler instruction-level model. This holds for subroutine calls too, even when the call's pushes overwrite its own operand. It is stated for each kind of instruction and for every instruction at once.
 -/
 def NesSpec.cycle_model_matches_instruction_model : Prop :=
   NesSpec.Parts.cycle_model_matches_instruction_model.T_REF_1_read
@@ -163,7 +169,8 @@ def NesSpec.cycle_model_matches_instruction_model : Prop :=
   ∧ NesSpec.Parts.cycle_model_matches_instruction_model.T_REF_1_push
   ∧ NesSpec.Parts.cycle_model_matches_instruction_model.T_REF_1_pull
   ∧ NesSpec.Parts.cycle_model_matches_instruction_model.T_REF_1_jam
-  ∧ NesSpec.Parts.cycle_model_matches_instruction_model.T_REF_1_of_classes
+  ∧ NesSpec.Parts.cycle_model_matches_instruction_model.T_REF_1_branch
+  ∧ NesSpec.Parts.cycle_model_matches_instruction_model.T_REF_1
 
 namespace Nes.Cpu.Proofs
 open Nes.Cpu
