@@ -23,8 +23,10 @@ export MACOSX_DEPLOYMENT_TARGET=14.0 ZERO_AR_DATE=1
 unset CFLAGS CPPFLAGS LDFLAGS CC CXX
 WORK=$(mktemp -d); WORK=$(cd "$WORK" && pwd -P); trap 'rm -rf "$WORK"' EXIT
 
-# No `sorry` and no `native_decide` anywhere in the Lean sources (as in CI).
-if grep -rn "sorry" "$ROOT/SRC/LEAN/CODE" "$ROOT/SRC/LEAN/SPEC" "$ROOT/SRC/LEAN/PROOF"; then fail "'sorry' found in the Lean sources"; fi
+# No `sorry` and no `native_decide` anywhere in the Lean sources (as in CI). The VeriApps Challenge
+# (SPEC/Challenge.lean, SPEC/Challenge/) states its claims `:= sorry` by design and is not part of
+# any library; the sorry scan skips it.
+if grep -rn --exclude=Challenge.lean --exclude-dir=Challenge "sorry" "$ROOT/SRC/LEAN/CODE" "$ROOT/SRC/LEAN/SPEC" "$ROOT/SRC/LEAN/PROOF"; then fail "'sorry' found in the Lean sources"; fi
 if grep -rnw "native_decide" "$ROOT/SRC/LEAN/CODE" "$ROOT/SRC/LEAN/SPEC" "$ROOT/SRC/LEAN/PROOF"; then fail "'native_decide' found in the Lean sources"; fi
 
 # Build CODE, SPEC and PROOF (every proof is checked) and the executable; fail on a sorry.
