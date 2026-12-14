@@ -1,11 +1,10 @@
 # Changelog
 
-## 0.1.0-poc.3 (2026-12-14)
+## Unreleased (planned 0.1.0-poc.3)
 
-- macOS download for Apple silicon (`nes-lean-macos-arm64.zip`), built by VeriLib next to the Linux one
-  (`SRC/packaging/macos/release.sh`, `[platform.macos-arm64]` in `veriapps-build.toml`), signed with the
-  Beneficial AI Foundation Apple Developer ID and notarized by Apple. No change to the code or its proofs.
-
+- macOS download for Apple silicon, next to the Linux one: not published yet. The macOS release recipe (`SRC/packaging/macos/release.sh`, `[platform.macos-arm64]`) is in place. Two things in
+  VeriLib are missing first: Lean v4.36.0 on its macOS builder, and Developer ID signing of a command-line
+  archive (VeriLib's Apple signing step takes only an .app bundle). No change to the code or its proofs.
 ## 0.1.0-poc.2
 
 - The Linux release VeriApps listed before.
