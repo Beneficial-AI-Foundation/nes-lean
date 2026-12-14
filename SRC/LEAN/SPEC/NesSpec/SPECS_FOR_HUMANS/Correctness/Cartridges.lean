@@ -109,12 +109,40 @@ def _root_.NesSpec.Parts.mmc1_chip.T_CART_3_reset : Prop :=
     prgMode (regWrite rom s a v) = 3
 end Nes.Cart.Mmc1
 
+namespace Nes.Cart.Mmc1
+/-- One part of `NesSpec.mmc1_chip`: On the MMC1 cartridge chip, five register writes with bit 7 clear, starting from an empty shift register, change no register other than the one chosen by the fifth write's address. -/
+def _root_.NesSpec.Parts.mmc1_chip.T_CART_3_commit_frame : Prop :=
+  ∀ (rom : Rom) (s : State) (h₀ : s.shift = 0) (hc : s.count = 0) (a₁ a₂ a₃ a₄ a₅ : UInt16) (v₁ v₂ v₃ v₄ v₅ : UInt8) (ha₁ : 0x8000 ≤ a₁) (ha₂ : 0x8000 ≤ a₂) (ha₃ : 0x8000 ≤ a₃) (ha₄ : 0x8000 ≤ a₄) (ha₅ : 0x8000 ≤ a₅) (h₁ : v₁ &&& 0x80 = 0) (h₂ : v₂ &&& 0x80 = 0) (h₃ : v₃ &&& 0x80 = 0) (h₄ : v₄ &&& 0x80 = 0) (h₅ : v₅ &&& 0x80 = 0) (j : UInt16) (hj : j < 4) (hji : j ≠ regIdx a₅),
+    getReg (regWrite rom (regWrite rom (regWrite rom (regWrite rom (regWrite rom s a₁ v₁)
+      a₂ v₂) a₃ v₃) a₄ v₄) a₅ v₅) j = getReg s j
+end Nes.Cart.Mmc1
+
+namespace Nes.Cart.Mmc1
+/-- One part of `NesSpec.mmc1_chip`: On the MMC1 cartridge chip, a register write with bit 7 set sets the control register's program-bank-mode bits ($0C) and keeps its other bits, and keeps the two graphics-bank registers and the program-bank register. -/
+def _root_.NesSpec.Parts.mmc1_chip.T_CART_3_reset_frame : Prop :=
+  ∀ (rom : Rom) (s : State) (a : UInt16) (v : UInt8) (ha : 0x8000 ≤ a) (hv : v &&& 0x80 ≠ 0),
+    (regWrite rom s a v).control = s.control ||| 0x0C ∧ (regWrite rom s a v).chr0 = s.chr0 ∧
+    (regWrite rom s a v).chr1 = s.chr1 ∧ (regWrite rom s a v).prg = s.prg
+end Nes.Cart.Mmc1
+
+namespace Nes.Cart.Mmc1
+/-- One part of `NesSpec.mmc1_chip`: On the MMC1 cartridge chip, a register write on processor cycle c (the console passes its cycle counter; 0 means unknown) is ignored when c is not 0 and is the cycle right after the previous register write, and otherwise acts as an untimed write; either way the next cycle is remembered as c + 1. -/
+def _root_.NesSpec.Parts.mmc1_chip.T_CART_3_timed : Prop :=
+  (∀ (rom : Rom) (s : State) (a : UInt16) (v : UInt8) (c : UInt64) (h : c = 0 ∨ s.consecCycle ≠ c) (ha : 0x8000 ≤ a),
+    regWriteAt rom s a v c = { regWrite rom s a v with consecCycle := c + 1 }) ∧
+  (∀ (rom : Rom) (s : State) (a : UInt16) (v : UInt8) (c : UInt64) (hc : c ≠ 0) (hcc : s.consecCycle = c) (ha : 0x8000 ≤ a),
+    regWriteAt rom s a v c = { s with consecCycle := c + 1 })
+end Nes.Cart.Mmc1
+
 /--PRIMARY SPEC
-The MMC1 cartridge chip loads its registers as on the real chip: five writes deliver five data bits, lowest first, into the register chosen by the last write, and a write with bit 7 set resets the loading and selects program-bank mode 3.
+The MMC1 cartridge chip loads its registers as on the real chip (the serial port NESdev documents for MMC1): five writes deliver five data bits, lowest first, into the register chosen by the last write, and change no other register; a write with bit 7 set resets the loading and selects program-bank mode 3, keeping the other control bits and the other registers; a write on the processor cycle right after another register write is ignored, so of a read-modify-write instruction's double write (such as INC $E000) only the first counts. The filter is in the chip's timed write, which is given the processor cycle (cycle 0 means unknown and is never ignored); that the console passes its cycle counter to it is read from the code, not proved here.
 -/
 def NesSpec.mmc1_chip : Prop :=
   NesSpec.Parts.mmc1_chip.T_CART_3_commit
   ∧ NesSpec.Parts.mmc1_chip.T_CART_3_reset
+  ∧ NesSpec.Parts.mmc1_chip.T_CART_3_commit_frame
+  ∧ NesSpec.Parts.mmc1_chip.T_CART_3_reset_frame
+  ∧ NesSpec.Parts.mmc1_chip.T_CART_3_timed
 
 namespace Nes.Cart.Mmc3
 /-- One part of `NesSpec.mmc3_chip`: On the MMC3 cartridge chip, when the scanline counter is at 1, no reload is pending and its interrupt is enabled, the next counted rising edge of picture-chip address line A12 brings the counter to 0 and raises the interrupt. -/
