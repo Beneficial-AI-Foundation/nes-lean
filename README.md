@@ -65,8 +65,10 @@ lake build nes-play
 
 Keys: arrows = D-pad, X = A, Z = B, Enter = Start, Right Shift / Tab = Select, P = pause,
 R = reset, Esc = quit. `--scale N` sets the window size (default 3×). The ROM argument is
-optional: you can also drop a `.nes` file onto the window. Frames run on the clock at
-60.0988 Hz (NTSC).
+optional: you can also drop a `.nes` file onto the window. The player aims at the NTSC rate of
+60.0988 frames per second: it runs the frames that are due by the clock, at most four per
+callback, and when it falls further behind it drops the backlog rather than catching up
+(`SRC/LEAN/CODE/Play/app.c`).
 
 ### In the browser
 
@@ -76,8 +78,14 @@ The same player compiles to WebAssembly. It needs Emscripten (`brew install emsc
 SRC/web/build.sh --serve
 ```
 
-Then open <http://localhost:8000> and pick a ROM; it stays in the browser. The output in
-`SRC/LEAN/.lake/web/site/` is a static site that needs no special server headers.
+Then open <http://localhost:8000> and pick a ROM. The page's script (`SRC/web/shell.html`)
+copies the file you pick into the emulator's in-memory file system; apart from the
+site's own files, the only thing it fetches is the built-in demo, and the only thing it
+stores is the volume setting.
+That is what the source says; no test checks the page's network traffic. The output in
+`SRC/LEAN/.lake/web/site/` is a static site. It is built without threads (no `-pthread`),
+so it does not need the cross-origin isolation headers that threaded WebAssembly needs; CI
+builds it but does not load it in a browser.
 `.github/workflows/pages.yml` builds it on every PR and deploys it to GitHub Pages from
 `main`.
 
