@@ -2,6 +2,7 @@ import PROOF.NesProofs.Cpu.Alu
 import PROOF.NesProofs.Cpu.Conformance
 import PROOF.NesProofs.Cpu.Decode
 import PROOF.NesProofs.Cpu.Isa
+import PROOF.NesProofs.Cpu.Refinement
 import PROOF.NesProofs.Cpu.Refinement.Classes
 import PROOF.NesProofs.Cpu.Refinement.SuffixControl
 import PROOF.NesProofs.Cpu.Refinement.SuffixRmw
@@ -29,7 +30,8 @@ theorem cycle_model_matches_instruction_model : NesSpec.cycle_model_matches_inst
     @Nes.Cpu.Proofs.Refinement.T_REF_1_push,
     @Nes.Cpu.Proofs.Refinement.T_REF_1_pull,
     @Nes.Cpu.Proofs.Refinement.T_REF_1_jam,
-    @Nes.Cpu.Proofs.Refinement.T_REF_1_of_classes⟩
+    @Nes.Cpu.Proofs.Refinement.T_REF_1_branch,
+    @Nes.Cpu.Proofs.Refinement.T_REF_1⟩
 
 theorem reference_test_cases : NesSpec.reference_test_cases := by
   unfold NesSpec.reference_test_cases
