@@ -1,7 +1,7 @@
 Folder,Topic,Specification description,Lean name
 Security,,,
 ,Game files,,
-,,A file of at least 4 bytes that does not start with the NES file signature ('NES' followed by byte $1A) is rejected and never loaded as a game.,NesProofs.rejects_non_nes_files
+,,"A file of at least 4 bytes that does not start with the NES file signature ('NES' followed by byte $1A) is rejected by the header parser and by the loader `Cart.load` that `nes run` and the players use, so it is never loaded as a game.",NesProofs.rejects_non_nes_files
 ,,"Nothing a game does can change the game data it was loaded from or the type of its cartridge: every write by the processor or the picture chip to the cartridge leaves the read-only game data unchanged, and so does any sequence of reads and writes.",NesProofs.game_cannot_change_its_cartridge
 Privacy,,,
 Stability,,,
@@ -34,7 +34,7 @@ Correctness,,,
 ,,"The console's memory map repeats exactly where the real one does: the 2 KB work memory every 2 KB, the picture chip's 8 registers every 8 bytes, the video address space every 16 KB, the palette every 32 bytes (with the four shared background-colour entries), $3000-$3EFF repeats $2000-$2EFF, and the background screens according to the cartridge's mirroring setting.",NesProofs.mirrored_addresses
 ,Cartridges,,
 ,,"After anything the game does, reading program data, or graphics data when the game has graphics ROM, returns the game's original data at the place the cartridge's bank switching selects. On the simplest cartridges (NROM) that place is fixed, and 16 KB of program data appears twice; on CNROM cartridges the selected 8 KB graphics bank is read directly.",NesProofs.cartridge_reads
-,,"The MMC1 cartridge chip loads its registers as on the real chip: five writes deliver five data bits, lowest first, into the register chosen by the last write, and a write with bit 7 set resets the loading and selects program-bank mode 3.",NesProofs.mmc1_chip
+,,"The MMC1 cartridge chip loads its registers as on the real chip (the serial port NESdev documents for MMC1): five writes deliver five data bits, lowest first, into the register chosen by the last write, and change no other register; a write with bit 7 set resets the loading and selects program-bank mode 3, keeping the other control bits and the other registers; a write on the processor cycle right after another register write is ignored, so of a read-modify-write instruction's double write (such as INC $E000) only the first counts. The filter is in the chip's timed write, which is given the processor cycle (cycle 0 means unknown and is never ignored); that the console passes its cycle counter to it is read from the code, not proved here.",NesProofs.mmc1_chip
 ,,"The MMC3 cartridge chip's scanline counter behaves as on the real chip: it counts rising edges of picture-chip address line A12 (ignoring edges that come too soon), reloads from its latch at 0 or on request, raises its interrupt when it reaches 0 with interrupts enabled, and its control registers disable, acknowledge and reload it as documented.",NesProofs.mmc3_chip
 ,Picture,,
 ,,"Frames have the real console's timing: 89342 picture dots (one fewer on odd frames with rendering on), 29780 2/3 processor cycles, about 60.0988 frames per second; the end-of-frame flag is set at line 241 and cleared, with the sprite flags, at line 261.",NesProofs.frame_timing

@@ -42,7 +42,7 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
 |---|---|---|---|---|
 | 0 | `phase-0-review-plan` | `origin/main` | [#23](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/23) | ready (2026-12-14) |
 | 1 | `phase-1-trust-base` | `phase-0-review-plan` | [#24](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/24) | awaiting-ci |
-| 2 | `phase-2-cartridges` | `phase-1-trust-base` | — | none |
+| 2 | `phase-2-cartridges` | `phase-1-trust-base` | [#25](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/25) | draft |
 | 3 | `phase-3-processor` | `phase-2-cartridges` | — | none |
 | 4 | `phase-4-console-picture` | `phase-3-processor` | — | none |
 | 5 | `phase-5-sound-programs` | `phase-4-console-picture` | — | none |
@@ -84,10 +84,10 @@ Exit criterion checked: [x] (2026-12-14)
 
 | ID | Task | Needs | Owns | Par | Status |
 |---|---|---|---|---|---|
-| 2.1 | S01: add `∀ c, Cart.load b ≠ .ok c` to `rejects_non_nes_files`. S02: add the part `console_keeps_cartridge` to `game_cannot_change_its_cartridge` (S-blocks of those names) | — | `H/Security/GameFiles.lean`, `P/System/CartridgeKept.lean` (new), `P/Specs/GameFiles.lean` | wt | todo |
+| 2.1 | S01: add `∀ c, Cart.load b ≠ .ok c` to `rejects_non_nes_files`. S02: add the part `console_keeps_cartridge` to `game_cannot_change_its_cartridge` (S-blocks of those names) | — | `H/Security/GameFiles.lean`, `P/System/CartridgeKept.lean` (new), `P/Specs/GameFiles.lean` | wt | done (2026-12-14) |
 | 2.2 | S03 (D2): add the three read parts, `cart_bus` and the CNROM part for every `k` (S-block `cartridge_reads_stay_in_bounds`); remove the six `Fin.isLt` parts; keep `regWrite_bank_le` and `regWrite_bank_lt` | 1.5 | `H/Stability/MemoryBounds.lean`, `P/Cart/ReadBounds.lean` (new), `P/Specs/MemoryBounds.lean` | wt | todo |
 | 2.3 | S23, G5: conjoin `cart_bus`, `T_SYS_4_step_cpu`, `runFrame_steps`, `nrom_prg_linear`, `mmc3_reset_vector_bank` (from `prgOffset_fixed_last`) into `cartridge_reads`. English: the CNROM clause holds for a power-of-two number of 8 KB banks; other sizes wrap. Check R2's suspicion about 24 KB CNROM and report | 1.4, 1.5 | `H/Correctness/Cartridges.lean`, `P/Cart/Layouts.lean` (new), `P/Specs/Cartridges.lean` | wt | todo |
-| 2.4 | S24: add `T_CART_3_commit_frame`, `T_CART_3_reset_frame`, `T_CART_3_timed` (from `regWriteAt_eq_regWrite`, `regWriteAt_consecutive`) to `mmc1_chip`. English states the consecutive-write filter | — | `H/Correctness/Cartridges.lean`, `P/Cart/MMC1.lean`, `P/Specs/Cartridges.lean` | wt | todo |
+| 2.4 | S24: add `T_CART_3_commit_frame`, `T_CART_3_reset_frame`, `T_CART_3_timed` (from `regWriteAt_eq_regWrite`, `regWriteAt_consecutive`) to `mmc1_chip`. English states the consecutive-write filter | — | `H/Correctness/Cartridges.lean`, `P/Cart/MMC1.lean`, `P/Specs/Cartridges.lean` | wt | done (2026-12-14) |
 | 2.5 | S25: add `T_CART_4_reload`, `_decrement`, `_filter`, `_enable`, `_latch` to `mmc3_chip`. English: Sharp revision (a reload from 0 to 0 raises the interrupt), 10-dot filter | — | `H/Correctness/Cartridges.lean`, `P/Cart/MMC3.lean`, `P/Specs/Cartridges.lean` | wt | todo |
 | 2.6 | G4: new PRIMARY `valid_files_load` (S-block of that name), built on `parse_serialize`. Hard part (rule R7) | 1.7 | `H/Correctness/Cartridges.lean`, `P/Cart/Load.lean` (new), `P/Specs/Cartridges.lean` | wt | todo |
 | 2.7 | Phase close | 2.1–2.6 | generated and summarising files | solo | todo |
@@ -204,6 +204,10 @@ Exit criterion checked: [ ]
 * [build] `P/Cpu/AluStd.lean` checks ADC over two bytes and the carry by `decide +kernel` (about 100 s): every rebuild of that file pays it.
 * [cart] Reusable `iNES` header lemmas for task 2.6 are in `P/Cart/Ines.lean`, namespace `Nes.Cart`: `ines_join_byte_nibble`, `ines_join_nibbles`, `ines_join_nibbles8`, `ines_toUInt8_toUInt16`, `ines_nibble{0,1,2}_lt`, `ines_pack_nibbles`, `ines_byte6`, `ines_byte7`, `decode_encode`.
 * [proofs] `ClassRefines c` (in `M/Cpu/Refinement/Classes.lean`) is `microStep s m = step s m` for a running processor whose next opcode is in class `c`; `T_REF_1_jsr` has no condition (the old English's JSR condition was stale).
+* [lean] `Cart.cpuWrite` has an `optParam` `cyc`: `rw [Cart.cpuWrite_rom]` matches only with every argument given explicitly.
+* [lean] After `split` on `match n.cpuRead a with | (m, v) => …`, `dsimp only` turns the match into `.1`/`.2` projections; then rewrite with a lemma about `(n.cpuRead a).1.cart`. `stepCycle_eq` and `body` in `P/System/Clock.lean` are the way into `stepCycle`.
+* [cart] MMC1 `getReg` with an index of 4 or more reads `prg`: "no other register changes" needs `j < 4`. Reusable: `Nes.System.Proofs.CartridgeKept.cartKept_{key,stepCycle,runCycles,runFrame}` (the console keeps the cartridge's ROM and kind).
+* [usage] One four-agent wave used 10 to 15% of the 5-hour window; a two-agent wave about 4%. Near the gate, run a smaller wave rather than hit the hard limit mid-wave.
 * [proofs] `runFrame` is `runFrame.go fuel n.frame n` by definition; `Nes.runCycles (j+1) n = Nes.runCycles j n.stepCycle` is `rfl`; `Nes.runFrameAudio_fst` exists in CODE.
 
 ## Decisions and deviations from the design document
@@ -228,3 +232,4 @@ Exit criterion checked: [ ]
 * 2026-12-14 — wave 1 (phase 1, PR #24): 1.1, 1.4, 1.5, 1.6, 1.8 done; none returned; build (448 jobs), `lake test` and guards 1 to 4 pass; commit "wave 1: 1.1 1.4 1.5 1.6 1.8 — bit and flag lemmas off bv_decide, three shared bridges, README H3–H5"
 * 2026-12-14 — wave 2 (phase 1, PR #24): 1.2, 1.3, 1.7 done; none returned; build, `lake test` and guards 1 to 4 pass; `specs.csv` now 36 primaries; commit "wave 2: 1.2 1.3 1.7 — ADC/SBC spec, branches and unconditional T-REF-1, parse_serialize off bv_decide"
 * 2026-12-14 — wave 3 (phase 1, PR #24): 1.9 done (registry +10 theorems, Correctness/Security/Stability READMEs); exit criterion verified: build 450 jobs, `lake test` PASS, guards 1 to 4, `#print axioms` standard for all seven names, no `ClassRefines` hypothesis, H3–H5 gone; commit "wave 3: 1.9 — phase 1 close"
+* 2026-12-14 — wave 4 (phase 2, PR #25): 2.1, 2.4 done (two tasks only, 5-hour window at 91%); none returned; build (452 jobs), `lake test` and guards 1 to 4 pass; commit "wave 4: 2.1 2.4 — loader rejects bad files, console keeps the cartridge, MMC1 frame and timing parts"

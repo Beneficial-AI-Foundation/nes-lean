@@ -214,6 +214,10 @@ def registry : List Name :=
   , `Nes.Cart.Mmc1.T_CART_3_commit
   , `Nes.Cart.Mmc1.T_CART_3_reset_serial
   , `Nes.Cart.Mmc1.T_CART_3_reset
+  , `Nes.Cart.Mmc1.T_CART_3_commit_frame
+  , `Nes.Cart.Mmc1.T_CART_3_reset_frame
+  , `Nes.Cart.Mmc1.regWriteAt_eq_regWrite
+  , `Nes.Cart.Mmc1.regWriteAt_consecutive
   , `Nes.Cart.Mmc3.T_CART_4_fires
   , `Nes.Cart.Mmc3.T_CART_4_reload
   , `Nes.Cart.Mmc3.T_CART_4_decrement
@@ -233,6 +237,7 @@ def registry : List Name :=
   , `Nes.System.Proofs.T_SYS_3_frame
   , `Nes.System.Proofs.T_SYS_3_frames
   , `Nes.System.Proofs.cart_bus
+  , `Nes.System.Proofs.CartridgeKept.console_keeps_cartridge
   , `Nes.System.Proofs.T_SYS_2_machine
   , `Nes.System.Proofs.T_SYS_2_oam_dma
   , `Nes.System.Proofs.SaveState.T_REF_3_roundtrip
