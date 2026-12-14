@@ -66,11 +66,7 @@ theorem ofByte_toByte (f : Flags) (b : Bool) : ofByte (toByte f b) = f := by
   cases c <;> cases z <;> cases i <;> cases d <;> cases v <;> cases n <;> cases b <;> decide
 
 theorem toByte_ofByte (x : UInt8) : toByte (ofByte x) (x &&& 0x10 != 0) = x ||| 0x20 := by
-  apply _root_.UInt8.eq_of_toBitVec_eq
-  simp only [toByte, ofByte, bne_iff_ne, ne_eq]
-  split <;> split <;> split <;> split <;> split <;> split <;> split <;>
-    simp_all only [_root_.UInt8.toBitVec_or, _root_.UInt8.toBitVec_and,
-      ← _root_.UInt8.toBitVec_inj, Decidable.not_not] <;> bv_decide
+  revert x; decide
 
 end Flags
 
@@ -119,44 +115,77 @@ def init : State :=
 
 theorem flags_eq (s : State) : s.flags = ⟨s.c, s.z, s.i, s.d, s.v, s.n⟩ := rfl
 
-/-- Close `(x != 0) = (y != 0)`-shaped goals: `bv_decide` does not support `bne` on `UInt8`,
-so turn the `Bool` equation into an `Iff` of `Prop` (dis)equalities first. -/
-local macro "flag_bv" : tactic =>
-  `(tactic| (
-    apply Bool.eq_iff_iff.mpr
-    simp only [bne_iff_ne, ne_eq, Bool.false_eq_true, iff_false, iff_true, Decidable.not_not]
-    bv_decide))
+private theorem ofByte_orC : ∀ p : UInt8,
+    Flags.ofByte (p ||| Flags.maskC) = { Flags.ofByte p with c := true } := by decide
+private theorem ofByte_andC : ∀ p : UInt8,
+    Flags.ofByte (p &&& ~~~Flags.maskC) = { Flags.ofByte p with c := false } := by decide
 
 theorem flags_setC (s : State) (b : Bool) : (s.setC b).flags = { s.flags with c := b } := by
-  cases b <;> simp only [setC, setBit, flags, Flags.ofByte, Flags.maskC, Flags.mk.injEq,
-    ite_true, ite_false, Bool.false_eq_true] <;> refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> flag_bv
+  cases b
+  · exact ofByte_andC s.p
+  · exact ofByte_orC s.p
+
+private theorem ofByte_orZ : ∀ p : UInt8,
+    Flags.ofByte (p ||| Flags.maskZ) = { Flags.ofByte p with z := true } := by decide
+private theorem ofByte_andZ : ∀ p : UInt8,
+    Flags.ofByte (p &&& ~~~Flags.maskZ) = { Flags.ofByte p with z := false } := by decide
 
 theorem flags_setZ (s : State) (b : Bool) : (s.setZ b).flags = { s.flags with z := b } := by
-  cases b <;> simp only [setZ, setBit, flags, Flags.ofByte, Flags.maskZ, Flags.mk.injEq,
-    ite_true, ite_false, Bool.false_eq_true] <;> refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> flag_bv
+  cases b
+  · exact ofByte_andZ s.p
+  · exact ofByte_orZ s.p
+
+private theorem ofByte_orI : ∀ p : UInt8,
+    Flags.ofByte (p ||| Flags.maskI) = { Flags.ofByte p with i := true } := by decide
+private theorem ofByte_andI : ∀ p : UInt8,
+    Flags.ofByte (p &&& ~~~Flags.maskI) = { Flags.ofByte p with i := false } := by decide
 
 theorem flags_setI (s : State) (b : Bool) : (s.setI b).flags = { s.flags with i := b } := by
-  cases b <;> simp only [setI, setBit, flags, Flags.ofByte, Flags.maskI, Flags.mk.injEq,
-    ite_true, ite_false, Bool.false_eq_true] <;> refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> flag_bv
+  cases b
+  · exact ofByte_andI s.p
+  · exact ofByte_orI s.p
+
+private theorem ofByte_orD : ∀ p : UInt8,
+    Flags.ofByte (p ||| Flags.maskD) = { Flags.ofByte p with d := true } := by decide
+private theorem ofByte_andD : ∀ p : UInt8,
+    Flags.ofByte (p &&& ~~~Flags.maskD) = { Flags.ofByte p with d := false } := by decide
 
 theorem flags_setD (s : State) (b : Bool) : (s.setD b).flags = { s.flags with d := b } := by
-  cases b <;> simp only [setD, setBit, flags, Flags.ofByte, Flags.maskD, Flags.mk.injEq,
-    ite_true, ite_false, Bool.false_eq_true] <;> refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> flag_bv
+  cases b
+  · exact ofByte_andD s.p
+  · exact ofByte_orD s.p
+
+private theorem ofByte_orV : ∀ p : UInt8,
+    Flags.ofByte (p ||| Flags.maskV) = { Flags.ofByte p with v := true } := by decide
+private theorem ofByte_andV : ∀ p : UInt8,
+    Flags.ofByte (p &&& ~~~Flags.maskV) = { Flags.ofByte p with v := false } := by decide
 
 theorem flags_setV (s : State) (b : Bool) : (s.setV b).flags = { s.flags with v := b } := by
-  cases b <;> simp only [setV, setBit, flags, Flags.ofByte, Flags.maskV, Flags.mk.injEq,
-    ite_true, ite_false, Bool.false_eq_true] <;> refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> flag_bv
+  cases b
+  · exact ofByte_andV s.p
+  · exact ofByte_orV s.p
+
+private theorem ofByte_orN : ∀ p : UInt8,
+    Flags.ofByte (p ||| Flags.maskN) = { Flags.ofByte p with n := true } := by decide
+private theorem ofByte_andN : ∀ p : UInt8,
+    Flags.ofByte (p &&& ~~~Flags.maskN) = { Flags.ofByte p with n := false } := by decide
 
 theorem flags_setN (s : State) (b : Bool) : (s.setN b).flags = { s.flags with n := b } := by
-  cases b <;> simp only [setN, setBit, flags, Flags.ofByte, Flags.maskN, Flags.mk.injEq,
-    ite_true, ite_false, Bool.false_eq_true] <;> refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> flag_bv
+  cases b
+  · exact ofByte_andN s.p
+  · exact ofByte_orN s.p
+
+private theorem ofByte_setZN : ∀ p : UInt8, ∀ z n : Bool,
+    Flags.ofByte ((p &&& 0x7D) ||| (if z then 0x02 else 0) ||| (if n then 0x80 else 0)) =
+      { Flags.ofByte p with z := z, n := n } := by decide
+private theorem and80_eq_ite : ∀ r : UInt8,
+    r &&& 0x80 = if (r &&& 0x80 != 0) = true then 0x80 else 0 := by decide
 
 theorem flags_setZN (s : State) (r : UInt8) :
     (s.setZN r).flags = { s.flags with z := r == 0, n := r &&& 0x80 != 0 } := by
-  simp only [setZN, flags, Flags.ofByte, Flags.mk.injEq]
-  by_cases h : r = 0
-  · subst h; refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> flag_bv
-  · simp only [beq_iff_eq, h, ite_false]; refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> flag_bv
+  have h := ofByte_setZN s.p (r == 0) (r &&& 0x80 != 0)
+  rw [← and80_eq_ite] at h
+  exact h
 
 end State
 
