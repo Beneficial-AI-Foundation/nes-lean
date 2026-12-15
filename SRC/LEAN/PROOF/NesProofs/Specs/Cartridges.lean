@@ -1,6 +1,10 @@
 import PROOF.NesProofs.Bus.RomImmutable
 import PROOF.NesProofs.Cart.Banks
 import PROOF.NesProofs.Cart.Load
+import PROOF.NesProofs.Cart.Layouts
+import PROOF.NesProofs.Specs.SecondaryCartridgeBus
+import PROOF.NesProofs.Specs.SecondaryFrameRunner
+import PROOF.NesProofs.Specs.SecondaryInterruptWiring
 import PROOF.NesProofs.Cart.MMC1
 import PROOF.NesProofs.Cart.MMC3
 import SPEC.NesSpec.SPECS_FOR_HUMANS.Correctness.Cartridges
@@ -18,7 +22,11 @@ theorem cartridge_reads : NesSpec.cartridge_reads := by
     @Nes.Cart.Cart.run_cpuRead_prg,
     @Nes.Cart.Cart.run_ppuRead_chr,
     @Nes.Cart.Nrom.prgOffset_16k_mirror,
-    @Nes.Cart.Cnrom.chrOffset_banked⟩
+    @Nes.Cart.Cnrom.chrOffset_banked,
+    @Nes.Cart.Cnrom.chrOffset_wrap,
+    cart_bus, T_SYS_4_step_cpu, runFrame_steps,
+    @Nes.Cart.Nrom.nrom_prg_linear,
+    @Nes.Cart.Mmc3.prgOffset_fixed_last⟩
 
 theorem mmc1_chip : NesSpec.mmc1_chip := by
   unfold NesSpec.mmc1_chip

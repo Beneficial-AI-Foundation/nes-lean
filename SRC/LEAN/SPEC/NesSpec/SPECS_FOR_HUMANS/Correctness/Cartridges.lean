@@ -24,6 +24,9 @@ import SPEC.NesSpec.Model.Ppu.Timing
 import SPEC.NesSpec.Model.System.Clock
 import SPEC.NesSpec.Model.System.Dma
 import SPEC.NesSpec.Model.System.Interrupts
+import SPEC.NesSpec.SECONDARY_SPECS.CartridgeBus
+import SPEC.NesSpec.SECONDARY_SPECS.FrameRunner
+import SPEC.NesSpec.SECONDARY_SPECS.InterruptWiring
 
 -- Hypotheses are named as in the original theorems, even where the statement does not use the name.
 set_option linter.unusedVariables false
@@ -90,10 +93,27 @@ namespace Nes.Cart.Cnrom
 def _root_.NesSpec.Parts.cartridge_reads.chrOffset_banked : Prop :=
   ∀ (rom : Rom) (s : State) (a : UInt16) (k : Nat) (h : rom.chrLen = 8192 * 2 ^ k) (hb : s.bank.toNat < 2 ^ k) (ha : a < 0x2000),
     (chrOffset rom s a).val = s.bank.toNat * 8192 + a.toNat
+
+/-- One part of `NesSpec.cartridge_reads`: For any CNROM graphics size, the offset within the selected bank wraps at the end of graphics memory. -/
+def _root_.NesSpec.Parts.cartridge_reads.chrOffset_wrap : Prop :=
+  ∀ (rom : Rom) (s : State) (a : UInt16), a < 0x2000 →
+    (chrOffset rom s a).val = (s.bank.toNat * 8192 + a.toNat) % rom.chrLen
 end Nes.Cart.Cnrom
 
+namespace Nes.Cart
+/-- One part of `NesSpec.cartridge_reads`: NROM counts program bytes from $8000 and wraps at the size of the program. -/
+def _root_.NesSpec.Parts.cartridge_reads.nrom_prg_linear : Prop :=
+  ∀ (rom : Rom) (s : Nrom.State) (a : UInt16), 0x8000 ≤ a →
+    (Nrom.prgOffset rom s a).val = (a.toNat - 0x8000) % rom.prg.size
+
+/-- One part of `NesSpec.cartridge_reads`: On MMC3 with a power-of-two number of 8 KB program banks (at least two), $E000–$FFFF always addresses the last bank. -/
+def _root_.NesSpec.Parts.cartridge_reads.mmc3_reset_vector_bank : Prop :=
+  ∀ (rom : Rom) (s : Mmc3.State) (a : UInt16) (k : Nat), 1 ≤ k → rom.prg.size = 8192 * 2 ^ k →
+    0xE000 ≤ a → (Mmc3.prgOffset rom s a).val = rom.prg.size - 8192 + (a.toNat - 0xE000)
+end Nes.Cart
+
 /--PRIMARY SPEC
-After anything the game does, reading program data, or graphics data when the game has graphics ROM, returns the game's original data at the place the cartridge's bank switching selects. On the simplest cartridges (NROM) that place is fixed, and 16 KB of program data appears twice; on CNROM cartridges the selected 8 KB graphics bank is read directly.
+After any sequence of cartridge reads and writes, program and graphics ROM reads return the original data at the location the cartridge chip selects. The console routes those reads to the cartridge. Frames run in clock steps, and outside DMA the processor completes each step using the bus data. On NROM, program addresses count from $8000 and wrap at the program size, so 16 KB appears twice. On CNROM with a power-of-two number of 8 KB graphics banks, a valid selected bank is read directly. For any size the banked address wraps at the end of graphics memory. On MMC3 with a power-of-two number of 8 KB program banks (at least two), $E000–$FFFF always reads the last bank.
 -/
 def NesSpec.cartridge_reads : Prop :=
   NesSpec.Parts.cartridge_reads.run_cpuRead_prg_nrom
@@ -102,6 +122,12 @@ def NesSpec.cartridge_reads : Prop :=
   ∧ NesSpec.Parts.cartridge_reads.run_ppuRead_chr
   ∧ NesSpec.Parts.cartridge_reads.prgOffset_16k_mirror
   ∧ NesSpec.Parts.cartridge_reads.chrOffset_banked
+  ∧ NesSpec.Parts.cartridge_reads.chrOffset_wrap
+  ∧ NesSpec.cart_bus
+  ∧ NesSpec.T_SYS_4_step_cpu
+  ∧ NesSpec.runFrame_steps
+  ∧ NesSpec.Parts.cartridge_reads.nrom_prg_linear
+  ∧ NesSpec.Parts.cartridge_reads.mmc3_reset_vector_bank
 
 namespace Nes.Cart.Mmc1
 /-- One part of `NesSpec.mmc1_chip`: On the MMC1 cartridge chip, five register writes with bit 7 clear, starting from an empty shift register, store the five data bits (first write = lowest bit) into the register chosen by the fifth write's address, and leave the shift register empty. -/
