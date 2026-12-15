@@ -21,9 +21,11 @@ jobs:
 
       # Invariants first: cheap, and fail fast before the Lean build.
       # grep exits 1 on "no match" (= success here); exit 0 means a hit (= failure).
+      # The VeriApps Challenge (SPEC/Challenge.lean, SPEC/Challenge/) states its claims
+      # `:= sorry` by design and is not part of any library; the sorry scan skips it.
       - name: No `sorry` / `native_decide` in CODE, SPEC, PROOF
         run: |
-          if grep -rn "sorry" SRC/LEAN/CODE SRC/LEAN/SPEC SRC/LEAN/PROOF; then
+          if grep -rn --exclude=Challenge.lean --exclude-dir=Challenge "sorry" SRC/LEAN/CODE SRC/LEAN/SPEC SRC/LEAN/PROOF; then
             echo "::error::'sorry' found in the Lean sources"
             exit 1
           fi
