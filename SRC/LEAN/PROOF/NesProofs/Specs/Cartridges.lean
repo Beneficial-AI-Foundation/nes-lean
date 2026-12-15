@@ -1,5 +1,6 @@
 import PROOF.NesProofs.Bus.RomImmutable
 import PROOF.NesProofs.Cart.Banks
+import PROOF.NesProofs.Cart.Load
 import PROOF.NesProofs.Cart.MMC1
 import PROOF.NesProofs.Cart.MMC3
 import SPEC.NesSpec.SPECS_FOR_HUMANS.Correctness.Cartridges
@@ -7,6 +8,8 @@ import SPEC.NesSpec.SPECS_FOR_HUMANS.Correctness.Cartridges
 /-! Proofs of the specs: each restates the theorem(s) that prove it. -/
 
 namespace NesProofs
+
+theorem valid_files_load : NesSpec.valid_files_load := @Nes.Cart.valid_files_load
 
 theorem cartridge_reads : NesSpec.cartridge_reads := by
   unfold NesSpec.cartridge_reads

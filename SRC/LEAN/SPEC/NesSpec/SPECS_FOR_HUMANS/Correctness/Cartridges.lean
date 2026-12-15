@@ -35,6 +35,17 @@ Each statement is written in the namespace, and with the `open`s, of the theorem
 it, so every name in it means exactly what it means there; the spec itself is `NesSpec.<name>`.
 -/
 
+namespace Nes.Cart
+/--PRIMARY SPEC
+The cartridge loader accepts a file made of a well-formed, serialized iNES 1.0 header without a trainer for mapper 0, 1, 2, 3, 4 or 7, followed by exactly the program and graphics data the header announces, provided the program data is nonempty. The cartridge holds exactly those program and graphics bytes.
+-/
+def _root_.NesSpec.valid_files_load : Prop :=
+  ∀ (h : Header) (prg chr : ByteArray), h.WF → h.trainer = false → h.nes2 = false →
+    prg.size = h.prgRomSize → 0 < prg.size → chr.size = h.chrRomSize →
+    h.mapper ∈ [0, 1, 2, 3, 4, 7] →
+    ∃ c : Cart, Cart.load (serialize h ++ prg ++ chr) = .ok c ∧ c.rom.prg = prg ∧ c.rom.chr = chr
+end Nes.Cart
+
 namespace Nes.Cart.Cart
 /-- One part of `NesSpec.cartridge_reads`: On the simplest cartridge type (NROM), after any sequence of reads and writes, a processor read from $8000 upwards returns the game's program data at the fixed place for that address. -/
 def _root_.NesSpec.Parts.cartridge_reads.run_cpuRead_prg_nrom : Prop :=
