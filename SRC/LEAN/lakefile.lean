@@ -37,6 +37,9 @@ lean_lib TestSuite where globs := #[`Test.+]
 @[default_target] lean_exe nes where
   root := `CODE.Main
   moreLeancArgs := #["-O3", "-DNDEBUG"]
+  -- Windows: no link time and no symbols in the .exe, so the same sources give the same file.
+  moreLinkArgs := if System.Platform.isWindows then
+    #["-Wl,--no-insert-timestamp", "-Wl,--build-id=none", "-Wl,-s"] else #[]
 
 lean_exe Test where root := `Test.Main
 
