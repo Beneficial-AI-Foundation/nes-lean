@@ -21,6 +21,8 @@
   checked proof; no sorry/admit; only the axioms propext, Classical.choice, Quot.sound.
   Theorems whose proofs use `bv_decide` (which adds a `_native.bv_decide.ax_*` axiom) are not
   specs; they are listed in SPEC/NesSpec/SPECS_FOR_HUMANS/Correctness/README.md until reproved.
+- SRC/LEAN/SPEC/Challenge.lean and SPEC/Challenge/ are what a VeriApps certificate claims: every
+  PRIMARY spec, generated. After regenerating specs.csv run `python3 SRC/TOOLS/make_challenge.py`.
 - Regenerate specs.csv with `python3 SRC/TOOLS/make_specs_csv.py > specs.csv` and the graph with
   `lake env lean --run ../TOOLS/SpecGraph.lean > SPEC/dependencies.json` and
   `python3 ../TOOLS/spec_graph_md.py SPEC/dependencies.json > SPEC/DEPENDENCIES.md` (in SRC/LEAN).
