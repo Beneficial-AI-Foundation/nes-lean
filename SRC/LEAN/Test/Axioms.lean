@@ -180,6 +180,14 @@ def registry : List Name :=
   , `Nes.Bus.Proofs.T_BUS_1_ciram_vertical
   , `Nes.Bus.Proofs.T_BUS_1_ciram_singleLow
   , `Nes.Bus.Proofs.T_BUS_1_ciram_singleHigh
+  , `Nes.Cart.valid_files_load
+  , `Nes.Cart.Cart.cpuRead_prg
+  , `Nes.Cart.Cart.ppuRead_chrRom
+  , `Nes.Cart.Cart.ppuRead_chrRam
+  , `Nes.Cart.Cnrom.regWrite_bank_lt_all
+  , `Nes.Cart.Nrom.nrom_prg_linear
+  , `Nes.Cart.Cnrom.chrOffset_wrap
+  , `Nes.Cart.Mmc3.prgOffset_fixed_last
   , `Nes.Cart.parse_serialize
   , `Nes.Cart.parse_of_bad_magic
   , `Nes.Cart.MapperState.prgOffset_lt
@@ -214,6 +222,10 @@ def registry : List Name :=
   , `Nes.Cart.Mmc1.T_CART_3_commit
   , `Nes.Cart.Mmc1.T_CART_3_reset_serial
   , `Nes.Cart.Mmc1.T_CART_3_reset
+  , `Nes.Cart.Mmc1.T_CART_3_commit_frame
+  , `Nes.Cart.Mmc1.T_CART_3_reset_frame
+  , `Nes.Cart.Mmc1.regWriteAt_eq_regWrite
+  , `Nes.Cart.Mmc1.regWriteAt_consecutive
   , `Nes.Cart.Mmc3.T_CART_4_fires
   , `Nes.Cart.Mmc3.T_CART_4_reload
   , `Nes.Cart.Mmc3.T_CART_4_decrement
@@ -223,6 +235,11 @@ def registry : List Name :=
   , `Nes.Cart.Mmc3.T_CART_4_disable
   , `Nes.Cart.Mmc3.T_CART_4_disabled_no_irq
   , `Nes.Cart.Mmc3.T_CART_4_c001
+  , `Nes.Cart.Mmc3.FullState.T_CART_4_reload
+  , `Nes.Cart.Mmc3.FullState.T_CART_4_decrement
+  , `Nes.Cart.Mmc3.FullState.T_CART_4_filter
+  , `Nes.Cart.Mmc3.FullState.T_CART_4_enable
+  , `Nes.Cart.Mmc3.FullState.T_CART_4_latch
   , `Nes.Cart.Mmc3.prgOffset_lt
   , `Nes.Cart.Mmc3.chrOffset_lt
   , `Nes.Cart.Cart.run_kind
@@ -233,6 +250,7 @@ def registry : List Name :=
   , `Nes.System.Proofs.T_SYS_3_frame
   , `Nes.System.Proofs.T_SYS_3_frames
   , `Nes.System.Proofs.cart_bus
+  , `Nes.System.Proofs.CartridgeKept.console_keeps_cartridge
   , `Nes.System.Proofs.T_SYS_2_machine
   , `Nes.System.Proofs.T_SYS_2_oam_dma
   , `Nes.System.Proofs.SaveState.T_REF_3_roundtrip

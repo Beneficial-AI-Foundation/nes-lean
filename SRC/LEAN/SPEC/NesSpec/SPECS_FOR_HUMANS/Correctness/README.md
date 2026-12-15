@@ -21,9 +21,10 @@
 - `NesSpec.interrupt_wiring` (Console): The interrupt lines are wired as on the console: the processor's interrupt request is the cartridge's or the sound chip's request, its non-maskable interrupt is the picture chip's end-of-frame signal, and it sees the state after the picture chip's three dots of each cycle. While no reset or memory copy is in progress, the processor inside the whole console behaves like the stand-alone processor model, and, under the stated timing conditions, an end-of-frame interrupt raised during an instruction starts its handler within a bounded number of cycles.
 - `NesSpec.controllers` (Console): Controllers are read as on the real console: after the game latches them, eight reads return the eight buttons in the standard order and later reads return 1; while the latch is held, reads return the live A button and change nothing.
 - `NesSpec.mirrored_addresses` (Console): The console's memory map repeats exactly where the real one does: the 2 KB work memory every 2 KB, the picture chip's 8 registers every 8 bytes, the video address space every 16 KB, the palette every 32 bytes (with the four shared background-colour entries), $3000-$3EFF repeats $2000-$2EFF, and the background screens according to the cartridge's mirroring setting.
-- `NesSpec.cartridge_reads` (Cartridges): After anything the game does, reading program data, or graphics data when the game has graphics ROM, returns the game's original data at the place the cartridge's bank switching selects. On the simplest cartridges (NROM) that place is fixed, and 16 KB of program data appears twice; on CNROM cartridges the selected 8 KB graphics bank is read directly.
-- `NesSpec.mmc1_chip` (Cartridges): The MMC1 cartridge chip loads its registers as on the real chip: five writes deliver five data bits, lowest first, into the register chosen by the last write, and a write with bit 7 set resets the loading and selects program-bank mode 3.
-- `NesSpec.mmc3_chip` (Cartridges): The MMC3 cartridge chip's scanline counter behaves as on the real chip: it counts rising edges of picture-chip address line A12 (ignoring edges that come too soon), reloads from its latch at 0 or on request, raises its interrupt when it reaches 0 with interrupts enabled, and its control registers disable, acknowledge and reload it as documented.
+- `NesSpec.valid_files_load` (Cartridges): The cartridge loader accepts a file made of a well-formed, serialized iNES 1.0 header without a trainer for mapper 0, 1, 2, 3, 4 or 7, followed by exactly the program and graphics data the header announces, provided the program data is nonempty. The cartridge holds exactly those program and graphics bytes.
+- `NesSpec.cartridge_reads` (Cartridges): After any sequence of cartridge reads and writes, program and graphics ROM reads return the original data at the location the cartridge chip selects. The console routes those reads to the cartridge. Frames run in clock steps, and outside DMA the processor completes each step using the bus data. On NROM, program addresses count from $8000 and wrap at the program size, so 16 KB appears twice. On CNROM with a power-of-two number of 8 KB graphics banks, a valid selected bank is read directly. For any size the banked address wraps at the end of graphics memory. On MMC3 with a power-of-two number of 8 KB program banks (at least two), $E000–$FFFF always reads the last bank.
+- `NesSpec.mmc1_chip` (Cartridges): The MMC1 cartridge chip loads its registers as on the real chip (the serial port NESdev documents for MMC1): five writes deliver five data bits, lowest first, into the register chosen by the last write, and change no other register; a write with bit 7 set resets the loading and selects program-bank mode 3, keeping the other control bits and the other registers; a write on the processor cycle right after another register write is ignored, so of a read-modify-write instruction's double write (such as INC $E000) only the first counts. The filter is in the chip's timed write, which is given the processor cycle (cycle 0 means unknown and is never ignored); that the console passes its cycle counter to it is read from the code, not proved here.
+- `NesSpec.mmc3_chip` (Cartridges): The MMC3 scanline counter models the Sharp revision. It counts rising edges of picture-chip address line A12 after at least 10 dots low. Each counted edge reloads the counter from the latch if the counter is zero or a reload was requested, and otherwise decrements it. A zero result raises an enabled interrupt, even on a reload from zero to zero. Register writes set the latch, request a reload, enable interrupts, or disable and acknowledge them.
 - `NesSpec.frame_timing` (Picture): Frames have the real console's timing: 89342 picture dots (one fewer on odd frames with rendering on), 29780 2/3 processor cycles, about 60.0988 frames per second; the end-of-frame flag is set at line 241 and cleared, with the sprite flags, at line 261.
 - `NesSpec.video_memory_reads` (Picture): Reading video memory through $2007 works as on the real chip: ordinary reads return the previously buffered byte and refill the buffer, palette reads return immediately, the address advances by 1 or 32, and two reads on consecutive cycles return the older buffered byte.
 - `NesSpec.frame_end_interrupt` (Picture): The picture chip's end-of-frame interrupt behaves as on the real chip: it fires when the end-of-frame period starts if the game enabled it, enabling it during that period fires it at once, and reading the status register one dot before suppresses it for that frame.
@@ -32,8 +33,25 @@
 - `NesSpec.frame_sequencer` (Sound): The sound frame sequencer clocks the sound units at the documented cycles in both its 4-step and 5-step modes, repeats exactly, raises and clears its interrupt as documented, and restarts promptly when the mode register is written.
 - `NesSpec.tone_and_noise_channels` (Sound): The tone and noise channels' building blocks work as documented: note lengths come from the documented table and halted lengths do not count down, volume envelopes count down from 15 and loop or stop, the sweep unit silences out-of-range notes and the two tone channels sweep down slightly differently as on the real chip, and the noise generator repeats only after 32767 steps.
 - `NesSpec.mixing` (Sound): Mixing the channels follows the documented formula: turning any channel up never makes the output quieter, and the emulator's mixing tables match the exact formula to within half a 16-bit step for the tone channels and 0.013 for the others.
+- `NesSpec.runtime_tables` (Sound): The two mixing tables the emulator uses at run time hold exactly the documented 16-bit levels: the pulse table is the 31 values of `pulseLevels` and the tnd table the 203 values of `tndLevels`, in order.
+- `NesSpec.sample_formula` (Sound): The mixer the emulator runs saturates: for any five channel levels (each a byte), its 16-bit output is the pulse level selected by the sum of the two pulse levels (low 4 bits each) plus the tnd level selected by 3 × triangle + 2 × noise (low 4 bits each) + DMC (low 7 bits), capped at 65535; it never wraps.
+- `NesSpec.sample_wiring` (Sound): The APU's output sample is the mixer applied to the current outputs of its five channels: pulse 1, pulse 2, triangle, noise and DMC, in that order.
 - `NesSpec.program_reasoning_rules` (ProgramReasoning): The rules the project provides for proving facts about 6502 programs (consequence, frame, branch, loop with a backward branch, one instruction) are sound: a fact proved with them means the processor model really runs from the start condition to the stated exit address and final condition.
 - `NesSpec.example_programs` (ProgramReasoning): Example 6502 programs are proved correct on the processor model: a load-and-store program writes 5 to address $10, and a homebrew timing routine classifies the three console regions' loop counts as NTSC, PAL and Dendy.
+
+## Cartridge scope
+
+The loader proof uses the header round trip (`parse_serialize`). It covers the serialized
+iNES 1.0 files described above. Trainers, NES 2.0 and trailing bytes are outside this guarantee.
+
+The layout proofs cover NROM program addresses, CNROM graphics offsets and the last MMC3
+program bank under the stated size conditions. Other bank layouts remain open, including
+MMC1, UxROM and AxROM. A bounded offset does not imply every bank is selectable. For example,
+with 24 KB of CNROM graphics data, the mask is 3 − 1 = 2. Bank-select writes can select
+only banks 0 and 2, so the middle 8 KB is unreachable from power-on.
+
+MMC3 models the Sharp revision with a 10-dot filter. MMC3A interrupt behavior is outside the
+model. Agreement with physical chips is assessed through tests. The proofs describe the emulator.
 
 **Open obligations (wanted, not proved or not counted):**
 
@@ -51,8 +69,6 @@
   (The fast ADC/SBC and flag logic are now counted through `fast_add_subtract_matches_reference`,
   whose proof does not use `bv_decide`; the older `T_REF_2_adc`, `T_REF_2_sbc` and `T_REF_2_nz`
   still do.)
-- *The game-file header round trip* (`parse_serialize`): proved with the three standard axioms, but
-  no spec states it yet (task 2.6, `valid_files_load`).
 - *Behaviour against real games and test ROMs* (nestest, blargg suites, SingleStepTests, golden
   frame hashes): tested by `lake test` in CI, not proved. Tests are not proofs.
 

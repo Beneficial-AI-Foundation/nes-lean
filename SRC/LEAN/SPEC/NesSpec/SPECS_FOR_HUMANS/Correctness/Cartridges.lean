@@ -24,6 +24,9 @@ import SPEC.NesSpec.Model.Ppu.Timing
 import SPEC.NesSpec.Model.System.Clock
 import SPEC.NesSpec.Model.System.Dma
 import SPEC.NesSpec.Model.System.Interrupts
+import SPEC.NesSpec.SECONDARY_SPECS.CartridgeBus
+import SPEC.NesSpec.SECONDARY_SPECS.FrameRunner
+import SPEC.NesSpec.SECONDARY_SPECS.InterruptWiring
 
 -- Hypotheses are named as in the original theorems, even where the statement does not use the name.
 set_option linter.unusedVariables false
@@ -34,6 +37,17 @@ set_option linter.unusedVariables false
 Each statement is written in the namespace, and with the `open`s, of the theorem that proves
 it, so every name in it means exactly what it means there; the spec itself is `NesSpec.<name>`.
 -/
+
+namespace Nes.Cart
+/--PRIMARY SPEC
+The cartridge loader accepts a file made of a well-formed, serialized iNES 1.0 header without a trainer for mapper 0, 1, 2, 3, 4 or 7, followed by exactly the program and graphics data the header announces, provided the program data is nonempty. The cartridge holds exactly those program and graphics bytes.
+-/
+def _root_.NesSpec.valid_files_load : Prop :=
+  ∀ (h : Header) (prg chr : ByteArray), h.WF → h.trainer = false → h.nes2 = false →
+    prg.size = h.prgRomSize → 0 < prg.size → chr.size = h.chrRomSize →
+    h.mapper ∈ [0, 1, 2, 3, 4, 7] →
+    ∃ c : Cart, Cart.load (serialize h ++ prg ++ chr) = .ok c ∧ c.rom.prg = prg ∧ c.rom.chr = chr
+end Nes.Cart
 
 namespace Nes.Cart.Cart
 /-- One part of `NesSpec.cartridge_reads`: On the simplest cartridge type (NROM), after any sequence of reads and writes, a processor read from $8000 upwards returns the game's program data at the fixed place for that address. -/
@@ -79,10 +93,27 @@ namespace Nes.Cart.Cnrom
 def _root_.NesSpec.Parts.cartridge_reads.chrOffset_banked : Prop :=
   ∀ (rom : Rom) (s : State) (a : UInt16) (k : Nat) (h : rom.chrLen = 8192 * 2 ^ k) (hb : s.bank.toNat < 2 ^ k) (ha : a < 0x2000),
     (chrOffset rom s a).val = s.bank.toNat * 8192 + a.toNat
+
+/-- One part of `NesSpec.cartridge_reads`: For any CNROM graphics size, the offset within the selected bank wraps at the end of graphics memory. -/
+def _root_.NesSpec.Parts.cartridge_reads.chrOffset_wrap : Prop :=
+  ∀ (rom : Rom) (s : State) (a : UInt16), a < 0x2000 →
+    (chrOffset rom s a).val = (s.bank.toNat * 8192 + a.toNat) % rom.chrLen
 end Nes.Cart.Cnrom
 
+namespace Nes.Cart
+/-- One part of `NesSpec.cartridge_reads`: NROM counts program bytes from $8000 and wraps at the size of the program. -/
+def _root_.NesSpec.Parts.cartridge_reads.nrom_prg_linear : Prop :=
+  ∀ (rom : Rom) (s : Nrom.State) (a : UInt16), 0x8000 ≤ a →
+    (Nrom.prgOffset rom s a).val = (a.toNat - 0x8000) % rom.prg.size
+
+/-- One part of `NesSpec.cartridge_reads`: On MMC3 with a power-of-two number of 8 KB program banks (at least two), $E000–$FFFF always addresses the last bank. -/
+def _root_.NesSpec.Parts.cartridge_reads.mmc3_reset_vector_bank : Prop :=
+  ∀ (rom : Rom) (s : Mmc3.State) (a : UInt16) (k : Nat), 1 ≤ k → rom.prg.size = 8192 * 2 ^ k →
+    0xE000 ≤ a → (Mmc3.prgOffset rom s a).val = rom.prg.size - 8192 + (a.toNat - 0xE000)
+end Nes.Cart
+
 /--PRIMARY SPEC
-After anything the game does, reading program data, or graphics data when the game has graphics ROM, returns the game's original data at the place the cartridge's bank switching selects. On the simplest cartridges (NROM) that place is fixed, and 16 KB of program data appears twice; on CNROM cartridges the selected 8 KB graphics bank is read directly.
+After any sequence of cartridge reads and writes, program and graphics ROM reads return the original data at the location the cartridge chip selects. The console routes those reads to the cartridge. Frames run in clock steps, and outside DMA the processor completes each step using the bus data. On NROM, program addresses count from $8000 and wrap at the program size, so 16 KB appears twice. On CNROM with a power-of-two number of 8 KB graphics banks, a valid selected bank is read directly. For any size the banked address wraps at the end of graphics memory. On MMC3 with a power-of-two number of 8 KB program banks (at least two), $E000–$FFFF always reads the last bank.
 -/
 def NesSpec.cartridge_reads : Prop :=
   NesSpec.Parts.cartridge_reads.run_cpuRead_prg_nrom
@@ -91,6 +122,12 @@ def NesSpec.cartridge_reads : Prop :=
   ∧ NesSpec.Parts.cartridge_reads.run_ppuRead_chr
   ∧ NesSpec.Parts.cartridge_reads.prgOffset_16k_mirror
   ∧ NesSpec.Parts.cartridge_reads.chrOffset_banked
+  ∧ NesSpec.Parts.cartridge_reads.chrOffset_wrap
+  ∧ NesSpec.cart_bus
+  ∧ NesSpec.T_SYS_4_step_cpu
+  ∧ NesSpec.runFrame_steps
+  ∧ NesSpec.Parts.cartridge_reads.nrom_prg_linear
+  ∧ NesSpec.Parts.cartridge_reads.mmc3_reset_vector_bank
 
 namespace Nes.Cart.Mmc1
 /-- One part of `NesSpec.mmc1_chip`: On the MMC1 cartridge chip, five register writes with bit 7 clear, starting from an empty shift register, store the five data bits (first write = lowest bit) into the register chosen by the fifth write's address, and leave the shift register empty. -/
@@ -109,12 +146,40 @@ def _root_.NesSpec.Parts.mmc1_chip.T_CART_3_reset : Prop :=
     prgMode (regWrite rom s a v) = 3
 end Nes.Cart.Mmc1
 
+namespace Nes.Cart.Mmc1
+/-- One part of `NesSpec.mmc1_chip`: On the MMC1 cartridge chip, five register writes with bit 7 clear, starting from an empty shift register, change no register other than the one chosen by the fifth write's address. -/
+def _root_.NesSpec.Parts.mmc1_chip.T_CART_3_commit_frame : Prop :=
+  ∀ (rom : Rom) (s : State) (h₀ : s.shift = 0) (hc : s.count = 0) (a₁ a₂ a₃ a₄ a₅ : UInt16) (v₁ v₂ v₃ v₄ v₅ : UInt8) (ha₁ : 0x8000 ≤ a₁) (ha₂ : 0x8000 ≤ a₂) (ha₃ : 0x8000 ≤ a₃) (ha₄ : 0x8000 ≤ a₄) (ha₅ : 0x8000 ≤ a₅) (h₁ : v₁ &&& 0x80 = 0) (h₂ : v₂ &&& 0x80 = 0) (h₃ : v₃ &&& 0x80 = 0) (h₄ : v₄ &&& 0x80 = 0) (h₅ : v₅ &&& 0x80 = 0) (j : UInt16) (hj : j < 4) (hji : j ≠ regIdx a₅),
+    getReg (regWrite rom (regWrite rom (regWrite rom (regWrite rom (regWrite rom s a₁ v₁)
+      a₂ v₂) a₃ v₃) a₄ v₄) a₅ v₅) j = getReg s j
+end Nes.Cart.Mmc1
+
+namespace Nes.Cart.Mmc1
+/-- One part of `NesSpec.mmc1_chip`: On the MMC1 cartridge chip, a register write with bit 7 set sets the control register's program-bank-mode bits ($0C) and keeps its other bits, and keeps the two graphics-bank registers and the program-bank register. -/
+def _root_.NesSpec.Parts.mmc1_chip.T_CART_3_reset_frame : Prop :=
+  ∀ (rom : Rom) (s : State) (a : UInt16) (v : UInt8) (ha : 0x8000 ≤ a) (hv : v &&& 0x80 ≠ 0),
+    (regWrite rom s a v).control = s.control ||| 0x0C ∧ (regWrite rom s a v).chr0 = s.chr0 ∧
+    (regWrite rom s a v).chr1 = s.chr1 ∧ (regWrite rom s a v).prg = s.prg
+end Nes.Cart.Mmc1
+
+namespace Nes.Cart.Mmc1
+/-- One part of `NesSpec.mmc1_chip`: On the MMC1 cartridge chip, a register write on processor cycle c (the console passes its cycle counter; 0 means unknown) is ignored when c is not 0 and is the cycle right after the previous register write, and otherwise acts as an untimed write; either way the next cycle is remembered as c + 1. -/
+def _root_.NesSpec.Parts.mmc1_chip.T_CART_3_timed : Prop :=
+  (∀ (rom : Rom) (s : State) (a : UInt16) (v : UInt8) (c : UInt64) (h : c = 0 ∨ s.consecCycle ≠ c) (ha : 0x8000 ≤ a),
+    regWriteAt rom s a v c = { regWrite rom s a v with consecCycle := c + 1 }) ∧
+  (∀ (rom : Rom) (s : State) (a : UInt16) (v : UInt8) (c : UInt64) (hc : c ≠ 0) (hcc : s.consecCycle = c) (ha : 0x8000 ≤ a),
+    regWriteAt rom s a v c = { s with consecCycle := c + 1 })
+end Nes.Cart.Mmc1
+
 /--PRIMARY SPEC
-The MMC1 cartridge chip loads its registers as on the real chip: five writes deliver five data bits, lowest first, into the register chosen by the last write, and a write with bit 7 set resets the loading and selects program-bank mode 3.
+The MMC1 cartridge chip loads its registers as on the real chip (the serial port NESdev documents for MMC1): five writes deliver five data bits, lowest first, into the register chosen by the last write, and change no other register; a write with bit 7 set resets the loading and selects program-bank mode 3, keeping the other control bits and the other registers; a write on the processor cycle right after another register write is ignored, so of a read-modify-write instruction's double write (such as INC $E000) only the first counts. The filter is in the chip's timed write, which is given the processor cycle (cycle 0 means unknown and is never ignored); that the console passes its cycle counter to it is read from the code, not proved here.
 -/
 def NesSpec.mmc1_chip : Prop :=
   NesSpec.Parts.mmc1_chip.T_CART_3_commit
   ∧ NesSpec.Parts.mmc1_chip.T_CART_3_reset
+  ∧ NesSpec.Parts.mmc1_chip.T_CART_3_commit_frame
+  ∧ NesSpec.Parts.mmc1_chip.T_CART_3_reset_frame
+  ∧ NesSpec.Parts.mmc1_chip.T_CART_3_timed
 
 namespace Nes.Cart.Mmc3
 /-- One part of `NesSpec.mmc3_chip`: On the MMC3 cartridge chip, when the scanline counter is at 1, no reload is pending and its interrupt is enabled, the next counted rising edge of picture-chip address line A12 brings the counter to 0 and raises the interrupt. -/
@@ -183,8 +248,47 @@ def _root_.NesSpec.Parts.mmc3_chip.T_CART_4_c001 : Prop :=
     (regWrite rom s a v).irqCounter = 0 ∧ (regWrite rom s a v).irqReload = true
 end Nes.Cart.Mmc3
 
+namespace Nes.Cart.Mmc3
+/-- A12 must stay low for at least ten dots before a rising edge counts. -/
+def _root_.NesSpec.Parts.mmc3_chip.filter_gap : Prop := a12Gap = 10
+
+/-- A counted edge reloads the latch value, clears the reload request and low-dot count, and preserves pending interrupts. A zero latch raises an enabled interrupt. -/
+def _root_.NesSpec.Parts.mmc3_chip.FullState.T_CART_4_reload : Prop :=
+  ∀ (s : State) (hgap : a12Gap ≤ s.lowDots)
+    (h : s.irqCounter = 0 ∨ s.irqReload = true),
+    ppuA12 true s = { s with
+      lowDots := 0, irqCounter := s.irqLatch, irqReload := false,
+      irqPending := s.irqPending || (s.irqLatch == 0 && s.irqEnabled) }
+
+/-- A counted edge without a reload decrements the nonzero counter, clears the low-dot count and raises an enabled interrupt at zero. Pending interrupts persist. -/
+def _root_.NesSpec.Parts.mmc3_chip.FullState.T_CART_4_decrement : Prop :=
+  ∀ (s : State) (hgap : a12Gap ≤ s.lowDots)
+    (hc : s.irqCounter ≠ 0) (hr : s.irqReload = false),
+    ppuA12 true s = { s with
+      lowDots := 0, irqCounter := s.irqCounter - 1,
+      irqPending := s.irqPending || (s.irqCounter - 1 == 0 && s.irqEnabled) }
+
+/-- After fewer than 10 low dots, a high A12 dot only clears the low-dot count. -/
+def _root_.NesSpec.Parts.mmc3_chip.FullState.T_CART_4_filter : Prop :=
+  ∀ (s : State) (hgap : s.lowDots < a12Gap),
+    ppuA12 true s = { s with lowDots := 0 }
+
+/-- An interrupt-enable write changes only the enable flag. -/
+def _root_.NesSpec.Parts.mmc3_chip.FullState.T_CART_4_enable : Prop :=
+  ∀ (rom : Rom) (s : State) (a : UInt16) (v : UInt8)
+    (ha : a &&& 0xE001 = 0xE001),
+    regWrite rom s a v = { s with irqEnabled := true }
+
+/-- A latch write changes only the latch. -/
+def _root_.NesSpec.Parts.mmc3_chip.FullState.T_CART_4_latch : Prop :=
+  ∀ (rom : Rom) (s : State) (a : UInt16) (v : UInt8)
+    (ha : a &&& 0xE001 = 0xC000),
+    regWrite rom s a v = { s with irqLatch := v }
+
+end Nes.Cart.Mmc3
+
 /--PRIMARY SPEC
-The MMC3 cartridge chip's scanline counter behaves as on the real chip: it counts rising edges of picture-chip address line A12 (ignoring edges that come too soon), reloads from its latch at 0 or on request, raises its interrupt when it reaches 0 with interrupts enabled, and its control registers disable, acknowledge and reload it as documented.
+The MMC3 scanline counter models the Sharp revision. It counts rising edges of picture-chip address line A12 after at least 10 dots low. Each counted edge reloads the counter from the latch if the counter is zero or a reload was requested, and otherwise decrements it. A zero result raises an enabled interrupt, even on a reload from zero to zero. Register writes set the latch, request a reload, enable interrupts, or disable and acknowledge them.
 -/
 def NesSpec.mmc3_chip : Prop :=
   NesSpec.Parts.mmc3_chip.T_CART_4_fires
@@ -196,3 +300,9 @@ def NesSpec.mmc3_chip : Prop :=
   ∧ NesSpec.Parts.mmc3_chip.T_CART_4_disable
   ∧ NesSpec.Parts.mmc3_chip.T_CART_4_disabled_no_irq
   ∧ NesSpec.Parts.mmc3_chip.T_CART_4_c001
+  ∧ NesSpec.Parts.mmc3_chip.filter_gap
+  ∧ NesSpec.Parts.mmc3_chip.FullState.T_CART_4_reload
+  ∧ NesSpec.Parts.mmc3_chip.FullState.T_CART_4_decrement
+  ∧ NesSpec.Parts.mmc3_chip.FullState.T_CART_4_filter
+  ∧ NesSpec.Parts.mmc3_chip.FullState.T_CART_4_enable
+  ∧ NesSpec.Parts.mmc3_chip.FullState.T_CART_4_latch
