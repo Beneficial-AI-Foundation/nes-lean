@@ -50,6 +50,15 @@ executable (compiled with `-O3`) at `SRC/LEAN/.lake/build/bin/nes`.
 `nes run <rom.nes>` runs a ROM headless (PNG/PPM frames, frame hashes, WAV audio, scripted
 input); `nes --help` lists the options.
 
+## Release builds
+
+`veriapps-build.toml` is the recipe VeriLib builds the downloads from: the headless `nes` for
+Linux x86_64, macOS on Apple silicon and Windows x86_64. The scripts are in `SRC/packaging`
+(`linux/build-release.sh`, `macos/release.sh`, `windows/release.ps1`). Each one works offline,
+scans for `sorry`, builds CODE, SPEC and PROOF, runs the axiom audit of `specs.csv` and
+`lake test`, and packs an archive that is the same on every run. `nes-play` is not in the
+downloads.
+
 ## Play (live window, keyboard, sound)
 
 `nes-play` opens a window, plays the sound, and reads the keyboard as controller 1. It needs
