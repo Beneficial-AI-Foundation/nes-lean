@@ -1,6 +1,7 @@
 import PROOF.NesProofs.Apu.Dmc
 import PROOF.NesProofs.Apu.FrameCounter
 import PROOF.NesProofs.Apu.Mixer
+import PROOF.NesProofs.Apu.MixSample
 import PROOF.NesProofs.Apu.Units
 import SPEC.NesSpec.SPECS_FOR_HUMANS.Correctness.Sound
 
@@ -44,5 +45,14 @@ theorem mixing : NesSpec.mixing := by
     @Nes.Apu.Proofs.T_APU_2_tndTable,
     @Nes.Apu.Proofs.T_APU_2_pulseTable_err,
     @Nes.Apu.Proofs.T_APU_2_tndTable_err⟩
+
+theorem runtime_tables : NesSpec.runtime_tables :=
+  @Nes.Apu.Proofs.mixSample_runtime_tables
+
+theorem sample_formula : NesSpec.sample_formula :=
+  @Nes.Apu.Proofs.mixSample_formula
+
+theorem sample_wiring : NesSpec.sample_wiring :=
+  @Nes.Apu.Proofs.mixSample_wiring
 
 end NesProofs

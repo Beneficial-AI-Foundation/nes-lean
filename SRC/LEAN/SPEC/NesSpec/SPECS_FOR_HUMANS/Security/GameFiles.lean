@@ -88,7 +88,7 @@ def _root_.NesSpec.Parts.game_cannot_change_its_cartridge.console_keeps_cartridg
 end Nes.System
 
 /--PRIMARY SPEC
-Nothing a game does can change the game data it was loaded from or the type of its cartridge: every write by the processor or the picture chip to the cartridge leaves the read-only game data unchanged, and so does any sequence of reads and writes.
+Cartridge reads and writes, individual console clock steps, any number of steps and frames with or without sound preserve the original game data and cartridge chip type. A warm reset or a change of controller buttons leaves the entire cartridge unchanged.
 -/
 def NesSpec.game_cannot_change_its_cartridge : Prop :=
   NesSpec.Parts.game_cannot_change_its_cartridge.cpuWrite_rom

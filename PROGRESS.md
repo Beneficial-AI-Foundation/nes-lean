@@ -42,7 +42,7 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
 |---|---|---|---|---|
 | 0 | `phase-0-review-plan` | `origin/main` | [#23](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/23) | ready (2026-12-14) |
 | 1 | `phase-1-trust-base` | `phase-0-review-plan` | [#24](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/24) | awaiting-ci |
-| 2 | `phase-2-cartridges` | `phase-1-trust-base` | [#25](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/25) | draft |
+| 2 | `phase-2-cartridges` | `phase-1-trust-base` | [#25](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/25) | awaiting-ci |
 | 3 | `phase-3-processor` | `phase-2-cartridges` | — | none |
 | 4 | `phase-4-console-picture` | `phase-3-processor` | — | none |
 | 5 | `phase-5-sound-programs` | `phase-4-console-picture` | — | none |
@@ -85,14 +85,14 @@ Exit criterion checked: [x] (2026-12-14)
 | ID | Task | Needs | Owns | Par | Status |
 |---|---|---|---|---|---|
 | 2.1 | S01: add `∀ c, Cart.load b ≠ .ok c` to `rejects_non_nes_files`. S02: add the part `console_keeps_cartridge` to `game_cannot_change_its_cartridge` (S-blocks of those names) | — | `H/Security/GameFiles.lean`, `P/System/CartridgeKept.lean` (new), `P/Specs/GameFiles.lean` | wt | done (2026-12-14) |
-| 2.2 | S03 (D2): add the three read parts, `cart_bus` and the CNROM part for every `k` (S-block `cartridge_reads_stay_in_bounds`); remove the six `Fin.isLt` parts; keep `regWrite_bank_le` and `regWrite_bank_lt` | 1.5 | `H/Stability/MemoryBounds.lean`, `P/Cart/ReadBounds.lean` (new), `P/Specs/MemoryBounds.lean` | wt | todo |
-| 2.3 | S23, G5: conjoin `cart_bus`, `T_SYS_4_step_cpu`, `runFrame_steps`, `nrom_prg_linear`, `mmc3_reset_vector_bank` (from `prgOffset_fixed_last`) into `cartridge_reads`. English: the CNROM clause holds for a power-of-two number of 8 KB banks; other sizes wrap. Check R2's suspicion about 24 KB CNROM and report | 1.4, 1.5 | `H/Correctness/Cartridges.lean`, `P/Cart/Layouts.lean` (new), `P/Specs/Cartridges.lean` | wt | todo |
+| 2.2 | S03 (D2): add the three read parts, `cart_bus` and the CNROM part for every `k` (S-block `cartridge_reads_stay_in_bounds`); remove the six `Fin.isLt` parts; keep `regWrite_bank_le` and `regWrite_bank_lt` | 1.5 | `H/Stability/MemoryBounds.lean`, `P/Cart/ReadBounds.lean` (new), `P/Specs/MemoryBounds.lean` | wt | done (2026-12-15) |
+| 2.3 | S23, G5: conjoin `cart_bus`, `T_SYS_4_step_cpu`, `runFrame_steps`, `nrom_prg_linear`, `mmc3_reset_vector_bank` (from `prgOffset_fixed_last`) into `cartridge_reads`. English: the CNROM clause holds for a power-of-two number of 8 KB banks; other sizes wrap. Check R2's suspicion about 24 KB CNROM and report | 1.4, 1.5 | `H/Correctness/Cartridges.lean`, `P/Cart/Layouts.lean` (new), `P/Specs/Cartridges.lean` | wt | done (2026-12-15) |
 | 2.4 | S24: add `T_CART_3_commit_frame`, `T_CART_3_reset_frame`, `T_CART_3_timed` (from `regWriteAt_eq_regWrite`, `regWriteAt_consecutive`) to `mmc1_chip`. English states the consecutive-write filter | — | `H/Correctness/Cartridges.lean`, `P/Cart/MMC1.lean`, `P/Specs/Cartridges.lean` | wt | done (2026-12-14) |
-| 2.5 | S25: add `T_CART_4_reload`, `_decrement`, `_filter`, `_enable`, `_latch` to `mmc3_chip`. English: Sharp revision (a reload from 0 to 0 raises the interrupt), 10-dot filter | — | `H/Correctness/Cartridges.lean`, `P/Cart/MMC3.lean`, `P/Specs/Cartridges.lean` | wt | todo |
-| 2.6 | G4: new PRIMARY `valid_files_load` (S-block of that name), built on `parse_serialize`. Hard part (rule R7) | 1.7 | `H/Correctness/Cartridges.lean`, `P/Cart/Load.lean` (new), `P/Specs/Cartridges.lean` | wt | todo |
-| 2.7 | Phase close | 2.1–2.6 | generated and summarising files | solo | todo |
+| 2.5 | S25: add `T_CART_4_reload`, `_decrement`, `_filter`, `_enable`, `_latch` to `mmc3_chip`. English: Sharp revision (a reload from 0 to 0 raises the interrupt), 10-dot filter | — | `H/Correctness/Cartridges.lean`, `P/Cart/MMC3.lean`, `P/Specs/Cartridges.lean` | wt | done (2026-12-15) |
+| 2.6 | G4: new PRIMARY `valid_files_load` (S-block of that name), built on `parse_serialize`. Hard part (rule R7) | 1.7 | `H/Correctness/Cartridges.lean`, `P/Cart/Load.lean` (new), `P/Specs/Cartridges.lean` | wt | done (2026-12-15) |
+| 2.7 | Phase close | 2.1–2.6 | generated and summarising files | solo | done (2026-12-15) |
 
-Exit criterion checked: [ ]
+Exit criterion checked: [x] (2026-12-15)
 
 ## Phase 3 — Processor and interrupts on the clocked core
 `REVIEW_PLAN.md` section 5, row 3. Exit: specs S05, S06, S07, S09 to S15 contain the parts `REVIEW_PLAN.md` section 4.1 lists, with matching English (`core_runs_microStep` may fall under rule R7); `lake test` compares the 31 reference cases with the fetched SingleStepTests files and passes; build, test and guards pass.
@@ -209,6 +209,8 @@ Exit criterion checked: [ ]
 * [cart] MMC1 `getReg` with an index of 4 or more reads `prg`: "no other register changes" needs `j < 4`. Reusable: `Nes.System.Proofs.CartridgeKept.cartKept_{key,stepCycle,runCycles,runFrame}` (the console keeps the cartridge's ROM and kind).
 * [usage] One four-agent wave used 10 to 15% of the 5-hour window; a two-agent wave about 4%. Near the gate, run a smaller wave rather than hit the hard limit mid-wave.
 * [proofs] `runFrame` is `runFrame.go fuel n.frame n` by definition; `Nes.runCycles (j+1) n = Nes.runCycles j n.stepCycle` is `rfl`; `Nes.runFrameAudio_fst` exists in CODE.
+* [cart] Confirmed R2's 24 KB CNROM finding. The mask for three banks is 2, so no bank-select write reaches bank 1. The initial bank is 0. The modulo offset proof covers every graphics size, independently of bank reachability. See the Correctness README (D7).
+* [cart] `valid_files_load` separates parsing an extended header, recovering both byte slices and selecting a supported mapper. No R7 exception was needed.
 
 ## Decisions and deviations from the design document
 * D1 (2026-12-14) — `replay`: the parts `T_REF_4_replay` (an equation `x = x`) and `T_REF_4_script_state` (true of any runner) are removed in task 4.2 and replaced by `runScript_eq_runFrames` and `T_REF_4_inputs_applied`. Reason: R1 and R2 show both are trivial.
@@ -219,6 +221,7 @@ Exit criterion checked: [ ]
 * D6 (2026-12-14) — Apart from D1 to D4, every existing part of a primary stays, including parts about reference functions (`tick`, `mix`, `evalLine`, `regWrite`). The reviews' new parts are added to them.
 * D7 (2026-12-14) — Where the emulator differs from hardware, the English is narrowed and the difference is listed in the category README. No emulator behaviour changes in phases 1 to 6.
 * D8 (2026-12-14) — The ledger of the M0–M7 build was moved to `PROGRESS-M0-M7.md` so that this file can be the `/next-wave` ledger.
+* D9 (2026-12-15) — Phase 2 uses `cart_bus` and `runFrame_steps` as planned in D5. The graph still classifies `runtime_tables`, `sample_formula` and `sample_wiring` as roots. They are PRIMARY in Correctness/Sound until task 5.2 uses them in `mixing`, when they should return to SECONDARY.
 
 ## Blocked / questions for the human
 * Q1 — Pull requests #19 to #22 (macOS release, changelog, `SPEC/Challenge.lean`) were merged into `veriapps/standard-layout`, not `main`. Default: the loop works from `main`. Once `SPEC/Challenge.lean` is on `main`, each phase close must also regenerate it.
@@ -233,3 +236,5 @@ Exit criterion checked: [ ]
 * 2026-12-14 — wave 2 (phase 1, PR #24): 1.2, 1.3, 1.7 done; none returned; build, `lake test` and guards 1 to 4 pass; `specs.csv` now 36 primaries; commit "wave 2: 1.2 1.3 1.7 — ADC/SBC spec, branches and unconditional T-REF-1, parse_serialize off bv_decide"
 * 2026-12-14 — wave 3 (phase 1, PR #24): 1.9 done (registry +10 theorems, Correctness/Security/Stability READMEs); exit criterion verified: build 450 jobs, `lake test` PASS, guards 1 to 4, `#print axioms` standard for all seven names, no `ClassRefines` hypothesis, H3–H5 gone; commit "wave 3: 1.9 — phase 1 close"
 * 2026-12-14 — wave 4 (phase 2, PR #25): 2.1, 2.4 done (two tasks only, 5-hour window at 91%); none returned; build (452 jobs), `lake test` and guards 1 to 4 pass; commit "wave 4: 2.1 2.4 — loader rejects bad files, console keeps the cartridge, MMC1 frame and timing parts"
+* 2026-12-15 — wave 5 (phase 2, PR #25) completed 2.2, 2.3, 2.5 and 2.6. D2 applied, 24 KB CNROM limitation confirmed, Sharp MMC3 transitions and 10-dot threshold checked. Proved `valid_files_load` in full.
+* 2026-12-15 — phase 2 close (2.7). All seven Phase 2 guarantees use only the standard axioms. Regenerated graph and CSV (40 PRIMARY, 31 SECONDARY, D9), updated READMEs and registry. Build passed (458 jobs), `lake test` passed with the existing three MMC3A/MMC6 and two DMA exclusions, and guards 1–4 passed.

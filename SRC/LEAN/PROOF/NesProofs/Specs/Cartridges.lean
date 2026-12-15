@@ -47,6 +47,7 @@ theorem mmc3_chip : NesSpec.mmc3_chip := by
     @Nes.Cart.Mmc3.T_CART_4_disable,
     @Nes.Cart.Mmc3.T_CART_4_disabled_no_irq,
     @Nes.Cart.Mmc3.T_CART_4_c001,
+    rfl,
     @Nes.Cart.Mmc3.FullState.T_CART_4_reload,
     @Nes.Cart.Mmc3.FullState.T_CART_4_decrement,
     @Nes.Cart.Mmc3.FullState.T_CART_4_filter,

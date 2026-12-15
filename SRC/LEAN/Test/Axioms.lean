@@ -180,6 +180,14 @@ def registry : List Name :=
   , `Nes.Bus.Proofs.T_BUS_1_ciram_vertical
   , `Nes.Bus.Proofs.T_BUS_1_ciram_singleLow
   , `Nes.Bus.Proofs.T_BUS_1_ciram_singleHigh
+  , `Nes.Cart.valid_files_load
+  , `Nes.Cart.Cart.cpuRead_prg
+  , `Nes.Cart.Cart.ppuRead_chrRom
+  , `Nes.Cart.Cart.ppuRead_chrRam
+  , `Nes.Cart.Cnrom.regWrite_bank_lt_all
+  , `Nes.Cart.Nrom.nrom_prg_linear
+  , `Nes.Cart.Cnrom.chrOffset_wrap
+  , `Nes.Cart.Mmc3.prgOffset_fixed_last
   , `Nes.Cart.parse_serialize
   , `Nes.Cart.parse_of_bad_magic
   , `Nes.Cart.MapperState.prgOffset_lt

@@ -249,6 +249,9 @@ def _root_.NesSpec.Parts.mmc3_chip.T_CART_4_c001 : Prop :=
 end Nes.Cart.Mmc3
 
 namespace Nes.Cart.Mmc3
+/-- A12 must stay low for at least ten dots before a rising edge counts. -/
+def _root_.NesSpec.Parts.mmc3_chip.filter_gap : Prop := a12Gap = 10
+
 /-- A counted edge reloads the latch value, clears the reload request and low-dot count, and preserves pending interrupts. A zero latch raises an enabled interrupt. -/
 def _root_.NesSpec.Parts.mmc3_chip.FullState.T_CART_4_reload : Prop :=
   ∀ (s : State) (hgap : a12Gap ≤ s.lowDots)
@@ -297,6 +300,7 @@ def NesSpec.mmc3_chip : Prop :=
   ∧ NesSpec.Parts.mmc3_chip.T_CART_4_disable
   ∧ NesSpec.Parts.mmc3_chip.T_CART_4_disabled_no_irq
   ∧ NesSpec.Parts.mmc3_chip.T_CART_4_c001
+  ∧ NesSpec.Parts.mmc3_chip.filter_gap
   ∧ NesSpec.Parts.mmc3_chip.FullState.T_CART_4_reload
   ∧ NesSpec.Parts.mmc3_chip.FullState.T_CART_4_decrement
   ∧ NesSpec.Parts.mmc3_chip.FullState.T_CART_4_filter

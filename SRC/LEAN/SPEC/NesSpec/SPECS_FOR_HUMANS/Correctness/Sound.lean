@@ -299,3 +299,26 @@ def NesSpec.mixing : Prop :=
   ∧ NesSpec.Parts.mixing.T_APU_2_tndTable
   ∧ NesSpec.Parts.mixing.T_APU_2_pulseTable_err
   ∧ NesSpec.Parts.mixing.T_APU_2_tndTable_err
+
+namespace Nes.Apu.Proofs
+open Nes.Apu
+/--PRIMARY SPEC
+The two mixing tables the emulator uses at run time hold exactly the documented 16-bit levels: the pulse table is the 31 values of `pulseLevels` and the tnd table the 203 values of `tndLevels`, in order.
+-/
+def _root_.NesSpec.runtime_tables : Prop :=
+  pulseTable.toList.map UInt16.toNat = pulseLevels ∧ tndTable.toList.map UInt16.toNat = tndLevels
+
+/--PRIMARY SPEC
+The mixer the emulator runs saturates: for any five channel levels (each a byte), its 16-bit output is the pulse level selected by the sum of the two pulse levels (low 4 bits each) plus the tnd level selected by 3 × triangle + 2 × noise (low 4 bits each) + DMC (low 7 bits), capped at 65535; it never wraps.
+-/
+def _root_.NesSpec.sample_formula : Prop := ∀ p1 p2 t n d : UInt8,
+  (Nes.Apu.mixSample p1 p2 t n d).toNat = min 65535
+    (Nes.Apu.pulseLevels.getD ((p1 &&& 15).toNat + (p2 &&& 15).toNat) 0 +
+      Nes.Apu.tndLevels.getD (3 * (t &&& 15).toNat + 2 * (n &&& 15).toNat + (d &&& 127).toNat) 0)
+
+/--PRIMARY SPEC
+The APU's output sample is the mixer applied to the current outputs of its five channels: pulse 1, pulse 2, triangle, noise and DMC, in that order.
+-/
+def _root_.NesSpec.sample_wiring : Prop := ∀ a : Nes.Apu.Apu,
+  a.sample = Nes.Apu.mixSample a.p1.output a.p2.output a.tri.output a.noise.output a.dmc.output
+end Nes.Apu.Proofs
