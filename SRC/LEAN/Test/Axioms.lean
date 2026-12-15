@@ -227,6 +227,11 @@ def registry : List Name :=
   , `Nes.Cart.Mmc3.T_CART_4_disable
   , `Nes.Cart.Mmc3.T_CART_4_disabled_no_irq
   , `Nes.Cart.Mmc3.T_CART_4_c001
+  , `Nes.Cart.Mmc3.FullState.T_CART_4_reload
+  , `Nes.Cart.Mmc3.FullState.T_CART_4_decrement
+  , `Nes.Cart.Mmc3.FullState.T_CART_4_filter
+  , `Nes.Cart.Mmc3.FullState.T_CART_4_enable
+  , `Nes.Cart.Mmc3.FullState.T_CART_4_latch
   , `Nes.Cart.Mmc3.prgOffset_lt
   , `Nes.Cart.Mmc3.chrOffset_lt
   , `Nes.Cart.Cart.run_kind

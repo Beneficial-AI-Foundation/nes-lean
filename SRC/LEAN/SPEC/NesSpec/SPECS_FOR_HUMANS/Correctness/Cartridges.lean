@@ -211,8 +211,44 @@ def _root_.NesSpec.Parts.mmc3_chip.T_CART_4_c001 : Prop :=
     (regWrite rom s a v).irqCounter = 0 ∧ (regWrite rom s a v).irqReload = true
 end Nes.Cart.Mmc3
 
+namespace Nes.Cart.Mmc3
+/-- A counted edge reloads the latch value, clears the reload request and low-dot count, and preserves pending interrupts. A zero latch raises an enabled interrupt. -/
+def _root_.NesSpec.Parts.mmc3_chip.FullState.T_CART_4_reload : Prop :=
+  ∀ (s : State) (hgap : a12Gap ≤ s.lowDots)
+    (h : s.irqCounter = 0 ∨ s.irqReload = true),
+    ppuA12 true s = { s with
+      lowDots := 0, irqCounter := s.irqLatch, irqReload := false,
+      irqPending := s.irqPending || (s.irqLatch == 0 && s.irqEnabled) }
+
+/-- A counted edge without a reload decrements the nonzero counter, clears the low-dot count and raises an enabled interrupt at zero. Pending interrupts persist. -/
+def _root_.NesSpec.Parts.mmc3_chip.FullState.T_CART_4_decrement : Prop :=
+  ∀ (s : State) (hgap : a12Gap ≤ s.lowDots)
+    (hc : s.irqCounter ≠ 0) (hr : s.irqReload = false),
+    ppuA12 true s = { s with
+      lowDots := 0, irqCounter := s.irqCounter - 1,
+      irqPending := s.irqPending || (s.irqCounter - 1 == 0 && s.irqEnabled) }
+
+/-- After fewer than 10 low dots, a high A12 dot only clears the low-dot count. -/
+def _root_.NesSpec.Parts.mmc3_chip.FullState.T_CART_4_filter : Prop :=
+  ∀ (s : State) (hgap : s.lowDots < a12Gap),
+    ppuA12 true s = { s with lowDots := 0 }
+
+/-- An interrupt-enable write changes only the enable flag. -/
+def _root_.NesSpec.Parts.mmc3_chip.FullState.T_CART_4_enable : Prop :=
+  ∀ (rom : Rom) (s : State) (a : UInt16) (v : UInt8)
+    (ha : a &&& 0xE001 = 0xE001),
+    regWrite rom s a v = { s with irqEnabled := true }
+
+/-- A latch write changes only the latch. -/
+def _root_.NesSpec.Parts.mmc3_chip.FullState.T_CART_4_latch : Prop :=
+  ∀ (rom : Rom) (s : State) (a : UInt16) (v : UInt8)
+    (ha : a &&& 0xE001 = 0xC000),
+    regWrite rom s a v = { s with irqLatch := v }
+
+end Nes.Cart.Mmc3
+
 /--PRIMARY SPEC
-The MMC3 cartridge chip's scanline counter behaves as on the real chip: it counts rising edges of picture-chip address line A12 (ignoring edges that come too soon), reloads from its latch at 0 or on request, raises its interrupt when it reaches 0 with interrupts enabled, and its control registers disable, acknowledge and reload it as documented.
+The MMC3 scanline counter models the Sharp revision. It counts rising edges of picture-chip address line A12 after at least 10 dots low. Each counted edge reloads the counter from the latch if the counter is zero or a reload was requested, and otherwise decrements it. A zero result raises an enabled interrupt, even on a reload from zero to zero. Register writes set the latch, request a reload, enable interrupts, or disable and acknowledge them.
 -/
 def NesSpec.mmc3_chip : Prop :=
   NesSpec.Parts.mmc3_chip.T_CART_4_fires
@@ -224,3 +260,8 @@ def NesSpec.mmc3_chip : Prop :=
   ∧ NesSpec.Parts.mmc3_chip.T_CART_4_disable
   ∧ NesSpec.Parts.mmc3_chip.T_CART_4_disabled_no_irq
   ∧ NesSpec.Parts.mmc3_chip.T_CART_4_c001
+  ∧ NesSpec.Parts.mmc3_chip.FullState.T_CART_4_reload
+  ∧ NesSpec.Parts.mmc3_chip.FullState.T_CART_4_decrement
+  ∧ NesSpec.Parts.mmc3_chip.FullState.T_CART_4_filter
+  ∧ NesSpec.Parts.mmc3_chip.FullState.T_CART_4_enable
+  ∧ NesSpec.Parts.mmc3_chip.FullState.T_CART_4_latch

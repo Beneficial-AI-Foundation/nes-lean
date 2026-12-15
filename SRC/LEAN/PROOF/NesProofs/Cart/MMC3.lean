@@ -136,4 +136,48 @@ theorem T_CART_4_c001 (rom : Rom) (s : State) (a : UInt16) (v : UInt8)
     simp at *; omega
   simp [regWrite, h8, ha]
 
+
+/-! Full state transitions also rule out changes to unrelated mapper registers. -/
+namespace FullState
+
+theorem T_CART_4_reload (s : State) (hgap : a12Gap ≤ s.lowDots)
+    (h : s.irqCounter = 0 ∨ s.irqReload = true) :
+    ppuA12 true s = { s with
+      lowDots := 0, irqCounter := s.irqLatch, irqReload := false,
+      irqPending := s.irqPending || (s.irqLatch == 0 && s.irqEnabled) } := by
+  rcases h with h | h <;> simp [ppuA12, clock, le_ne_zero hgap, hgap, h]
+
+theorem T_CART_4_decrement (s : State) (hgap : a12Gap ≤ s.lowDots)
+    (hc : s.irqCounter ≠ 0) (hr : s.irqReload = false) :
+    ppuA12 true s = { s with
+      lowDots := 0, irqCounter := s.irqCounter - 1,
+      irqPending := s.irqPending || (s.irqCounter - 1 == 0 && s.irqEnabled) } := by
+  simp [ppuA12, clock, le_ne_zero hgap, hgap, hc, hr]
+
+theorem T_CART_4_filter (s : State) (hgap : s.lowDots < a12Gap) :
+    ppuA12 true s = { s with lowDots := 0 } := by
+  have h : ¬ a12Gap ≤ s.lowDots := UInt8.not_le.mpr hgap
+  by_cases h0 : s.lowDots = 0 <;> simp [ppuA12, h, h0]
+  rw [← h0]
+
+private theorem register_address (a r : UInt16) (hr : 0x8000 ≤ r)
+    (ha : a &&& 0xE001 = r) : ¬ a < 0x8000 := by
+  apply UInt16.not_lt.mpr
+  apply UInt16.le_trans hr
+  rw [← ha]
+  show (a &&& 0xE001).toNat ≤ a.toNat
+  rw [UInt16.toNat_and]
+  exact Nat.and_le_left
+
+theorem T_CART_4_enable (rom : Rom) (s : State) (a : UInt16) (v : UInt8)
+    (ha : a &&& 0xE001 = 0xE001) :
+    regWrite rom s a v = { s with irqEnabled := true } := by
+  simp [regWrite, register_address a _ (by decide) ha, ha]
+
+theorem T_CART_4_latch (rom : Rom) (s : State) (a : UInt16) (v : UInt8)
+    (ha : a &&& 0xE001 = 0xC000) :
+    regWrite rom s a v = { s with irqLatch := v } := by
+  simp [regWrite, register_address a _ (by decide) ha, ha]
+
+end FullState
 end Nes.Cart.Mmc3
