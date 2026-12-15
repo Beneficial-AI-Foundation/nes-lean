@@ -2,10 +2,11 @@
 
 **Proved here** (each spec's English is in its docstring and in `specs.csv`):
 
-- `NesSpec.cycle_model_matches_instruction_model` (Processor): The emulator runs the processor cycle by cycle. Starting at an instruction boundary with no interrupt pending, for every kind of instruction except conditional branches (loads, arithmetic, stores, read-modify-write, jumps, subroutine calls and returns, interrupts, stack operations, and the instructions that stop the chip), running it cycle by cycle gives exactly the same registers, memory and cycle count as the simpler instruction-level model. A subroutine call needs one condition: its target's high byte is not stored in one of the two stack cells the call overwrites. These per-kind results, together with the same result for branches, give it for every instruction.
+- `NesSpec.cycle_model_matches_instruction_model` (Processor): The emulator runs the processor cycle by cycle. Starting at an instruction boundary with no interrupt pending, for every instruction (loads, arithmetic, stores, read-modify-write, conditional branches, jumps, subroutine calls and returns, interrupts, stack operations, and the instructions that stop the chip), running it cycle by cycle gives exactly the same registers, memory and cycle count as the simpler instruction-level model. This holds for subroutine calls too, even when the call's pushes overwrite its own operand. It is stated for each kind of instruction and for every instruction at once.
 - `NesSpec.reference_test_cases` (Processor): 31 recorded test cases from the public SingleStepTests suite (one per instruction type: loads, stores, arithmetic, logic, compares, shifts, jumps, calls, stack operations, interrupts, flags, transfers, two unofficial instructions and a stopping instruction) give exactly the recorded registers, memory and cycle count in the emulator's processor model.
 - `NesSpec.arithmetic_is_correct` (Processor): The reference definitions of the processor's arithmetic are right: addition with carry gives the true sum modulo 256 and sets the carry, overflow, zero and negative flags exactly as the documentation says; subtraction is addition of the inverted number; comparisons set the flags from the difference; and shifts and rotates double, halve and undo each other as documented.
-- `NesSpec.fast_arithmetic_matches_reference` (Processor): The fast versions of compare, shifts, rotates, bit test, increment and decrement that the emulator runs give exactly the same results as their reference definitions, for every input. (The same result for addition and subtraction is proved too, but with a tool this certificate does not count; see the README.)
+- `NesSpec.fast_arithmetic_matches_reference` (Processor): The fast versions of compare, shifts, rotates, bit test, increment and decrement that the emulator runs give exactly the same results as their reference definitions, for every input. (Addition and subtraction with carry, and the zero and negative flag update, are covered by the separate spec fast_add_subtract_matches_reference.)
+- `NesSpec.fast_add_subtract_matches_reference` (Processor): The fast addition and subtraction with carry that the emulator runs give exactly the same result, carry and overflow as their reference definitions for every pair of bytes and every carry-in; and the processor's zero/negative flag update writes exactly the status byte of the fast update, which sets the zero and negative flags as the reference flag update does and leaves the carry, interrupt-disable, decimal and overflow flags unchanged.
 - `NesSpec.instruction_decoding` (Processor): Every one of the 256 instruction bytes decodes to an instruction; exactly 12 of them stop the processor, as on the real chip; for the official instructions the decoding table agrees with a second decoder that reads the bit pattern of the byte, which recognises exactly the official ones.
 - `NesSpec.instruction_timing_table` (Processor): For all 256 instruction bytes, the cycle count in the timing table matches the documented formula, and the extra cycle for crossing a 256-byte page is charged exactly to the reading instructions with an indexed address.
 - `NesSpec.addressing_and_cycles` (Processor): Addresses are computed as on the real chip: zero-page addresses and pointers wrap within the first 256 bytes, indexed addresses report page crossings correctly, branches jump forward or backward by their offset, and the program counter wraps from $FFFF to $0000. In the instruction-level model, executing an instruction takes the table's cycle count plus the documented extra cycles for page crossings and taken branches.
@@ -36,18 +37,22 @@
 
 **Open obligations (wanted, not proved or not counted):**
 
-- *The whole processor, cycle by cycle, matches the instruction-level model for every instruction*
-  (`T_REF_1`, `all_classes_refine`): proved, but the branch case (`T_REF_1_branch`) uses `bv_decide`,
-  so only the other instruction kinds are counted (`cycle_model_matches_instruction_model`).
+- *The clocked core the console runs executes each instruction as `microStep` does*
+  (`core_runs_microStep`, task 3.5): `cycle_model_matches_instruction_model` is about the
+  cycle-by-cycle model on flat memory, from a fresh instruction boundary; that the console's clocked
+  core runs the same steps is not proved yet.
 - *A still frame is drawn exactly as the declarative picture model says* (`T_PPU_6`, `T_PPU_6_pixel`
   and the background/sprite lemmas): proved with `bv_decide`, not counted.
 - *Sprite-0 hit timing* (`T_PPU_4_*` apart from the flag clear) and *the scroll registers*
   (`T_PPU_2_*`, `T_REF_2_incX` …): proved with `bv_decide`, not counted.
-- *The fast ADC/SBC and flag logic equal their reference definitions* (`T_REF_2_adc`, `T_REF_2_sbc`,
-  `T_REF_2_nz`), *the indirect-jump page bug* (`T_CPU_5_jmp_ind_*`), *PHP/PLP and JSR/RTS round trips*
-  (`T_CPU_6_*`), *the game-file header round trip* (`parse_serialize`), *the subroutine-call proof
-  rules* (`Triple.call`, `Triple.call_frame`) and *the verified example routines* (16-bit add,
-  8-bit multiply, memcpy, the homebrew timing loop): proved with `bv_decide`, not counted.
+- *The indirect-jump page bug* (`T_CPU_5_jmp_ind_*`), *PHP/PLP and JSR/RTS round trips*
+  (`T_CPU_6_*`), *the subroutine-call proof rules* (`Triple.call`, `Triple.call_frame`) and *the
+  verified example routines* (16-bit add, 8-bit multiply): proved with `bv_decide`, not counted.
+  (The fast ADC/SBC and flag logic are now counted through `fast_add_subtract_matches_reference`,
+  whose proof does not use `bv_decide`; the older `T_REF_2_adc`, `T_REF_2_sbc` and `T_REF_2_nz`
+  still do.)
+- *The game-file header round trip* (`parse_serialize`): proved with the three standard axioms, but
+  no spec states it yet (task 2.6, `valid_files_load`).
 - *Behaviour against real games and test ROMs* (nestest, blargg suites, SingleStepTests, golden
   frame hashes): tested by `lake test` in CI, not proved. Tests are not proofs.
 
@@ -58,11 +63,8 @@ These are proved in Lean, but the proof uses the `bv_decide` tactic, which check
 - Processor: arithmetic and bit operations: `T_REF_2_adc`, `T_REF_2_sbc`, `T_REF_2_nz`
 - Processor: addressing and instruction timing: `T_CPU_5_jmp_ind_hiAddr`, `T_CPU_5_jmp_ind_bug`, `T_CPU_5_jmp_ind_nobug`
 - Processor: the stack: `T_CPU_6_stack_page`, `T_CPU_6_php_plp`, `T_CPU_6_jsr_rts`, `T_CPU_6_jsr_rts_direct`
-- Processor: the cycle-by-cycle model: `T_REF_1`, `all_classes_refine`, `T_REF_1_branch`
-- Processor: interrupts: `T_CPU_7_boundary_bound`
 - Picture: scrolling registers: `T_PPU_2_incX_32`, `T_PPU_2_incY_29`, `T_PPU_2_incY_31`, `T_PPU_2_copyX`, `T_PPU_2_copyY`, `T_PPU_2_2005_pair`, `T_PPU_2_2006_pair`, `T_REF_2_incX`, `T_REF_2_incY`, `T_REF_2_copyX`, `T_REF_2_copyY`, `T_REF_2_loopy`
-- Game file headers: `parse_serialize`
 - Picture: sprites: `T_PPU_4_hit_iff`, `T_PPU_4_dot_hit_iff`, `T_PPU_4_never_outside`, `T_PPU_4_priority_independent`, `T_PPU_4_visible_at`, `T_PPU_3_ppuDot`
 - Picture: drawing a still frame: `pixel_holds`, `bg_scanline`, `bg_scanline_bgRun`, `bg_scanline_ppuDot`, `prefetch`, `T_PPU_6_bg`, `line_step`, `prerender`, `T_PPU_6_fetch`, `T_PPU_6_spr`, `T_PPU_6_spr_pixel`, `T_PPU_6`, `T_PPU_6_pixel`
 - Reasoning about NES programs: `call`, `call_frame`
-- Example 6502 programs: `ex_countdown`, `add16_correct`, `add16_footprint`, `add16_cycles`, `add16_frame`, `hb_iter_cycles`, `hb_loop_cycles`, `hb_exit_cycles`, `hb_classify_tail`, `hb_measure`, `memcpy_correct`, `memcpy_footprint`, `memcpy_spec`, `mul8_correct`, `mul8_footprint`, `mul8_spec`, `mul8_loop`
+- Example 6502 programs: `add16_correct`, `add16_footprint`, `add16_cycles`, `add16_frame`, `mul8_correct`, `mul8_footprint`, `mul8_spec`, `mul8_loop`

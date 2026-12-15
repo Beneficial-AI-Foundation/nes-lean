@@ -57,6 +57,11 @@ def registry : List Name :=
   , `Nes.Cpu.Proofs.T_REF_2_bit
   , `Nes.Cpu.Proofs.T_REF_2_incdec
   , `Nes.Cpu.Proofs.T_REF_2_nz
+  , `Nes.Cpu.Proofs.AluStd.adc
+  , `Nes.Cpu.Proofs.AluStd.sbc
+  , `Nes.Cpu.Proofs.AluStd.nz
+  , `Nes.Cpu.Proofs.AluStd.setZN_eq_nz
+  , `Nes.Cpu.Proofs.AluStd.fast_add_subtract
   , `Nes.Cpu.Proofs.T_CPU_5_zp_page0
   , `Nes.Cpu.Proofs.T_CPU_5_zpPtr
   , `Nes.Cpu.Proofs.T_CPU_5_pageCross
@@ -227,6 +232,7 @@ def registry : List Name :=
   , `Nes.System.Proofs.T_SYS_1_powerOn
   , `Nes.System.Proofs.T_SYS_3_frame
   , `Nes.System.Proofs.T_SYS_3_frames
+  , `Nes.System.Proofs.cart_bus
   , `Nes.System.Proofs.T_SYS_2_machine
   , `Nes.System.Proofs.T_SYS_2_oam_dma
   , `Nes.System.Proofs.SaveState.T_REF_3_roundtrip
@@ -237,6 +243,7 @@ def registry : List Name :=
   , `Nes.System.Proofs.Determinism.T_REF_4_script_state
   , `Nes.System.Proofs.Determinism.T_REF_4_hashes
   , `Nes.System.Proofs.Determinism.T_REF_4_replay
+  , `Nes.System.Proofs.FrameRunner.runFrame_steps
   , `Nes.System.Proofs.T_SYS_4_step_cpu
   , `Nes.System.Proofs.T_SYS_4_apuIrq
   , `Nes.System.Proofs.T_SYS_4_irq_wiring
@@ -272,6 +279,9 @@ def registry : List Name :=
   , `Nes.Apu.Proofs.T_APU_2_tndTable
   , `Nes.Apu.Proofs.T_APU_2_pulseTable_err
   , `Nes.Apu.Proofs.T_APU_2_tndTable_err
+  , `Nes.Apu.Proofs.mixSample_runtime_tables
+  , `Nes.Apu.Proofs.mixSample_formula
+  , `Nes.Apu.Proofs.mixSample_wiring
   , `Nes.System.Nes.runFrameAudio_fst
   , `Nes.Ppu.Proofs.T_PPU_7_settled
   , `Nes.Ppu.Proofs.T_PPU_7_back_to_back

@@ -3,8 +3,8 @@ import Std.Tactic.BVDecide
 /-!
 # `Nes.Prelude.Bits` — `UInt8`/`UInt16` ↔ `BitVec`/`Nat` bridging
 
-Registers are `UInt8`/`UInt16`. Proofs go through `toBitVec` (closed by `bv_decide`) for
-bit-level facts and through `toNat` (closed by `omega`) for arithmetic facts. This file
+Registers are `UInt8`/`UInt16`. Proofs go through `toNat` (closed by `omega`) for
+arithmetic facts, including the byte-assembly lemmas below. This file
 collects the small helpers and bridging lemmas the rest of the development needs.
 
 ## Spec
@@ -39,29 +39,46 @@ theorem UInt8.toNat_lt_256 (x : UInt8) : x.toNat < 256 := x.toNat_lt
 
 theorem UInt16.toNat_lt_65536 (x : UInt16) : x.toNat < 65536 := x.toNat_lt
 
+/-- Numerically, `ofLoHi l h` is `l + 256 * h` (the two bytes occupy disjoint bits). -/
+private theorem bits_toNat_ofLoHi (l h : UInt8) :
+    (UInt16.ofLoHi l h).toNat = l.toNat + 256 * h.toNat := by
+  have hl : l.toNat < 2 ^ 8 := l.toNat_lt
+  have hh : h.toNat < 2 ^ 8 := h.toNat_lt
+  simp only [UInt16.ofLoHi, _root_.UInt16.toNat_or, _root_.UInt16.toNat_shiftLeft,
+    _root_.UInt8.toNat_toUInt16]
+  have e8 : (8 : UInt16).toNat % 16 = 8 := rfl
+  rw [e8, Nat.shiftLeft_eq, Nat.mod_eq_of_lt (by omega), ← Nat.shiftLeft_eq, Nat.or_comm,
+    ← Nat.shiftLeft_add_eq_or_of_lt hl, Nat.shiftLeft_eq]
+  omega
+
 theorem UInt16.ofLoHi_lo_hi (x : UInt16) : UInt16.ofLoHi (UInt16.lo x) (UInt16.hi x) = x := by
-  apply _root_.UInt16.eq_of_toBitVec_eq
-  simp [UInt16.ofLoHi, UInt16.lo, UInt16.hi]
-  bv_decide
+  apply _root_.UInt16.toNat_inj.mp
+  rw [bits_toNat_ofLoHi]
+  simp [UInt16.lo, UInt16.hi]
+  have := x.toNat_lt
+  omega
 
 theorem UInt16.lo_ofLoHi (l h : UInt8) : UInt16.lo (UInt16.ofLoHi l h) = l := by
-  apply _root_.UInt8.eq_of_toBitVec_eq
-  simp only [UInt16.ofLoHi, UInt16.lo, _root_.UInt8.toBitVec_toUInt16,
-    _root_.UInt16.toBitVec_toUInt8, _root_.UInt16.toBitVec_or, _root_.UInt16.toBitVec_shiftLeft]
-  bv_decide
+  apply _root_.UInt8.toNat_inj.mp
+  have := bits_toNat_ofLoHi l h
+  simp only [UInt16.lo, _root_.UInt16.toNat_toUInt8] at *
+  have := l.toNat_lt
+  omega
 
 theorem UInt16.hi_ofLoHi (l h : UInt8) : UInt16.hi (UInt16.ofLoHi l h) = h := by
-  apply _root_.UInt8.eq_of_toBitVec_eq
-  simp only [UInt16.ofLoHi, UInt16.hi, _root_.UInt8.toBitVec_toUInt16,
-    _root_.UInt16.toBitVec_toUInt8, _root_.UInt16.toBitVec_or, _root_.UInt16.toBitVec_shiftLeft,
-    _root_.UInt16.toBitVec_shiftRight]
-  bv_decide
+  apply _root_.UInt8.toNat_inj.mp
+  have := bits_toNat_ofLoHi l h
+  simp [UInt16.hi] at *
+  have := l.toNat_lt; have := h.toNat_lt
+  omega
 
 theorem UInt16.ofLoHi_eq_add (l h : UInt8) :
     UInt16.ofLoHi l h = l.toUInt16 + h.toUInt16 * 256 := by
-  apply _root_.UInt16.eq_of_toBitVec_eq
-  simp [UInt16.ofLoHi]
-  bv_decide
+  apply _root_.UInt16.toNat_inj.mp
+  rw [bits_toNat_ofLoHi]
+  simp [_root_.UInt16.toNat_add, _root_.UInt16.toNat_mul]
+  have := l.toNat_lt; have := h.toNat_lt
+  omega
 
 theorem UInt16.toNat_ofLoHi (l h : UInt8) :
     (UInt16.ofLoHi l h).toNat = l.toNat + 256 * h.toNat := by

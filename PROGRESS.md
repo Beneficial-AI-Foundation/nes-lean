@@ -41,7 +41,7 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
 | Phase | Branch | Base | PR | State |
 |---|---|---|---|---|
 | 0 | `phase-0-review-plan` | `origin/main` | [#23](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/23) | ready (2026-12-14) |
-| 1 | `phase-1-trust-base` | `phase-0-review-plan` | — | none |
+| 1 | `phase-1-trust-base` | `phase-0-review-plan` | [#24](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/24) | awaiting-ci |
 | 2 | `phase-2-cartridges` | `phase-1-trust-base` | — | none |
 | 3 | `phase-3-processor` | `phase-2-cartridges` | — | none |
 | 4 | `phase-4-console-picture` | `phase-3-processor` | — | none |
@@ -67,17 +67,17 @@ Exit criterion checked: [x]
 
 | ID | Task | Needs | Owns | Par | Status |
 |---|---|---|---|---|---|
-| 1.1 | Re-prove in place, without `bv_decide` and with the statements unchanged: `UInt16.ofLoHi_lo_hi`, `lo_ofLoHi`, `hi_ofLoHi`, `ofLoHi_eq_add` (`C/Prelude/Bits.lean`), `Flags.toByte_ofByte` and `State.flags_setC`, `_setZ`, `_setI`, `_setD`, `_setV`, `_setN`, `_setZN` (`C/Cpu/Types.lean`). Leave `smoke_bv_decide`. On `main`, `T_REF_1`, `T_REF_1_branch` and `T_CPU_7_boundary_bound` have `ofLoHi_lo_hi` as their only non-standard axiom, and `hb_measure` has only `flags_setC` and `flags_setZN`: report `#print axioms` for these four and for `all_classes_refine`, `T_CPU_6_stack_page`, `hb_classify_tail` | — | `C/Prelude/Bits.lean`, `C/Cpu/Types.lean` | wt | todo |
-| 1.2 | G1, S08: new PRIMARY `fast_add_subtract_matches_reference` (S-block of that name, four conjuncts), proved by exhaustive kernel evaluation. Update the parenthesis in the English of `fast_arithmetic_matches_reference` | — | `H/Correctness/Processor.lean`, `P/Cpu/AluStd.lean` (new), `P/Specs/Processor.lean` | wt | todo |
-| 1.3 | S05, G2, C3 (D4): add the branch class as a part of `cycle_model_matches_instruction_model` and replace the part `T_REF_1_of_classes` by the unconditional `T_REF_1_stmt`. If `T_REF_1_branch` still has a non-standard axiom after 1.1, remove it. English: drop "except conditional branches" and the JSR condition (S-block `cycle_model_matches_instruction_model`, "Written:") | 1.1 | `H/Correctness/Processor.lean`, `P/Cpu/Refinement.lean`, `P/Cpu/Refinement/SuffixBranch.lean`, `P/Specs/Processor.lean` | wt | todo |
-| 1.4 | SECONDARY `runFrame_steps` (S-block "Shared bridges") (D5) | — | `S/FrameRunner.lean` (new), `P/System/FrameRunner.lean` (new), `P/Specs/SecondaryFrameRunner.lean` (new) | wt | todo |
-| 1.5 | SECONDARY `cart_bus` (S-block "Shared bridges") (D5) | — | `S/CartridgeBus.lean` (new), `P/System/CartBus.lean` (new), `P/Specs/SecondaryCartridgeBus.lean` (new) | wt | todo |
-| 1.6 | SECONDARY `sample_formula`, `sample_wiring` (S-block "Shared bridges") and `runtime_tables` (S-block `mixing`) (D5) | — | `S/SoundMixing.lean`, `P/Apu/MixSample.lean` (new), `P/Specs/SecondarySoundMixing.lean` | wt | todo |
-| 1.7 | Re-prove `parse_serialize` without `bv_decide`, statement unchanged | — | `P/Cart/Ines.lean` | wt | todo |
-| 1.8 | H3, H4, H5: reword the three README sentences as `REVIEW_PLAN.md` section 4.3 says | — | `README.md` | new | todo |
-| 1.9 | Phase close | 1.1–1.8 | generated and summarising files | solo | todo |
+| 1.1 | Re-prove in place, without `bv_decide` and with the statements unchanged: `UInt16.ofLoHi_lo_hi`, `lo_ofLoHi`, `hi_ofLoHi`, `ofLoHi_eq_add` (`C/Prelude/Bits.lean`), `Flags.toByte_ofByte` and `State.flags_setC`, `_setZ`, `_setI`, `_setD`, `_setV`, `_setN`, `_setZN` (`C/Cpu/Types.lean`). Leave `smoke_bv_decide`. On `main`, `T_REF_1`, `T_REF_1_branch` and `T_CPU_7_boundary_bound` have `ofLoHi_lo_hi` as their only non-standard axiom, and `hb_measure` has only `flags_setC` and `flags_setZN`: report `#print axioms` for these four and for `all_classes_refine`, `T_CPU_6_stack_page`, `hb_classify_tail` | — | `C/Prelude/Bits.lean`, `C/Cpu/Types.lean` | wt | done (2026-12-14) |
+| 1.2 | G1, S08: new PRIMARY `fast_add_subtract_matches_reference` (S-block of that name, four conjuncts), proved by exhaustive kernel evaluation. Update the parenthesis in the English of `fast_arithmetic_matches_reference` | — | `H/Correctness/Processor.lean`, `P/Cpu/AluStd.lean` (new), `P/Specs/Processor.lean` | wt | done (2026-12-14) |
+| 1.3 | S05, G2, C3 (D4): add the branch class as a part of `cycle_model_matches_instruction_model` and replace the part `T_REF_1_of_classes` by the unconditional `T_REF_1_stmt`. If `T_REF_1_branch` still has a non-standard axiom after 1.1, remove it. English: drop "except conditional branches" and the JSR condition (S-block `cycle_model_matches_instruction_model`, "Written:") | 1.1 | `H/Correctness/Processor.lean`, `P/Cpu/Refinement.lean`, `P/Cpu/Refinement/SuffixBranch.lean`, `P/Specs/Processor.lean` | wt | done (2026-12-14) |
+| 1.4 | SECONDARY `runFrame_steps` (S-block "Shared bridges") (D5) | — | `S/FrameRunner.lean` (new), `P/System/FrameRunner.lean` (new), `P/Specs/SecondaryFrameRunner.lean` (new) | wt | done (2026-12-14) |
+| 1.5 | SECONDARY `cart_bus` (S-block "Shared bridges") (D5) | — | `S/CartridgeBus.lean` (new), `P/System/CartBus.lean` (new), `P/Specs/SecondaryCartridgeBus.lean` (new) | wt | done (2026-12-14) |
+| 1.6 | SECONDARY `sample_formula`, `sample_wiring` (S-block "Shared bridges") and `runtime_tables` (S-block `mixing`) (D5) | — | `S/SoundMixing.lean`, `P/Apu/MixSample.lean` (new), `P/Specs/SecondarySoundMixing.lean` | wt | done (2026-12-14) |
+| 1.7 | Re-prove `parse_serialize` without `bv_decide`, statement unchanged | — | `P/Cart/Ines.lean` | wt | done (2026-12-14) |
+| 1.8 | H3, H4, H5: reword the three README sentences as `REVIEW_PLAN.md` section 4.3 says | — | `README.md` | new | done (2026-12-14) |
+| 1.9 | Phase close | 1.1–1.8 | generated and summarising files | solo | done (2026-12-14) |
 
-Exit criterion checked: [ ]
+Exit criterion checked: [x] (2026-12-14)
 
 ## Phase 2 — Game files, memory bounds and cartridges
 `REVIEW_PLAN.md` section 5, row 2. Exit: specs S01, S02, S03, S23, S24 and S25 contain the parts `REVIEW_PLAN.md` section 4.1 lists for them, with matching English; `valid_files_load` is a PRIMARY spec, or is recorded under rule R7; build, test and guards pass.
@@ -188,6 +188,23 @@ Exit criterion checked: [ ]
 * [proofs] System theorems about the CPU inside the console assume `dmcBusy = false` and no sprite copy; theorems about the sprite copy assume `DmcIdle`, which includes `bytesRemaining = 0`.
 * [shell] macOS `sed -E` has no `\b`; use `perl -pi -e`.
 * [git] Fetch and compare with the remote before every push; the human may merge or restack on GitHub between waves.
+* [agents] Worktrees made by the Agent tool's `isolation: "worktree"` are cut from `origin/HEAD` (`main`, `359e024`), not from the current phase branch. Every `wt` brief must say: first `git merge --ff-only <phase branch>` (the worktree is clean), and check that `REVIEW/` exists.
+* [agents] A worktree's `SRC/LEAN/testdata` symlink (to the main checkout's test data) shows as untracked: `.gitignore` matches only the directory form. Never `git add -A` in a worktree; `rm` the symlink before `git worktree remove`.
+* [agents] Parallel subagents share the session scratchpad: give each a per-task subfolder.
+* [build] Test data now lives in `SRC/LEAN/testdata` in the main checkout (moved from the root 2026-12-14, both repositories at their pins). `lake test` takes about 10 minutes; after a CODE change `lake build` is about 448 jobs.
+* [spec] Until a primary uses a bridge (D5), `spec_graph_md.py` prints "placement does not match the graph" for it and exits 1, but still writes the whole `DEPENDENCIES.md`. That is expected in phase 1; it must be clean after phase 2.
+* [proofs] Task 1.1 is done: the `State.flags_set*` lemmas and the `ofLoHi` lemmas are now on the standard axioms and may be used freely. `T_CPU_6_stack_page` still has a `bv_decide` axiom, through `stackAddr_eq_add` in `P/Cpu/Stack.lean` (no spec uses it).
+* [lean] `Nat.shiftLeft_add_eq_or_of_lt (b < 2^i) a : a <<< i + b = a <<< i ||| b` turns byte packing into addition; after `simp` with `UInt16.toNat_shiftLeft` the shift shows as `(8 : UInt16).toNat % 16`: rewrite it with `rfl`.
+* [lean] Quantify a flag lemma over `Bool` instead of a second byte (`∀ p, ∀ z n : Bool`): 1 024 cases for `decide` instead of 65 536. `decide +kernel` over two `UInt8` arguments takes about 10 s.
+* [lean] `if_true`/`if_false` are deprecated in this toolchain: use `↓reduceIte` in `simp only`.
+* [lean] In `mixSample`, `unfold` then `dsimp only` then `rw` keeps the `toUSize` index terms; `simp` leaves `% 256` terms that `omega` cannot use. `PROOF.NesProofs.Apu.Mixer` does not import `CODE.Nes.Apu.Apu`.
+* [lean] `decide +kernel` over `(List.range 4096).all (fun n => f n.toUInt16)` checks every 12-bit `UInt16` in seconds; bring the result back to `x` with `have e : x.toNat.toUInt16 = x := UInt16.ofNat_toNat` (a direct `rw` does not match).
+* [lean] No Mathlib: `not_not` is missing; `(· hx)` builds the `¬¬` proof.
+* [lean] `decide +kernel` on `Flags.ofByte (fast.nz p r) = …` over two bytes times out in the kernel; first reduce `r` to its zero bit and bit 7 (two `Bool`s): about 1 s.
+* [build] `P/Cpu/AluStd.lean` checks ADC over two bytes and the carry by `decide +kernel` (about 100 s): every rebuild of that file pays it.
+* [cart] Reusable `iNES` header lemmas for task 2.6 are in `P/Cart/Ines.lean`, namespace `Nes.Cart`: `ines_join_byte_nibble`, `ines_join_nibbles`, `ines_join_nibbles8`, `ines_toUInt8_toUInt16`, `ines_nibble{0,1,2}_lt`, `ines_pack_nibbles`, `ines_byte6`, `ines_byte7`, `decode_encode`.
+* [proofs] `ClassRefines c` (in `M/Cpu/Refinement/Classes.lean`) is `microStep s m = step s m` for a running processor whose next opcode is in class `c`; `T_REF_1_jsr` has no condition (the old English's JSR condition was stale).
+* [proofs] `runFrame` is `runFrame.go fuel n.frame n` by definition; `Nes.runCycles (j+1) n = Nes.runCycles j n.stepCycle` is `rfl`; `Nes.runFrameAudio_fst` exists in CODE.
 
 ## Decisions and deviations from the design document
 * D1 (2026-12-14) — `replay`: the parts `T_REF_4_replay` (an equation `x = x`) and `T_REF_4_script_state` (true of any runner) are removed in task 4.2 and replaced by `runScript_eq_runFrames` and `T_REF_4_inputs_applied`. Reason: R1 and R2 show both are trivial.
@@ -208,3 +225,6 @@ Exit criterion checked: [ ]
 ## Log (append-only; one line per integrated wave)
 * 2026-12-14 — wave 0 (phase 0, PR #23): 0.1–0.4 done; baseline on `359e024`: `lake build` green (434 jobs), guards 1 to 4 pass, `lake test` not run (no test data in `SRC/LEAN/testdata`); commit "wave 0: ledger — plan for answering the three spec reviews"
 * 2026-12-14 — phase 0 milestone: PR #23 marked ready for review
+* 2026-12-14 — wave 1 (phase 1, PR #24): 1.1, 1.4, 1.5, 1.6, 1.8 done; none returned; build (448 jobs), `lake test` and guards 1 to 4 pass; commit "wave 1: 1.1 1.4 1.5 1.6 1.8 — bit and flag lemmas off bv_decide, three shared bridges, README H3–H5"
+* 2026-12-14 — wave 2 (phase 1, PR #24): 1.2, 1.3, 1.7 done; none returned; build, `lake test` and guards 1 to 4 pass; `specs.csv` now 36 primaries; commit "wave 2: 1.2 1.3 1.7 — ADC/SBC spec, branches and unconditional T-REF-1, parse_serialize off bv_decide"
+* 2026-12-14 — wave 3 (phase 1, PR #24): 1.9 done (registry +10 theorems, Correctness/Security/Stability READMEs); exit criterion verified: build 450 jobs, `lake test` PASS, guards 1 to 4, `#print axioms` standard for all seven names, no `ClassRefines` hypothesis, H3–H5 gone; commit "wave 3: 1.9 — phase 1 close"

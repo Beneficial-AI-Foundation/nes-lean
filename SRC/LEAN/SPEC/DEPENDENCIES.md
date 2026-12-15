@@ -11,6 +11,9 @@ A spec is PRIMARY when no other spec's proof uses it, SECONDARY otherwise.
 - `NesSpec.arithmetic_is_correct` — NesSpec/SPECS_FOR_HUMANS/Correctness/Processor.lean
   - uses: no other spec
   - used by: no other spec
+- `NesSpec.cart_bus` — NesSpec/SECONDARY_SPECS/CartridgeBus.lean
+  - uses: no other spec
+  - used by: no other spec
 - `NesSpec.cartridge_reads` — NesSpec/SPECS_FOR_HUMANS/Correctness/Cartridges.lean
   - uses: `NesSpec.run_rom`
   - used by: no other spec
@@ -28,6 +31,9 @@ A spec is PRIMARY when no other spec's proof uses it, SECONDARY otherwise.
   - used by: no other spec
 - `NesSpec.example_programs` — NesSpec/SPECS_FOR_HUMANS/Correctness/ProgramReasoning.lean
   - uses: `NesSpec.Triple_seq`
+  - used by: no other spec
+- `NesSpec.fast_add_subtract_matches_reference` — NesSpec/SPECS_FOR_HUMANS/Correctness/Processor.lean
+  - uses: no other spec
   - used by: no other spec
 - `NesSpec.fast_arithmetic_matches_reference` — NesSpec/SPECS_FOR_HUMANS/Correctness/Processor.lean
   - uses: no other spec
@@ -86,7 +92,19 @@ A spec is PRIMARY when no other spec's proof uses it, SECONDARY otherwise.
 - `NesSpec.replay` — NesSpec/SPECS_FOR_HUMANS/Correctness/Console.lean
   - uses: `NesSpec.T_REF_4_script_prefix`
   - used by: no other spec
+- `NesSpec.runFrame_steps` — NesSpec/SECONDARY_SPECS/FrameRunner.lean
+  - uses: no other spec
+  - used by: no other spec
+- `NesSpec.runtime_tables` — NesSpec/SECONDARY_SPECS/SoundMixing.lean
+  - uses: no other spec
+  - used by: no other spec
 - `NesSpec.sample_channel` — NesSpec/SPECS_FOR_HUMANS/Correctness/Sound.lean
+  - uses: no other spec
+  - used by: no other spec
+- `NesSpec.sample_formula` — NesSpec/SECONDARY_SPECS/SoundMixing.lean
+  - uses: no other spec
+  - used by: no other spec
+- `NesSpec.sample_wiring` — NesSpec/SECONDARY_SPECS/SoundMixing.lean
   - uses: no other spec
   - used by: no other spec
 - `NesSpec.save_states` — NesSpec/SPECS_FOR_HUMANS/Correctness/Console.lean

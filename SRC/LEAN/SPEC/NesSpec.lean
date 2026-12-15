@@ -25,9 +25,11 @@ import SPEC.NesSpec.Model.System.Clock
 import SPEC.NesSpec.Model.System.Dma
 import SPEC.NesSpec.Model.System.Interrupts
 import SPEC.NesSpec.Model.PpuDeclarative
+import SPEC.NesSpec.SECONDARY_SPECS.CartridgeBus
 import SPEC.NesSpec.SECONDARY_SPECS.ClockAndFrames
 import SPEC.NesSpec.SECONDARY_SPECS.CycleAccurateProcessor
 import SPEC.NesSpec.SECONDARY_SPECS.FrameEndSignal
+import SPEC.NesSpec.SECONDARY_SPECS.FrameRunner
 import SPEC.NesSpec.SECONDARY_SPECS.InterruptWiring
 import SPEC.NesSpec.SECONDARY_SPECS.Interrupts
 import SPEC.NesSpec.SECONDARY_SPECS.MMC1Chip

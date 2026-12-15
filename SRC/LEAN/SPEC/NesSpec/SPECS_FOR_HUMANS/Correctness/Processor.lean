@@ -76,7 +76,7 @@ end Nes.Cpu.Proofs.Refinement
 
 namespace Nes.Cpu.Proofs.Refinement
 open Nes Nes.Cpu MicroState
-/-- One part of `NesSpec.cycle_model_matches_instruction_model`: The cycle-by-cycle processor model executes every subroutine call (JSR), provided its operand's high byte is not stored in one of the two stack cells the call overwrites, exactly like the instruction-level model: same registers, memory and cycle count. -/
+/-- One part of `NesSpec.cycle_model_matches_instruction_model`: The cycle-by-cycle processor model executes every subroutine call (JSR), even when the call's pushes overwrite its own operand, exactly like the instruction-level model: same registers, memory and cycle count. -/
 def _root_.NesSpec.Parts.cycle_model_matches_instruction_model.T_REF_1_jsr : Prop :=
   ClassRefines .jsr
 end Nes.Cpu.Proofs.Refinement
@@ -139,14 +139,20 @@ end Nes.Cpu.Proofs.Refinement
 
 namespace Nes.Cpu.Proofs.Refinement
 open Nes Nes.Cpu MicroState
-/-- One part of `NesSpec.cycle_model_matches_instruction_model`: If every instruction class of the cycle-by-cycle processor model matches the instruction-level model, then every instruction does. -/
-def _root_.NesSpec.Parts.cycle_model_matches_instruction_model.T_REF_1_of_classes : Prop :=
-  ∀ (h : ∀ c, ClassRefines c),
-    T_REF_1_stmt
+/-- One part of `NesSpec.cycle_model_matches_instruction_model`: The cycle-by-cycle processor model executes every conditional branch (not taken, taken to the same page, taken to another page) exactly like the instruction-level model: same registers, memory and cycle count. -/
+def _root_.NesSpec.Parts.cycle_model_matches_instruction_model.T_REF_1_branch : Prop :=
+  ClassRefines .branch
+end Nes.Cpu.Proofs.Refinement
+
+namespace Nes.Cpu.Proofs.Refinement
+open Nes Nes.Cpu MicroState
+/-- One part of `NesSpec.cycle_model_matches_instruction_model`: From any instruction boundary of a running processor with no interrupt pending, the cycle-by-cycle processor model executes every instruction exactly like the instruction-level model: same registers, memory and cycle count. -/
+def _root_.NesSpec.Parts.cycle_model_matches_instruction_model.T_REF_1 : Prop :=
+  T_REF_1_stmt
 end Nes.Cpu.Proofs.Refinement
 
 /--PRIMARY SPEC
-The emulator runs the processor cycle by cycle. Starting at an instruction boundary with no interrupt pending, for every kind of instruction except conditional branches (loads, arithmetic, stores, read-modify-write, jumps, subroutine calls and returns, interrupts, stack operations, and the instructions that stop the chip), running it cycle by cycle gives exactly the same registers, memory and cycle count as the simpler instruction-level model. A subroutine call needs one condition: its target's high byte is not stored in one of the two stack cells the call overwrites. These per-kind results, together with the same result for branches, give it for every instruction.
+The emulator runs the processor cycle by cycle. Starting at an instruction boundary with no interrupt pending, for every instruction (loads, arithmetic, stores, read-modify-write, conditional branches, jumps, subroutine calls and returns, interrupts, stack operations, and the instructions that stop the chip), running it cycle by cycle gives exactly the same registers, memory and cycle count as the simpler instruction-level model. This holds for subroutine calls too, even when the call's pushes overwrite its own operand. It is stated for each kind of instruction and for every instruction at once.
 -/
 def NesSpec.cycle_model_matches_instruction_model : Prop :=
   NesSpec.Parts.cycle_model_matches_instruction_model.T_REF_1_read
@@ -163,7 +169,8 @@ def NesSpec.cycle_model_matches_instruction_model : Prop :=
   ∧ NesSpec.Parts.cycle_model_matches_instruction_model.T_REF_1_push
   ∧ NesSpec.Parts.cycle_model_matches_instruction_model.T_REF_1_pull
   ∧ NesSpec.Parts.cycle_model_matches_instruction_model.T_REF_1_jam
-  ∧ NesSpec.Parts.cycle_model_matches_instruction_model.T_REF_1_of_classes
+  ∧ NesSpec.Parts.cycle_model_matches_instruction_model.T_REF_1_branch
+  ∧ NesSpec.Parts.cycle_model_matches_instruction_model.T_REF_1
 
 namespace Nes.Cpu.Proofs
 open Nes.Cpu
@@ -685,13 +692,50 @@ def _root_.NesSpec.Parts.fast_arithmetic_matches_reference.T_REF_2_incdec : Prop
 end Nes.Cpu.Proofs
 
 /--PRIMARY SPEC
-The fast versions of compare, shifts, rotates, bit test, increment and decrement that the emulator runs give exactly the same results as their reference definitions, for every input. (The same result for addition and subtraction is proved too, but with a tool this certificate does not count; see the README.)
+The fast versions of compare, shifts, rotates, bit test, increment and decrement that the emulator runs give exactly the same results as their reference definitions, for every input. (Addition and subtraction with carry, and the zero and negative flag update, are covered by the separate spec fast_add_subtract_matches_reference.)
 -/
 def NesSpec.fast_arithmetic_matches_reference : Prop :=
   NesSpec.Parts.fast_arithmetic_matches_reference.T_REF_2_cmp
   ∧ NesSpec.Parts.fast_arithmetic_matches_reference.T_REF_2_shifts
   ∧ NesSpec.Parts.fast_arithmetic_matches_reference.T_REF_2_bit
   ∧ NesSpec.Parts.fast_arithmetic_matches_reference.T_REF_2_incdec
+
+namespace Nes.Cpu.Proofs
+open Nes.Cpu Nes.Cpu.Alu
+/-- One part of `NesSpec.fast_add_subtract_matches_reference`: The fast addition with carry (ADC) used by the emulator gives exactly the same result, carry and overflow as the reference definition, for every pair of bytes and every carry-in. -/
+def _root_.NesSpec.Parts.fast_add_subtract_matches_reference.adc : Prop :=
+  ∀ (a m : UInt8) (c : Bool), fast.adc a m c = spec.adc a m c
+end Nes.Cpu.Proofs
+
+namespace Nes.Cpu.Proofs
+open Nes.Cpu Nes.Cpu.Alu
+/-- One part of `NesSpec.fast_add_subtract_matches_reference`: The fast subtraction with carry (SBC) used by the emulator gives exactly the same result, carry and overflow as the reference definition, for every pair of bytes and every carry-in. -/
+def _root_.NesSpec.Parts.fast_add_subtract_matches_reference.sbc : Prop :=
+  ∀ (a m : UInt8) (c : Bool), fast.sbc a m c = spec.sbc a m c
+end Nes.Cpu.Proofs
+
+namespace Nes.Cpu.Proofs
+open Nes.Cpu Nes.Cpu.Alu
+/-- One part of `NesSpec.fast_add_subtract_matches_reference`: For every status byte and result byte, the fast zero/negative update on the raw status byte, read back as flags, equals the reference zero/negative update of the flags read from that status byte. -/
+def _root_.NesSpec.Parts.fast_add_subtract_matches_reference.nz : Prop :=
+  ∀ (p r : UInt8), Flags.ofByte (fast.nz p r) = spec.nz (Flags.ofByte p) r
+end Nes.Cpu.Proofs
+
+namespace Nes.Cpu.Proofs
+open Nes.Cpu Nes.Cpu.Alu
+/-- One part of `NesSpec.fast_add_subtract_matches_reference`: The processor's zero/negative flag update (`State.setZN`) writes exactly the status byte that the fast zero/negative update computes, for every processor state and result byte. -/
+def _root_.NesSpec.Parts.fast_add_subtract_matches_reference.setZN : Prop :=
+  ∀ (s : State) (r : UInt8), (s.setZN r).p = fast.nz s.p r
+end Nes.Cpu.Proofs
+
+/--PRIMARY SPEC
+The fast addition and subtraction with carry that the emulator runs give exactly the same result, carry and overflow as their reference definitions for every pair of bytes and every carry-in; and the processor's zero/negative flag update writes exactly the status byte of the fast update, which sets the zero and negative flags as the reference flag update does and leaves the carry, interrupt-disable, decimal and overflow flags unchanged.
+-/
+def NesSpec.fast_add_subtract_matches_reference : Prop :=
+  NesSpec.Parts.fast_add_subtract_matches_reference.adc
+  ∧ NesSpec.Parts.fast_add_subtract_matches_reference.sbc
+  ∧ NesSpec.Parts.fast_add_subtract_matches_reference.nz
+  ∧ NesSpec.Parts.fast_add_subtract_matches_reference.setZN
 
 namespace Nes.Cpu.Proofs
 open Nes.Cpu
