@@ -1,0 +1,27 @@
+-- The proofs of every spec in NesSpec (`NesProofs.<name> : NesSpec.<name>`).
+import PROOF.NesProofs.Specs.Cartridges
+import PROOF.NesProofs.Specs.Console
+import PROOF.NesProofs.Specs.GameFiles
+import PROOF.NesProofs.Specs.Interrupts
+import PROOF.NesProofs.Specs.MemoryBounds
+import PROOF.NesProofs.Specs.Picture
+import PROOF.NesProofs.Specs.Processor
+import PROOF.NesProofs.Specs.ProgramReasoning
+import PROOF.NesProofs.Specs.SecondaryCartridgeBus
+import PROOF.NesProofs.Specs.SecondaryClockAndFrames
+import PROOF.NesProofs.Specs.SecondaryCycleAccurateProcessor
+import PROOF.NesProofs.Specs.SecondaryFrameEndSignal
+import PROOF.NesProofs.Specs.SecondaryFrameRunner
+import PROOF.NesProofs.Specs.SecondaryInterruptWiring
+import PROOF.NesProofs.Specs.SecondaryInterrupts
+import PROOF.NesProofs.Specs.SecondaryMMC1Chip
+import PROOF.NesProofs.Specs.SecondaryMemoryAddressing
+import PROOF.NesProofs.Specs.SecondaryProgramReasoning
+import PROOF.NesProofs.Specs.SecondaryReadOnlyCartridge
+import PROOF.NesProofs.Specs.SecondaryReplay
+import PROOF.NesProofs.Specs.SecondarySaveStates
+import PROOF.NesProofs.Specs.SecondarySoundMixing
+import PROOF.NesProofs.Specs.SecondarySpriteCopy
+import PROOF.NesProofs.Specs.SecondarySprites
+import PROOF.NesProofs.Specs.Sound
+import PROOF.NesProofs.Specs.SoundLevels

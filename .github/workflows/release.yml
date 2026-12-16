@@ -5,7 +5,7 @@ name: Release
 # manually (a manual run builds the archives as workflow artifacts and publishes
 # nothing). The existing CI (ci.yml) and web player (pages.yml) are unchanged.
 # The VeriLib release (verilib-release.yml, docs/release.md) is independent: it
-# builds the signed, reproducible Linux archive on VeriLib's machines.
+# builds the signed, reproducible archives of `nes` on VeriLib's machines.
 on:
   push:
     tags: ["v*"]
@@ -48,8 +48,7 @@ jobs:
         run: brew install sdl3 pkg-config || true
 
       # Linux: Ubuntu 24.04 has no libsdl3-dev, so build the pinned SDL3 release
-      # from source (the same version and options as veriapps-build.toml) and
-      # bundle it with a launcher.
+      # from source and bundle it with a launcher.
       - name: Build SDL3 from source (Linux)
         if: runner.os == 'Linux'
         shell: bash
@@ -88,6 +87,7 @@ jobs:
       - name: Build the nes emulator binary
         uses: leanprover/lean-action@v1
         with:
+          lake-package-directory: SRC/LEAN
           auto-config: false
           build: true
           build-args: "nes"
@@ -95,6 +95,7 @@ jobs:
 
       - name: Build nes-play if SDL3 is available
         shell: bash
+        working-directory: SRC/LEAN
         run: |
           if pkg-config --exists sdl3 2>/dev/null; then
             echo "SDL3 found; building nes-play"
@@ -113,19 +114,19 @@ jobs:
           ver="${GITHUB_REF_NAME:-dev}"
           name="nes-lean-${ver}-${{ matrix.target }}"
           mkdir -p "dist/${name}"
-          cp .lake/build/bin/nes "dist/${name}/"
+          cp SRC/LEAN/.lake/build/bin/nes "dist/${name}/"
           if [ "${HAVE_NESPLAY:-}" = "1" ]; then
             if [ "$RUNNER_OS" = "Linux" ]; then
               # bin/nes-play + the bundled SDL3 + the launcher that finds it
               mkdir -p "dist/${name}/bin" "dist/${name}/lib"
-              cp .lake/build/bin/nes-play "dist/${name}/bin/"
+              cp SRC/LEAN/.lake/build/bin/nes-play "dist/${name}/bin/"
               cp -P "$SDL3_PREFIX"/lib/libSDL3.so* "dist/${name}/lib/"
-              cp packaging/linux/nes-play "dist/${name}/nes-play"
+              cp SRC/packaging/linux/nes-play "dist/${name}/nes-play"
               cp "$SDL3_SRC/LICENSE.txt" "dist/${name}/LICENSE-SDL3.txt"
               chmod 0755 "dist/${name}/nes-play"
               play_note="./nes-play starts it with the bundled SDL3 3.4.20 (X11; ALSA or PulseAudio sound)."
             else
-              cp .lake/build/bin/nes-play "dist/${name}/"
+              cp SRC/LEAN/.lake/build/bin/nes-play "dist/${name}/"
               play_note="It needs the SDL3 runtime library installed (brew install sdl3)."
             fi
           else
