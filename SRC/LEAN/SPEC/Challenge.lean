@@ -1,4 +1,4 @@
-import Challenge.Security.Game_files
+import Challenge.PrivacyAndSecurity.Game_files
 import Challenge.Stability.Memory_bounds
 import Challenge.Stability.Sound_levels
 import Challenge.Correctness.Processor

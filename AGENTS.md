@@ -9,13 +9,14 @@
   (`NesProofs.<name>`, in PROOF/NesProofs/Specs/). It may restate the theorem that proves it
   (`:= @Nes.….<theorem>`); SRC/TOOLS/SpecGraph.lean follows that restatement.
 - PRIMARY = a root of the spec dependency graph (no other spec's proof uses it; isolated specs too):
-  SRC/LEAN/SPEC/NesSpec/SPECS_FOR_HUMANS/<Security|Privacy|Stability|Correctness>/<Group>.lean.
+  SRC/LEAN/SPEC/NesSpec/SPECS_FOR_HUMANS/<PrivacyAndSecurity|Stability|Correctness>/<Group>.lean.
+  The three folders are the three categories "Privacy & Security", Stability and Correctness.
   SECONDARY = used by another spec's proof: SRC/LEAN/SPEC/NesSpec/SECONDARY_SPECS/<Group>.lean.
   Regenerate the graph (SRC/TOOLS/SpecGraph.lean) after changing proofs, and reclassify.
 - Definitions used only to state specs live in SRC/LEAN/SPEC/NesSpec/Model/.
 - Each category folder has a README saying what is proved and what is not (open obligations).
 - specs.csv at the repository root lists every PRIMARY spec (Folder, Topic, plain-language
-  description, Lean name), ordered Security, Privacy, Stability, Correctness. The docstrings and
+  description, Lean name), ordered Privacy & Security, Stability, Correctness. The docstrings and
   specs.csv say the same thing. Regenerate it whenever specs change.
 - Never weaken a statement to make it provable; never describe a guarantee as proved without a
   checked proof; no sorry/admit; only the axioms propext, Classical.choice, Quot.sound.

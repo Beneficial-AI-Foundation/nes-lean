@@ -6,7 +6,8 @@
 Writes SRC/LEAN/SPEC/Challenge.lean and SRC/LEAN/SPEC/Challenge/: every PRIMARY spec as
 `theorem NesProofs.<name> : NesSpec.<name> := sorry`, one topic file per topic of specs.csv, with
 the specs.csv text as its docstring, and unchanged copies of the SPECS_FOR_HUMANS files in
-Challenge/Definitions/. VeriLib's certificate checks that the proofs in PROOF prove exactly
+Challenge/Definitions/. A topic file sits in its category's SPECS_FOR_HUMANS folder name
+(`Challenge/PrivacyAndSecurity/`), not under the category label, which is not a module name. VeriLib's certificate checks that the proofs in PROOF prove exactly
 these statements. Nothing here is written by hand, so change the specs, not these files."""
 import csv, re, shutil
 from pathlib import Path
@@ -41,10 +42,10 @@ for (category, topic), claims in topics.items():
     assert len(files) == 1, (topic, files)
     source = files.pop()
     write(OUT / 'Definitions' / source, (SPEC / source).read_text(encoding='utf-8'))
-    stem = topic.replace(' ', '_')
-    modules.append(f'Challenge.{category}.{stem}')
+    stem, folder = topic.replace(' ', '_'), source.relative_to(HUMANS).parts[0]
+    modules.append(f'Challenge.{folder}.{stem}')
     body = ''.join(f'/-- {text} -/\ntheorem {name} : NesSpec.{name} := sorry\n\n' for text, name in claims)
-    write(OUT / category / f'{stem}.lean',
+    write(OUT / folder / f'{stem}.lean',
           f"import Challenge.Definitions.{'.'.join(source.with_suffix('').parts)}\n\n"
           f'namespace NesProofs\n\n{body}end NesProofs\n')
 write(SPEC / 'Challenge.lean', ''.join(f'import {module}\n' for module in modules))

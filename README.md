@@ -11,7 +11,7 @@ product is the native binary Lean's C backend produces from it.
   (`CODE/Play*`). It imports neither SPEC nor PROOF, and the executables are built from it alone.
 - `SPEC/` — what is proved: every guarantee is a named `def … : Prop` in `NesSpec`, with a
   plain-English description. The ones meant for users are in `SPEC/NesSpec/SPECS_FOR_HUMANS/`
-  (Security, Privacy, Stability, Correctness, each with a README of what is and is not proved);
+  (Privacy & Security, Stability, Correctness, each with a README of what is and is not proved);
   the helper specs are in `SPEC/NesSpec/SECONDARY_SPECS/`.
 - `PROOF/` — the proofs (modules `PROOF.NesProofs.*`); the theorem `NesProofs.<name>` proves
   `NesSpec.<name>`.
