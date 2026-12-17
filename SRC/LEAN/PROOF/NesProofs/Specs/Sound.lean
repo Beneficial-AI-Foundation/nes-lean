@@ -3,6 +3,8 @@ import PROOF.NesProofs.Apu.FrameCounter
 import PROOF.NesProofs.Apu.Mixer
 import PROOF.NesProofs.Apu.MixSample
 import PROOF.NesProofs.Apu.Units
+import PROOF.NesProofs.Specs.SecondaryFrameRunner
+import PROOF.NesProofs.System.DmcStall
 import SPEC.NesSpec.SPECS_FOR_HUMANS.Correctness.Sound
 
 /-! Proofs of the specs: each restates the theorem(s) that prove it. -/
@@ -15,7 +17,14 @@ theorem sample_channel_reads_its_length_then_stops : NesSpec.sample_channel_read
     @Nes.Apu.Proofs.T_APU_3_length,
     @Nes.Apu.Proofs.T_APU_3_loop,
     @Nes.Apu.Proofs.T_APU_3_irq,
-    @Nes.Apu.Proofs.T_APU_3_stall⟩
+    @Nes.Apu.Proofs.T_APU_3_stall,
+    @Nes.System.Proofs.DmcStall.T_APU_3_stall_used,
+    @Nes.System.Proofs.DmcStall.stall_console,
+    @Nes.System.Proofs.DmcStall.stall_waits_on_write,
+    @Nes.System.Proofs.DmcStall.request_rule,
+    @Nes.System.Proofs.DmcStall.dmc_halt_condition,
+    @Nes.System.Proofs.DmcStall.sample_bytes_in_order,
+    runFrame_steps⟩
 
 theorem frame_sequencer_clocks_on_documented_cycles : NesSpec.frame_sequencer_clocks_on_documented_cycles := by
   unfold NesSpec.frame_sequencer_clocks_on_documented_cycles
