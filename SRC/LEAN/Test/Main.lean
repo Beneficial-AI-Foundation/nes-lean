@@ -1,6 +1,7 @@
 import CODE.Nes
 import Test.Axioms
 import Test.CpuIsa
+import Test.ReferenceCases
 import Test.CpuMicro
 import Test.Interrupts
 import Test.Blargg
@@ -22,6 +23,7 @@ def main (args : List String) : IO UInt32 := do
   IO.println s!"axioms: {Test.Axioms.axiomsChecked} theorems checked"
   let mut fails : UInt32 := 0
   fails := fails + (← Test.Harte.runFast Test.CpuIsa.harteStep)
+  fails := fails + (← Test.ReferenceCases.run)
   fails := fails + (← Test.Nestest.runNestest Test.CpuIsa.nestestStep)
   fails := fails + (← Test.CpuMicro.sweep "micro trace (fast)" Test.Harte.fastSubset 100)
   fails := fails + (← Test.Interrupts.run)
