@@ -11,6 +11,7 @@ import PROOF.NesProofs.Cpu.Refinement.SuffixControl
 import PROOF.NesProofs.Cpu.Refinement.SuffixRmw
 import PROOF.NesProofs.Cpu.Refinement.SuffixStack
 import PROOF.NesProofs.Cpu.Stack
+import PROOF.NesProofs.Cpu.StackCore
 import PROOF.NesProofs.Specs.SecondaryFrameRunner
 import PROOF.NesProofs.System.Interrupts
 import SPEC.NesSpec.SPECS_FOR_HUMANS.Correctness.Processor
@@ -123,6 +124,7 @@ theorem addresses_and_cycle_counts_as_documented : NesSpec.addresses_and_cycle_c
 theorem stack_pull_returns_pushed_byte : NesSpec.stack_pull_returns_pushed_byte := by
   unfold NesSpec.stack_pull_returns_pushed_byte
   exact ⟨@Nes.Cpu.Proofs.T_CPU_6_pull_push,
-    @Nes.Cpu.Proofs.T_CPU_6_pha_pla⟩
+    @Nes.Cpu.Proofs.T_CPU_6_pha_pla,
+    @Nes.Cpu.Proofs.T_CPU_6_pha_pla_core⟩
 
 end NesProofs

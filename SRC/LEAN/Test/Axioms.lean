@@ -113,6 +113,7 @@ def registry : List Name :=
   , `Nes.Cpu.Proofs.T_CPU_6_php_plp
   , `Nes.Cpu.Proofs.T_CPU_6_jsr_rts
   , `Nes.Cpu.Proofs.T_CPU_6_jsr_rts_direct
+  , `Nes.Cpu.Proofs.T_CPU_6_pha_pla_core
   , `Nes.Cpu.Proofs.Refinement.prefix_spec
   , `Nes.Cpu.Proofs.Refinement.T_REF_1_of_classes
   , `Nes.Cpu.Proofs.Refinement.T_REF_1_read
