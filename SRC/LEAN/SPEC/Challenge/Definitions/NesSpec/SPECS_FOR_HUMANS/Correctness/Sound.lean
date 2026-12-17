@@ -81,7 +81,7 @@ def _root_.NesSpec.Parts.sample_channel.T_APU_3_stall : Prop :=
 end Nes.Apu.Proofs
 
 /--PRIMARY SPEC
-The sample (DMC) channel reads its sample as on the real chip: it reads exactly the programmed number of bytes, wraps its address from $FFFF to $8000, restarts or stops (with an optional interrupt) at the end, and pauses the processor for 2 to 4 cycles for each byte fetched, depending on what the processor is doing, as documented.
+The sound chip's sample channel, started while idle with looping off, reads exactly 16 × its length setting + 1 bytes and then stops, raising its interrupt if that is enabled; a looping sample restarts from its start address instead, and the read address wraps from $FFFF to $8000. The function that gives the processor pause per fetched byte returns 4 cycles, 3 on a 'get' cycle or during a processor write (4 if both), and 2 during a sprite-memory copy, as documented for the real chip. The console always calls it as if no processor write or sprite-memory copy were in progress, so its 2-cycle and processor-write cases are never used.
 -/
 def NesSpec.sample_channel : Prop :=
   NesSpec.Parts.sample_channel.T_APU_3_wrap
@@ -203,7 +203,7 @@ def _root_.NesSpec.Parts.tone_and_noise_channels.noise_lfsr_period : Prop :=
 end Nes.Apu.Proofs
 
 /--PRIMARY SPEC
-The tone and noise channels' building blocks work as documented: note lengths come from the documented table and halted lengths do not count down, volume envelopes count down from 15 and loop or stop, the sweep unit silences out-of-range notes and the two tone channels sweep down slightly differently as on the real chip, and the noise generator repeats only after 32767 steps.
+The note lengths the sound chip loads are the documented 32-entry table, a halted length counter does not count down, and a volume envelope counts down from 15 to 0 one step at a time, then restarts at 15 when looping or stays at 0. A tone channel's sweep unit silences it exactly when its period is below 8 or its target period is above $7FF, and when sweeping down (with a nonzero shift and period) the first tone channel subtracts one more than the second, as documented for the real chip. In the noise generator's long mode, started from 1, the sequence first returns to 1 after exactly 32767 steps; the short mode is not covered.
 -/
 def NesSpec.tone_and_noise_channels : Prop :=
   NesSpec.Parts.tone_and_noise_channels.lengthTable_values
@@ -216,7 +216,7 @@ def NesSpec.tone_and_noise_channels : Prop :=
 
 namespace Nes.Apu.Proofs
 open Nes.Apu
-/-- One part of `NesSpec.mixing`: The mixed sound output never decreases when the first tone channel's level increases. -/
+/-- One part of `NesSpec.mixing`: The exact mixing formula never decreases when the first tone channel's level increases. -/
 def _root_.NesSpec.Parts.mixing.T_APU_2_mono_p1 : Prop :=
   ∀ {p1 p1' : Nat} (p2 t n d : Nat) (h : p1 ≤ p1'),
     mix p1 p2 t n d ≤ mix p1' p2 t n d
@@ -224,7 +224,7 @@ end Nes.Apu.Proofs
 
 namespace Nes.Apu.Proofs
 open Nes.Apu
-/-- One part of `NesSpec.mixing`: The mixed sound output never decreases when the second tone channel's level increases. -/
+/-- One part of `NesSpec.mixing`: The exact mixing formula never decreases when the second tone channel's level increases. -/
 def _root_.NesSpec.Parts.mixing.T_APU_2_mono_p2 : Prop :=
   ∀ {p2 p2' : Nat} (p1 t n d : Nat) (h : p2 ≤ p2'),
     mix p1 p2 t n d ≤ mix p1 p2' t n d
@@ -232,7 +232,7 @@ end Nes.Apu.Proofs
 
 namespace Nes.Apu.Proofs
 open Nes.Apu
-/-- One part of `NesSpec.mixing`: The mixed sound output never decreases when the triangle channel's level increases. -/
+/-- One part of `NesSpec.mixing`: The exact mixing formula never decreases when the triangle channel's level increases. -/
 def _root_.NesSpec.Parts.mixing.T_APU_2_mono_t : Prop :=
   ∀ {t t' : Nat} (p1 p2 n d : Nat) (h : t ≤ t'),
     mix p1 p2 t n d ≤ mix p1 p2 t' n d
@@ -240,7 +240,7 @@ end Nes.Apu.Proofs
 
 namespace Nes.Apu.Proofs
 open Nes.Apu
-/-- One part of `NesSpec.mixing`: The mixed sound output never decreases when the noise channel's level increases. -/
+/-- One part of `NesSpec.mixing`: The exact mixing formula never decreases when the noise channel's level increases. -/
 def _root_.NesSpec.Parts.mixing.T_APU_2_mono_n : Prop :=
   ∀ {n n' : Nat} (p1 p2 t d : Nat) (h : n ≤ n'),
     mix p1 p2 t n d ≤ mix p1 p2 t n' d
@@ -248,7 +248,7 @@ end Nes.Apu.Proofs
 
 namespace Nes.Apu.Proofs
 open Nes.Apu
-/-- One part of `NesSpec.mixing`: The mixed sound output never decreases when the sample channel's level increases. -/
+/-- One part of `NesSpec.mixing`: The exact mixing formula never decreases when the sample channel's level increases. -/
 def _root_.NesSpec.Parts.mixing.T_APU_2_mono_d : Prop :=
   ∀ {d d' : Nat} (p1 p2 t n : Nat) (h : d ≤ d'),
     mix p1 p2 t n d ≤ mix p1 p2 t n d'
@@ -287,7 +287,7 @@ def _root_.NesSpec.Parts.mixing.T_APU_2_tndTable_err : Prop :=
 end Nes.Apu.Proofs
 
 /--PRIMARY SPEC
-Mixing the channels follows the documented formula: turning any channel up never makes the output quieter, and the emulator's mixing tables match the exact formula to within half a 16-bit step for the tone channels and 0.013 for the others.
+The exact documented mixing formula never gets quieter when any channel's level goes up. The two documented lists of 16-bit mixing levels are that formula scaled to 16 bits and rounded: the 31 levels for the two tone channels are within half a 16-bit step of the exact formula, and the 203 levels for the triangle, noise and sample channels are within 0.013 of it for every combination of their levels.
 -/
 def NesSpec.mixing : Prop :=
   NesSpec.Parts.mixing.T_APU_2_mono_p1
@@ -303,13 +303,13 @@ def NesSpec.mixing : Prop :=
 namespace Nes.Apu.Proofs
 open Nes.Apu
 /--PRIMARY SPEC
-The two mixing tables the emulator uses at run time hold exactly the documented 16-bit levels: the pulse table is the 31 values of `pulseLevels` and the tnd table the 203 values of `tndLevels`, in order.
+The two lookup tables the running emulator reads when it mixes hold exactly the documented lists of 16-bit mixing levels, in order: 31 levels for the two tone channels and 203 for the triangle, noise and sample channels.
 -/
 def _root_.NesSpec.runtime_tables : Prop :=
   pulseTable.toList.map UInt16.toNat = pulseLevels ∧ tndTable.toList.map UInt16.toNat = tndLevels
 
 /--PRIMARY SPEC
-The mixer the emulator runs saturates: for any five channel levels (each a byte), its 16-bit output is the pulse level selected by the sum of the two pulse levels (low 4 bits each) plus the tnd level selected by 3 × triangle + 2 × noise (low 4 bits each) + DMC (low 7 bits), capped at 65535; it never wraps.
+The emulator's mixing function never overflows: for any five channel levels, its 16-bit output is the tone-channel mixing level picked by the sum of the two tone levels plus the other channels' mixing level picked by 3 × triangle + 2 × noise + sample, capped at 65535. Each channel level is first taken modulo 16 (modulo 128 for the sample channel), and the mixing levels are those of the documented lists.
 -/
 def _root_.NesSpec.sample_formula : Prop := ∀ p1 p2 t n d : UInt8,
   (Nes.Apu.mixSample p1 p2 t n d).toNat = min 65535
@@ -317,7 +317,7 @@ def _root_.NesSpec.sample_formula : Prop := ∀ p1 p2 t n d : UInt8,
       Nes.Apu.tndLevels.getD (3 * (t &&& 15).toNat + 2 * (n &&& 15).toNat + (d &&& 127).toNat) 0)
 
 /--PRIMARY SPEC
-The APU's output sample is the mixer applied to the current outputs of its five channels: pulse 1, pulse 2, triangle, noise and DMC, in that order.
+The sound chip's output sample is the emulator's mixing function applied to the current outputs of its five channels: the two tone channels, the triangle, the noise and the sample channel, in that order.
 -/
 def _root_.NesSpec.sample_wiring : Prop := ∀ a : Nes.Apu.Apu,
   a.sample = Nes.Apu.mixSample a.p1.output a.p2.output a.tri.output a.noise.output a.dmc.output

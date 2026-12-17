@@ -153,7 +153,7 @@ def NesSpec.replay : Prop :=
 namespace Nes.System.Proofs
 open Nes.System Nes.Ppu Nes.Bus
 /--PRIMARY SPEC
-When a game copies a page of work memory to sprite memory (by writing to $4014) while no other copy, sample fetch or reset is in progress, the processor pauses for exactly 513 or 514 cycles and sprite memory then holds exactly that page.
+When the processor writes a page number below $20 (a page of work memory) to $4014 while no other memory copy is in progress, the sample channel is not playing a sample, and reset is not asserted, the processor pauses for exactly 513 cycles (514 if the write is on an odd cycle), the copy has then finished, and the console's clocks have advanced by exactly that many cycles. Sprite memory then holds the page's 256 bytes, written from the current sprite-memory address onward and wrapping around (so exactly that page when the address is 0), and the sprite-memory address ends where it started.
 -/
 def _root_.NesSpec.sprite_memory_copy : Prop :=
   ∀ (n : Nes) (p : UInt8) (hp : p < 0x20) (hrst : n.resetLine = false) (hop : n.cpu.busOp = .write 0x4014 p) (hidle : n.dma.active = false) (hdmc : DmcIdle n),
@@ -188,7 +188,7 @@ end Nes.System.Proofs
 
 namespace Nes.System.Proofs
 open Nes.System Nes.Cpu Nes.Cpu.Proofs MicroState
-/-- One part of `NesSpec.interrupt_wiring`: In each processor cycle, the console state the processor sees is the one after the picture chip's three dots for that cycle. -/
+/-- One part of `NesSpec.interrupt_wiring`: In each processor cycle, the console state the processor sees has just been produced by a picture-chip dot (how many dots ran before it in that cycle is not stated). -/
 def _root_.NesSpec.Parts.interrupt_wiring.T_SYS_4_dots : Prop :=
   ∀ (n : Nes),
     ∃ m : Nes, (cpuPre n).1 = m.ppuDot
@@ -226,7 +226,7 @@ def _root_.NesSpec.Parts.interrupt_wiring.T_SYS_4_nmi : Prop :=
 end Nes.System.Proofs
 
 /--PRIMARY SPEC
-The interrupt lines are wired as on the console: the processor's interrupt request is the cartridge's or the sound chip's request, its non-maskable interrupt is the picture chip's end-of-frame signal, and it sees the state after the picture chip's three dots of each cycle. While no reset or memory copy is in progress, the processor inside the whole console behaves like the stand-alone processor model, and, under the stated timing conditions, an end-of-frame interrupt raised during an instruction starts its handler within a bounded number of cycles.
+The interrupt lines are wired as on the console: in every cycle the processor's interrupt request is on exactly when the cartridge, the sound chip's frame sequencer or its sample channel requests one, its non-maskable interrupt is the picture chip's end-of-frame signal, and the console state it takes them from has just been produced by a picture-chip dot (how many dots ran before it in that cycle is not stated). While the reset line is off and no sprite-memory copy or sample fetch is in progress, the processor inside the whole console takes exactly the steps of the stand-alone processor model, fed with the lines and bus bytes the console presents. If the processor starts an instruction with its interrupt detectors idle, the end-of-frame signal rises during that instruction and stays on, the interrupt request stays constant, no reset, copy or sample fetch happens, every byte it reads equals what the stand-alone processor would read from a memory image updated by its own writes, and no stopping instruction is fetched, then within a bounded number of cycles it starts the handler whose address is stored at $FFFA, with interrupts masked.
 -/
 def NesSpec.interrupt_wiring : Prop :=
   NesSpec.Parts.interrupt_wiring.T_SYS_4_apuIrq

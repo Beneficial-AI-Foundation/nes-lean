@@ -44,7 +44,7 @@ A spec is PRIMARY when no other spec's proof uses it, SECONDARY otherwise.
 - `NesSpec.frame_timing` — NesSpec/SPECS_FOR_HUMANS/Correctness/Picture.lean
   - uses: no other spec
   - used by: no other spec
-- `NesSpec.game_cannot_change_its_cartridge` — NesSpec/SPECS_FOR_HUMANS/Security/GameFiles.lean
+- `NesSpec.game_cannot_change_its_cartridge` — NesSpec/SPECS_FOR_HUMANS/PrivacyAndSecurity/GameFiles.lean
   - uses: `NesSpec.run_rom`
   - used by: no other spec
 - `NesSpec.instruction_decoding` — NesSpec/SPECS_FOR_HUMANS/Correctness/Processor.lean
@@ -83,7 +83,7 @@ A spec is PRIMARY when no other spec's proof uses it, SECONDARY otherwise.
 - `NesSpec.reference_test_cases` — NesSpec/SPECS_FOR_HUMANS/Correctness/Processor.lean
   - uses: no other spec
   - used by: no other spec
-- `NesSpec.rejects_non_nes_files` — NesSpec/SPECS_FOR_HUMANS/Security/GameFiles.lean
+- `NesSpec.rejects_non_nes_files` — NesSpec/SPECS_FOR_HUMANS/PrivacyAndSecurity/GameFiles.lean
   - uses: no other spec
   - used by: no other spec
 - `NesSpec.replay` — NesSpec/SPECS_FOR_HUMANS/Correctness/Console.lean

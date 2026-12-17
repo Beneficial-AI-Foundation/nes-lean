@@ -113,7 +113,7 @@ def _root_.NesSpec.Parts.cartridge_reads.mmc3_reset_vector_bank : Prop :=
 end Nes.Cart
 
 /--PRIMARY SPEC
-After any sequence of cartridge reads and writes, program and graphics ROM reads return the original data at the location the cartridge chip selects. The console routes those reads to the cartridge. Frames run in clock steps, and outside DMA the processor completes each step using the bus data. On NROM, program addresses count from $8000 and wrap at the program size, so 16 KB appears twice. On CNROM with a power-of-two number of 8 KB graphics banks, a valid selected bank is read directly. For any size the banked address wraps at the end of graphics memory. On MMC3 with a power-of-two number of 8 KB program banks (at least two), $E000–$FFFF always reads the last bank.
+After any sequence of cartridge reads and writes, a processor read from $8000 upward returns the game's original program byte, and a picture-chip read the original graphics ROM byte (when the game has graphics ROM), at the place the cartridge's current bank settings select; the console sends these reads to the cartridge, runs each frame as clock steps and, outside memory copies, gives the processor the data on the bus. Which byte that is: on NROM, the program byte counted from $8000, wrapping at the program size (so 16 KB of program appears twice); on CNROM, the graphics byte at the selected 8 KB bank plus the address, wrapping at the end of graphics memory; on MMC3 with a power-of-two number of 8 KB program banks (at least two), $E000 to $FFFF reads the last bank. Other bank layouts (MMC1, UxROM, AxROM) are not pinned down, and with 24 KB of CNROM graphics no bank-select write reaches the middle bank (Correctness README, Cartridge scope).
 -/
 def NesSpec.cartridge_reads : Prop :=
   NesSpec.Parts.cartridge_reads.run_cpuRead_prg_nrom
@@ -172,7 +172,7 @@ def _root_.NesSpec.Parts.mmc1_chip.T_CART_3_timed : Prop :=
 end Nes.Cart.Mmc1
 
 /--PRIMARY SPEC
-The MMC1 cartridge chip loads its registers as on the real chip (the serial port NESdev documents for MMC1): five writes deliver five data bits, lowest first, into the register chosen by the last write, and change no other register; a write with bit 7 set resets the loading and selects program-bank mode 3, keeping the other control bits and the other registers; a write on the processor cycle right after another register write is ignored, so of a read-modify-write instruction's double write (such as INC $E000) only the first counts. The filter is in the chip's timed write, which is given the processor cycle (cycle 0 means unknown and is never ignored); that the console passes its cycle counter to it is read from the code, not proved here.
+The MMC1 cartridge chip loads its registers one bit per write, as NESdev documents for the real chip: starting with nothing loaded, five writes of values below $80 deliver five data bits, lowest first, into the register chosen by the fifth write's address and change no other register. A write of $80 or more empties the load and selects program-bank mode 3, keeping the other control settings and the other registers. When the chip is told the processor cycle (0 means unknown and never filters), a write on the cycle right after the previous register write is ignored, so of the two back-to-back writes of an instruction such as INC $E000 only the first counts; that the console tells it its cycle counter is read from the code, not proved here.
 -/
 def NesSpec.mmc1_chip : Prop :=
   NesSpec.Parts.mmc1_chip.T_CART_3_commit
@@ -288,7 +288,7 @@ def _root_.NesSpec.Parts.mmc3_chip.FullState.T_CART_4_latch : Prop :=
 end Nes.Cart.Mmc3
 
 /--PRIMARY SPEC
-The MMC3 scanline counter models the Sharp revision. It counts rising edges of picture-chip address line A12 after at least 10 dots low. Each counted edge reloads the counter from the latch if the counter is zero or a reload was requested, and otherwise decrements it. A zero result raises an enabled interrupt, even on a reload from zero to zero. Register writes set the latch, request a reload, enable interrupts, or disable and acknowledge them.
+The MMC3 cartridge chip's line counter is modelled on the Sharp revision: it counts a rise of the picture chip's address line A12 only after the line has been low for at least 10 dots, and a rise that comes sooner, or the line staying high, changes nothing. Each counted rise reloads the counter from its reload value when the counter is zero or a reload was requested, and otherwise counts down by one; a zero result raises the interrupt if it is enabled, even on a reload from zero to zero. Register writes set the reload value, request a reload, enable the interrupt, or disable it and clear any pending one; the MMC3A revision's interrupt behaviour is not modelled (Correctness README, Cartridge scope).
 -/
 def NesSpec.mmc3_chip : Prop :=
   NesSpec.Parts.mmc3_chip.T_CART_4_fires
