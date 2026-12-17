@@ -331,6 +331,10 @@ def registry : List Name :=
   , `Nes.Apu.Proofs.T_APU_1_five_step
   , `Nes.Apu.Proofs.T_APU_1_irq
   , `Nes.Apu.Proofs.T_APU_1_immediate
+  , `Nes.Apu.Proofs.fcBus_write_bits
+  , `Nes.Apu.Proofs.fcBus_units_clocked
+  , `Nes.System.Proofs.FrameCounterBus.fcBus_console_registers
+  , `Nes.System.Proofs.FrameCounterBus.fcBus_read_clears_in_step
   , `Nes.Apu.Proofs.lengthTable_values
   , `Nes.Apu.Proofs.length_halt
   , `Nes.Apu.Proofs.envelope_decay

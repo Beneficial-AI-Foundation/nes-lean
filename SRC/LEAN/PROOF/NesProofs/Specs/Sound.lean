@@ -1,5 +1,6 @@
 import PROOF.NesProofs.Apu.Dmc
 import PROOF.NesProofs.Apu.FrameCounter
+import PROOF.NesProofs.Apu.FrameCounterBus
 import PROOF.NesProofs.Apu.Mixer
 import PROOF.NesProofs.Apu.MixSample
 import PROOF.NesProofs.Apu.MixSampleOrder
@@ -33,7 +34,11 @@ theorem frame_sequencer_clocks_on_documented_cycles : NesSpec.frame_sequencer_cl
   exact ⟨@Nes.Apu.Proofs.T_APU_1_four_step,
     @Nes.Apu.Proofs.T_APU_1_five_step,
     @Nes.Apu.Proofs.T_APU_1_irq,
-    @Nes.Apu.Proofs.T_APU_1_immediate⟩
+    @Nes.Apu.Proofs.T_APU_1_immediate,
+    @Nes.Apu.Proofs.fcBus_write_bits,
+    @Nes.Apu.Proofs.fcBus_units_clocked,
+    @Nes.System.Proofs.FrameCounterBus.fcBus_console_registers,
+    @Nes.System.Proofs.FrameCounterBus.fcBus_read_clears_in_step⟩
 
 theorem tone_and_noise_units_behave_as_documented : NesSpec.tone_and_noise_units_behave_as_documented := by
   unfold NesSpec.tone_and_noise_units_behave_as_documented
