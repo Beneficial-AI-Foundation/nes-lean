@@ -34,8 +34,11 @@ def benchProgram : List (UInt16 × List UInt8) :=
              0x20, 0x20, 0x80, 0xE8, 0xD0, 0xEF, 0x88, 0xD0, 0xEC, 0x4C, 0x00, 0x80]),
    (0x8020, [0xA5, 0x10, 0xCA, 0xE8, 0x60])]
 
-/-- Flat 64 KiB memory with the benchmark program loaded. -/
-def benchMem : Mem :=
+/-- Flat 64 KiB memory with the benchmark program loaded. A function, called inside `bench`, so
+that each run gets a fresh, uniquely referenced memory that `Mem.write` can update in place. A
+top-level constant would be shared (persistent), and the first write would have to copy it.
+`never_extract` stops the compiler from hoisting the call back into such a constant. -/
+@[never_extract, noinline] def mkBenchMem (_ : Unit) : Mem :=
   benchProgram.foldl (init := Vector.replicate 65536 0) fun m (addr, bytes) =>
     (bytes.foldl (init := (m, addr)) fun (m, a) b => (m.write a b, a + 1)).1
 
@@ -48,8 +51,9 @@ def benchRun : Nat → State → Mem → UInt64 → State × Mem × UInt64
 
 def bench (n : Nat) : IO UInt32 := do
   let s0 : State := { State.init with pc := 0x8000 }
+  let mem := mkBenchMem ()
   let t0 ← IO.monoNanosNow
-  let (s, m, cyc) := benchRun n s0 benchMem 0
+  let (s, m, cyc) := benchRun n s0 mem 0
   -- force the result before stopping the clock
   let chk := s.a.toNat + s.x.toNat + s.pc.toNat + (m.read 0x0300).toNat
   if chk == 0xFFFFFFFF then IO.println "unreachable"
@@ -57,6 +61,8 @@ def bench (n : Nat) : IO UInt32 := do
   let secs := (t1 - t0).toFloat / 1.0e9
   let ips := n.toFloat / secs
   let cps := cyc.toFloat / secs
+  IO.println s!"bench: instruction-level model (Nes.Cpu.step), flat 64 KiB memory, \
+    no PPU/APU/mapper; not comparable with `nes run` frames/s"
   IO.println s!"bench: {n} instr, {cyc} cycles in {secs} s"
   IO.println s!"bench: {ips / 1.0e6} M instr/s, {cps / 1.0e6} M cycles/s, \
     {cps / 1789773.0}x NTSC realtime (final pc={s.pc} a={s.a} chk={chk})"
@@ -81,8 +87,8 @@ run: power on with <rom.nes> (iNES), run N frames (default 60, at least 1; a fra
   golden-hash definition, over the 256x240 palette-index bytes) and the frames/s achieved. Use the
   hash to check that two runs produced exactly the same picture.
   Output paths are checked before the run starts. An output that is the ROM or the input
-  script (by name, through a symbolic link, or as a hard link) is refused; other files are
-  overwritten.
+  script (by name, through a symbolic link, or as a hard link) is refused, and so are two
+  outputs that are the same file; other files are overwritten. Each option may be given once.
   --every K   write/print every K-th frame instead: out.png -> out-000120.png, ...
   --hash      print the hash of every frame (default: final frame, plus every K-th with --every)
   --input F   controller-1 script: one `frame buttons` pair per line; the buttons hold from
@@ -93,11 +99,13 @@ run: power on with <rom.nes> (iNES), run N frames (default 60, at least 1; a fra
               Example:  `0 -` / `30 S` / `32 -` / `90 AR`
   --wav F     record the APU output of the whole run (one mixer sample per CPU cycle,
               downsampled to 44.1 kHz) as a 16-bit mono WAV file.
---bench [N]: CPU-only instruction throughput benchmark (default 50 000 000 instructions).
+--bench [N]: throughput of the instruction-level CPU model (Nes.Cpu.step) on a fixed loop over a
+  flat 64 KiB memory, N instructions (default 50 000 000). No PPU, APU or mapper: it measures a
+  different model from `run`, so its NTSC ratio is not the speed of `run`.
 --version: print the program's version.
 
 Exit status: 0 done; 1 a file could not be read or written, an output was refused, or the ROM
-is not a valid game file; 2 a bad option, or an input script that is not valid."
+is not a valid game file; 2 a bad or repeated option, or an input script that is not valid."
 
 /-- Parse a button field: hex (`08`, `0x08`, `$08`) or letters `ABsSUDLR`, `-` for none. -/
 def parseButtons (s : String) : Option UInt8 :=
@@ -214,22 +222,37 @@ structure RunOpts where
   input : Option String := none
   wav : Option String := none
 
-def parseRunOpts : List String → RunOpts → Except String RunOpts
-  | [], o => .ok o
-  | "--frames" :: n :: r, o => match n.toNat? with
+/-- An error when option `opt` is already among `seen`, the options given so far. -/
+def once (seen : List String) (opt : String) : Except String Unit :=
+  if seen.contains opt then .error s!"run: {opt} given twice" else .ok ()
+
+/-- Parse the options after `run <rom>`. `seen` holds the options given so far: each may be given
+at most once, so a repeated option is an error rather than silently taking the last value. -/
+def parseRunOpts : List String → RunOpts → (seen : List String := []) → Except String RunOpts
+  | [], o, _ => .ok o
+  | "--frames" :: n :: r, o, seen => do
+    once seen "--frames"
+    match n.toNat? with
     | some k => if k == 0 then .error "--frames: N must be > 0"
-                else parseRunOpts r { o with frames := k }
+                else parseRunOpts r { o with frames := k } ("--frames" :: seen)
     | none => .error s!"--frames: bad count {n}"
-  | "--every" :: n :: r, o => match n.toNat? with
+  | "--every" :: n :: r, o, seen => do
+    once seen "--every"
+    match n.toNat? with
     | some k => if k == 0 then .error "--every: K must be > 0"
-                else parseRunOpts r { o with every := some k }
+                else parseRunOpts r { o with every := some k } ("--every" :: seen)
     | none => .error s!"--every: bad count {n}"
-  | "--png" :: p :: r, o => parseRunOpts r { o with png := some p }
-  | "--ppm" :: p :: r, o => parseRunOpts r { o with ppm := some p }
-  | "--input" :: p :: r, o => parseRunOpts r { o with input := some p }
-  | "--wav" :: p :: r, o => parseRunOpts r { o with wav := some p }
-  | "--hash" :: r, o => parseRunOpts r { o with hash := true }
-  | a :: _, _ => .error s!"run: unexpected argument `{a}`"
+  | "--png" :: p :: r, o, seen => do
+    once seen "--png"; parseRunOpts r { o with png := some p } ("--png" :: seen)
+  | "--ppm" :: p :: r, o, seen => do
+    once seen "--ppm"; parseRunOpts r { o with ppm := some p } ("--ppm" :: seen)
+  | "--input" :: p :: r, o, seen => do
+    once seen "--input"; parseRunOpts r { o with input := some p } ("--input" :: seen)
+  | "--wav" :: p :: r, o, seen => do
+    once seen "--wav"; parseRunOpts r { o with wav := some p } ("--wav" :: seen)
+  | "--hash" :: r, o, seen => do
+    once seen "--hash"; parseRunOpts r { o with hash := true } ("--hash" :: seen)
+  | a :: _, _, _ => .error s!"run: unexpected argument `{a}`"
 
 /-- `out.png` → `out-000120.png`. -/
 def numbered (path : String) (k : Nat) : String :=
@@ -302,6 +325,71 @@ def probeWrite (p : System.FilePath) : IO Unit := do
     try IO.FS.removeFile made catch _ => pure ()
   | .error _ => discard <| IO.FS.Handle.mk p .append
 
+/-- Where output `p` lands, for comparing outputs with each other: an existing file through any
+symbolic link (`IO.FS.realPath`); a new file as its resolved folder joined with its name; failing
+that, the path made absolute. Spellings such as `x.png`, `./x.png` and `/full/path/x.png` agree. -/
+def outTarget (p : System.FilePath) : IO System.FilePath := do
+  if let some r ← resolve? p then return r
+  let dir := p.parent.getD "."
+  if let (some d, some name) := (← resolve? dir, p.fileName) then return d / name
+  if p.isAbsolute then return p else return (← IO.currentDir) / p
+
+/-- Where the numbered files of output `p` land (`--every`): its folder, resolved, joined with its
+name. The numbered files are new names in that folder, so `p` itself is not followed as a link. -/
+def outBase (p : System.FilePath) : IO System.FilePath := do
+  let dir := p.parent.getD "."
+  if let (some d, some name) := (← resolve? dir, p.fileName) then return d / name
+  if p.isAbsolute then return p else return (← IO.currentDir) / p
+
+/-- The frame number `k` with `numbered base k = q`, if `q` has that form: the digits after the
+last `-` of its name without the extension. Only a candidate; the caller checks it. -/
+def numberOf? (q : System.FilePath) : Option Nat :=
+  ((q.withExtension "").fileName.getD "" |>.splitOn "-").getLast?.bind String.toNat?
+
+/-- An output option as the run will write it: one file, or (with `--every K`) the numbered files
+of a base path for frames `K, 2K, …` up to `frames`. -/
+inductive OutFiles where
+  | one (target : System.FilePath) (md : Option IO.FS.Metadata)
+  | numbered (base : System.FilePath) (every frames : Nat)
+
+/-- Why two outputs collide, or `none`. Two single files collide when they resolve to one path,
+or are hard links to one file. Two numbered families collide when their bases agree. A single file
+collides with a numbered family when it is one of the family's files. -/
+def collide : OutFiles → OutFiles → Option String
+  | .one a ma, .one b mb =>
+    if samePath a b then some "" else
+    match ma, mb with
+    | some ma, some mb => if sameLinkedFile ma mb then some "" else none
+    | _, _ => none
+  | .numbered a e f, .numbered b _ _ => if e ≤ f && samePath a b then some "" else none
+  | .numbered base e f, .one q _ | .one q _, .numbered base e f =>
+    match numberOf? q with
+    | some k =>
+      if 0 < k && k ≤ f && k % e == 0 && samePath (numbered base.toString k) q then
+        some s!" for frame {k}"
+      else none
+    | none => none
+
+/-- Refuse two output options that would write the same file: one would silently replace the
+other. Returns the error line for the first clash, naming both options. -/
+def outputClash (o : RunOpts) : IO (Option String) := do
+  let mut outs : List (String × String × OutFiles) := []
+  for (opt, p?, family) in [("--png", o.png, true), ("--ppm", o.ppm, true), ("--wav", o.wav, false)] do
+    if let some p := p? then
+      let f ← match family, o.every with
+        | true, some e => pure (OutFiles.numbered (← outBase p) e o.frames)
+        | _, _ => do
+          let md := match ← (p : System.FilePath).metadata.toBaseIO with
+            | .ok md => if md.type matches .file then some md else none
+            | .error _ => none
+          pure (OutFiles.one (← outTarget p) md)
+      for (opt', p', f') in outs do
+        if let some detail := collide f' f then
+          return some s!"{opt} {p}: is also the {opt'} {p'} output{detail}; \
+            give each output its own file"
+      outs := outs ++ [(opt, p, f)]
+  return none
+
 /-- Write an output file, unless it would replace a file the run reads. A failed write (a full
 disk, say) names the file. -/
 def writeOut (reads : List ReadFile) (opt p : String) (data : ByteArray) :
@@ -348,6 +436,8 @@ def runRom (o : RunOpts) : IO UInt32 := do
   let firstName (p : String) : Option String := match o.every with
     | some e => if e ≤ o.frames then some (numbered p e) else none
     | none => some p
+  if let some msg ← outputClash o then
+    IO.eprintln s!"run: {msg}"; return 1
   let outs := [("--png", o.png.bind firstName), ("--ppm", o.ppm.bind firstName), ("--wav", o.wav)]
   for (opt, p?) in outs do
     if let some p := p? then
