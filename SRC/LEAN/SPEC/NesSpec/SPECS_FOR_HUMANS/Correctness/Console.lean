@@ -119,15 +119,7 @@ end Nes.System.Proofs.Determinism
 
 namespace Nes.System.Proofs.Determinism
 open Nes.System
-/-- One part of `NesSpec.runs_are_determined_by_inputs`: For a recorded input script, the console state after the first k frames depends only on the first k inputs of the script. -/
-def _root_.NesSpec.Parts.runs_are_determined_by_inputs.T_REF_4_script_state : Prop :=
-  ∀ {α : Type} (obs : Nes → α) (k : Nat) (n : Nes) (s₁ s₂ : List (UInt8 × UInt8)) (h : s₁.take k = s₂.take k),
-    (Nes.runScript obs n (s₁.take k)).1 = (Nes.runScript obs n (s₂.take k)).1
-end Nes.System.Proofs.Determinism
-
-namespace Nes.System.Proofs.Determinism
-open Nes.System
-/-- One part of `NesSpec.runs_are_determined_by_inputs`: Replaying an input script reproduces the recorded frame fingerprints: two scripts that agree on their first k inputs give the same fingerprints for the first k frames. -/
+/-- One part of `NesSpec.runs_are_determined_by_inputs`: Two input scripts that agree on their first k inputs, run from the same state, give the same frame fingerprints for the first k frames. -/
 def _root_.NesSpec.Parts.runs_are_determined_by_inputs.T_REF_4_hashes : Prop :=
   ∀ (k : Nat) (n : Nes) (s₁ s₂ : List (UInt8 × UInt8)) (h : s₁.take k = s₂.take k),
     ((Nes.runScriptHashes n s₁).2).take k = ((Nes.runScriptHashes n s₂).2).take k
@@ -135,21 +127,31 @@ end Nes.System.Proofs.Determinism
 
 namespace Nes.System.Proofs.Determinism
 open Nes.System
-/-- One part of `NesSpec.runs_are_determined_by_inputs`: A run is fully determined by the starting state and the input script: replaying the same script from the same state gives the same result. -/
-def _root_.NesSpec.Parts.runs_are_determined_by_inputs.T_REF_4_replay : Prop :=
+/-- One part of `NesSpec.runs_are_determined_by_inputs`: Frame k of a run starts from the state after the first k frames, with both controllers set from input k, and is one frame run from there. -/
+def _root_.NesSpec.Parts.runs_are_determined_by_inputs.T_REF_4_inputs_applied : Prop :=
+  ∀ (k : Nat) (input : Nat → UInt8 × UInt8) (n : Nes),
+    Nes.runFrames (k + 1) input n =
+      ({ (Nes.runFrames k input n) with
+          pads := (Nes.runFrames k input n).pads.setButtons (input k).1 (input k).2 }).runFrame
+end Nes.System.Proofs.Determinism
+
+namespace Nes.System.Proofs.Determinism
+open Nes.System
+/-- One part of `NesSpec.runs_are_determined_by_inputs`: Running an input script ends in the same console state as the frame-by-frame run whose input for frame i is the script's i-th entry, for as many frames as the script has entries. -/
+def _root_.NesSpec.Parts.runs_are_determined_by_inputs.runScript_eq_runFrames : Prop :=
   ∀ {α : Type} (obs : Nes → α) (n : Nes) (s : List (UInt8 × UInt8)),
-    Nes.runScript obs n s = Nes.runScript obs n s
+    (Nes.runScript obs n s).1 = n.runFrames s.length (fun i => s.getD i (0, 0))
 end Nes.System.Proofs.Determinism
 
 /--PRIMARY SPEC
-A run is fully determined by the starting state and the controller inputs: the first k frames depend only on the first k inputs, a long run is a short run continued, and replaying a recorded input script reproduces the recorded frame fingerprints.
+Two runs from the same state whose first k controller inputs agree are in the same state after k frames, two input scripts that agree on their first k entries give the same frame fingerprints for the first k frames, and a run of k + m frames is the run of k frames continued for m more. Each frame of a run first sets both controllers from that frame's input and then runs one frame. Running an input script ends in the same console state as that frame-by-frame run with the script's entries as the inputs.
 -/
 def NesSpec.runs_are_determined_by_inputs : Prop :=
   NesSpec.Parts.runs_are_determined_by_inputs.T_REF_4_prefix
   ∧ NesSpec.Parts.runs_are_determined_by_inputs.T_REF_4_split
-  ∧ NesSpec.Parts.runs_are_determined_by_inputs.T_REF_4_script_state
   ∧ NesSpec.Parts.runs_are_determined_by_inputs.T_REF_4_hashes
-  ∧ NesSpec.Parts.runs_are_determined_by_inputs.T_REF_4_replay
+  ∧ NesSpec.Parts.runs_are_determined_by_inputs.T_REF_4_inputs_applied
+  ∧ NesSpec.Parts.runs_are_determined_by_inputs.runScript_eq_runFrames
 
 namespace Nes.System.Proofs
 open Nes.System Nes.Ppu Nes.Bus
