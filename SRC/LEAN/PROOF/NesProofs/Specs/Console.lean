@@ -1,5 +1,6 @@
 import CODE.Nes.System.Nes
 import PROOF.NesProofs.Bus.Mirroring
+import PROOF.NesProofs.Bus.MirroringBus
 import PROOF.NesProofs.Input.Controller
 import PROOF.NesProofs.Input.ControllerBus
 import PROOF.NesProofs.Specs.SecondaryFrameRunner
@@ -72,6 +73,14 @@ theorem memory_map_mirrors_as_on_console : NesSpec.memory_map_mirrors_as_on_cons
     @Nes.Bus.Proofs.T_BUS_1_ciram_horizontal,
     @Nes.Bus.Proofs.T_BUS_1_ciram_vertical,
     @Nes.Bus.Proofs.T_BUS_1_ciram_singleLow,
-    @Nes.Bus.Proofs.T_BUS_1_ciram_singleHigh⟩
+    @Nes.Bus.Proofs.T_BUS_1_ciram_singleHigh,
+    @Nes.System.Proofs.MirroringBus.T_BUS_1_ram_bus,
+    @Nes.System.Proofs.MirroringBus.T_BUS_1_ppuReg_bus,
+    @Nes.System.Proofs.MirroringBus.T_BUS_1_ppuReg_select,
+    @Nes.System.Proofs.MirroringBus.T_BUS_1_ppu_bus_wrap,
+    @Nes.System.Proofs.MirroringBus.T_BUS_1_nametable_bus,
+    @Nes.System.Proofs.MirroringBus.T_BUS_1_palette_index,
+    @Nes.System.Proofs.MirroringBus.T_BUS_1_palette_bus,
+    @Nes.System.Proofs.MirroringBus.T_BUS_1_fourScreen_as_vertical⟩
 
 end NesProofs
