@@ -1,3 +1,4 @@
+import PROOF.NesProofs.Cpu.AddressingParts
 import PROOF.NesProofs.Cpu.Alu
 import PROOF.NesProofs.Cpu.AluRotate
 import PROOF.NesProofs.Cpu.AluStd
@@ -13,6 +14,7 @@ import PROOF.NesProofs.Cpu.Refinement.SuffixRmw
 import PROOF.NesProofs.Cpu.Refinement.SuffixStack
 import PROOF.NesProofs.Cpu.Stack
 import PROOF.NesProofs.Specs.SecondaryFrameRunner
+import PROOF.NesProofs.Specs.SecondaryMemoryAddressing
 import PROOF.NesProofs.System.Interrupts
 import SPEC.NesSpec.SPECS_FOR_HUMANS.Correctness.Processor
 
@@ -124,7 +126,14 @@ theorem addresses_and_cycle_counts_as_documented : NesSpec.addresses_and_cycle_c
     @Nes.Cpu.Proofs.T_CPU_5_step_cycles,
     @Nes.Cpu.Proofs.T_CPU_5_step_cycles_branch,
     @Nes.Cpu.Proofs.T_CPU_5_pc_wrap,
-    @Nes.Cpu.Proofs.T_CPU_5_branchTarget⟩
+    @Nes.Cpu.Proofs.T_CPU_5_branchTarget,
+    T_CPU_5_pageCross,
+    @Nes.Cpu.Proofs.T_CPU_5_resolve_zp,
+    @Nes.Cpu.Proofs.T_CPU_5_resolve_rel,
+    @Nes.Cpu.Proofs.T_CPU_5_step_branch_pc,
+    Nes.Cpu.Proofs.T_CPU_5_micro_zp,
+    @Nes.Cpu.Proofs.T_CPU_5_micro_abs,
+    Nes.Cpu.Proofs.T_CPU_5_micro_branch⟩
 
 theorem stack_pull_returns_pushed_byte : NesSpec.stack_pull_returns_pushed_byte := by
   unfold NesSpec.stack_pull_returns_pushed_byte

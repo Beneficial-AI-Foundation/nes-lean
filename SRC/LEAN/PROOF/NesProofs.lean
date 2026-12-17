@@ -2,6 +2,7 @@
 import CODE.Nes
 import SPEC.NesSpec
 import PROOF.NesProofs.Cpu.Decode
+import PROOF.NesProofs.Cpu.AddressingParts
 import PROOF.NesProofs.Cpu.DecodeHalt
 import PROOF.NesProofs.Cpu.Alu
 import PROOF.NesProofs.Cpu.AluStd

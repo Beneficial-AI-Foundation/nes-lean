@@ -25,6 +25,7 @@ import SPEC.NesSpec.Model.System.Clock
 import SPEC.NesSpec.Model.System.Dma
 import SPEC.NesSpec.Model.System.Interrupts
 import SPEC.NesSpec.SECONDARY_SPECS.FrameRunner
+import SPEC.NesSpec.SECONDARY_SPECS.MemoryAddressing
 
 -- Hypotheses are named as in the original theorems, even where the statement does not use the name.
 set_option linter.unusedVariables false
@@ -963,8 +964,79 @@ def _root_.NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_branch
     else (pc.toNat + off.toNat + 65280) % 65536
 end Nes.Cpu.Proofs
 
+namespace Nes.Cpu.Proofs
+open Nes Nes.Cpu
+/-- One part of `NesSpec.addresses_and_cycle_counts_as_documented`: The instruction-level address resolver computes the zero-page indexed modes and the (zero page,X) pointer mode from the operand byte after the opcode with the zero-page rules, and reports no page crossing for them. -/
+def _root_.NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_resolve_zp : Prop :=
+  ∀ (s : State) (m : Mem),
+    resolve s m .zpx = (zpIndexed (m.read (s.pc + 1)) s.x, false) ∧
+    resolve s m .zpy = (zpIndexed (m.read (s.pc + 1)) s.y, false) ∧
+    resolve s m .indx = (zpPtr m (m.read (s.pc + 1) + s.x), false)
+end Nes.Cpu.Proofs
+
+namespace Nes.Cpu.Proofs
+open Nes Nes.Cpu
+/-- One part of `NesSpec.addresses_and_cycle_counts_as_documented`: For a branch, the instruction-level address resolver gives the branch target counted from the next instruction, and reports a page crossing exactly when the target lies in a different 256-byte page than the next instruction. -/
+def _root_.NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_resolve_rel : Prop :=
+  ∀ (s : State) (m : Mem),
+    (resolve s m .rel).1 = branchTarget (s.pc + 2) (m.read (s.pc + 1)) ∧
+    ((resolve s m .rel).2 = true ↔
+      (resolve s m .rel).1.toNat / 256 ≠ (s.pc + 2).toNat / 256)
+end Nes.Cpu.Proofs
+
+namespace Nes.Cpu.Proofs
+open Nes Nes.Cpu
+/-- One part of `NesSpec.addresses_and_cycle_counts_as_documented`: One instruction-level step of a running processor on a branch instruction moves the program counter to the branch target when the branch condition holds, and to the next instruction (two bytes on) otherwise. -/
+def _root_.NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_step_branch_pc : Prop :=
+  ∀ (s : State) (m : Mem) (hh : s.halted = false) (hrel : (decode (m.read s.pc)).mode = .rel),
+    (step s m).1.pc = if branchCond s (decode (m.read s.pc)).instr
+      then branchTarget (s.pc + 2) (m.read (s.pc + 1)) else s.pc + 2
+end Nes.Cpu.Proofs
+
+namespace Nes.Cpu.Proofs
+open Nes Nes.Cpu
+/-- One part of `NesSpec.addresses_and_cycle_counts_as_documented`: In the cycle-level model, the zero-page indexing steps add X or Y within page 0, and the step that reads a pointer's high byte reads it from the next zero-page address, wrapping from 255 back to 0. -/
+def _root_.NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_micro_zp : Prop :=
+  (∀ (ms : MicroState) (v : UInt8),
+    (ms.exec .zpIndexX v).addr = zpIndexed (UInt16.lo ms.addr) ms.cpu.x ∧
+    (ms.exec .zpIndexY v).addr = zpIndexed (UInt16.lo ms.addr) ms.cpu.y) ∧
+  (∀ (ms : MicroState), ms.pos ≠ 0 → (ms.curOp = .ptrHi ∨ ms.curOp = .ptrHiY) →
+    ms.busOp = .read (zpIndexed (UInt16.lo ms.addr) 1))
+end Nes.Cpu.Proofs
+
+namespace Nes.Cpu.Proofs
+open Nes Nes.Cpu
+/-- One part of `NesSpec.addresses_and_cycle_counts_as_documented`: In the cycle-level model, the steps that finish an absolute,X, absolute,Y or (zero page),Y address compute the address and the page-crossing flag exactly as absolute indexed addressing does. -/
+def _root_.NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_micro_abs : Prop :=
+  ∀ (ms : MicroState) (v : UInt8),
+    ((ms.exec .fetchHiX v).addr, (ms.exec .fetchHiX v).crossed) =
+      absIndexed (UInt16.ofLoHi ms.data v) ms.cpu.x ∧
+    ((ms.exec .fetchHiY v).addr, (ms.exec .fetchHiY v).crossed) =
+      absIndexed (UInt16.ofLoHi ms.data v) ms.cpu.y ∧
+    ((ms.exec .ptrHiY v).addr, (ms.exec .ptrHiY v).crossed) =
+      absIndexed (UInt16.ofLoHi ms.data v) ms.cpu.y
+end Nes.Cpu.Proofs
+
+namespace Nes.Cpu.Proofs
+open Nes Nes.Cpu
+/-- One part of `NesSpec.addresses_and_cycle_counts_as_documented`: In the cycle-level model, every branch instruction runs three steps: the first reads the offset, moves the program counter on and computes the target and whether it is on another page; the second is skipped unless the branch is taken and sets the low byte of the program counter; the third is skipped unless the branch is taken to another page and sets the whole target. -/
+def _root_.NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_micro_branch : Prop :=
+  (∀ op : UInt8, (decode op).mode = .rel → uops op = #[.branchFetch, .branchTaken, .branchFixup]) ∧
+  (∀ (ms : MicroState) (v : UInt8),
+    (ms.exec .branchFetch v).cpu.pc = ms.cpu.pc + 1 ∧
+    (ms.exec .branchFetch v).addr = branchTarget (ms.exec .branchFetch v).cpu.pc v ∧
+    ((ms.exec .branchFetch v).crossed = true ↔
+      (ms.exec .branchFetch v).addr.toNat / 256 ≠ (ms.exec .branchFetch v).cpu.pc.toNat / 256)) ∧
+  (∀ (ms : MicroState),
+    ms.skips .branchTaken = !branchCond ms.cpu (decode ms.op).instr ∧
+    ms.skips .branchFixup = !(branchCond ms.cpu (decode ms.op).instr && ms.crossed)) ∧
+  (∀ (ms : MicroState) (v : UInt8),
+    (ms.exec .branchTaken v).cpu.pc = UInt16.ofLoHi (UInt16.lo ms.addr) (UInt16.hi ms.cpu.pc) ∧
+    (ms.exec .branchFixup v).cpu.pc = ms.addr)
+end Nes.Cpu.Proofs
+
 /--PRIMARY SPEC
-Addresses are computed as on the real chip: zero-page addresses and pointers wrap within the first 256 bytes, indexed addresses report page crossings correctly, branches jump forward or backward by their offset, and the program counter wraps from $FFFF to $0000. In the instruction-level model, executing an instruction takes the table's cycle count plus the documented extra cycles for page crossings and taken branches.
+Addresses are computed as on the real chip: zero-page addresses and pointers wrap within the first 256 bytes, indexed addresses report page crossings correctly, branches jump forward or backward by their offset, and the program counter wraps from $FFFF to $0000. The instruction-level model's address resolver uses these rules for every indexed mode and for branches, and one instruction step leaves a branch at its target when taken and at the next instruction otherwise; the cycle-level model's indexing, pointer and branch steps compute the same addresses and page-crossing flags. In the instruction-level model, executing an instruction takes the table's cycle count plus the documented extra cycles for page crossings and taken branches; in the cycle-level model a branch's second step is skipped unless the branch is taken, and its third unless it is taken to another page.
 -/
 def NesSpec.addresses_and_cycle_counts_as_documented : Prop :=
   NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_zp_page0
@@ -975,6 +1047,13 @@ def NesSpec.addresses_and_cycle_counts_as_documented : Prop :=
   ∧ NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_step_cycles_branch
   ∧ NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_pc_wrap
   ∧ NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_branchTarget
+  ∧ NesSpec.T_CPU_5_pageCross
+  ∧ NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_resolve_zp
+  ∧ NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_resolve_rel
+  ∧ NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_step_branch_pc
+  ∧ NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_micro_zp
+  ∧ NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_micro_abs
+  ∧ NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_micro_branch
 
 namespace Nes.Cpu.Proofs
 open Nes Nes.Cpu
