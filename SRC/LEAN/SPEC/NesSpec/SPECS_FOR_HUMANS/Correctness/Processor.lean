@@ -1076,9 +1076,25 @@ def _root_.NesSpec.Parts.stack_pull_returns_pushed_byte.T_CPU_6_pha_pla : Prop :
     r2.2.1 = m.write (stackAddr s.sp) s.a ∧ r1.2.2 + r2.2.2 = 7
 end Nes.Cpu.Proofs
 
+namespace Nes.Cpu.Proofs
+open Nes Nes.Cpu
+/-- One part of `NesSpec.stack_pull_returns_pushed_byte`: On the clocked core the console runs, with flat memory and the interrupt lines idle, PHA followed by PLA from an instruction boundary (no interrupt sequence requested, no RESET request, no NMI edge latched) takes 7 cycles and ends at the next boundary with no interrupt requested, the processor as after the two instructions (program counter past both, zero and negative flags set from the accumulator) and the accumulator written to the stack cell. This assumes the PLA instruction is not stored in that stack cell. -/
+def _root_.NesSpec.Parts.stack_pull_returns_pushed_byte.T_CPU_6_pha_pla_core : Prop :=
+  ∀ (c : Core) (m : Mem), c.ms.pos = 0 → c.ms.intPending = false → c.ms.cpu.halted = false →
+    m.read c.ms.cpu.pc = 0x48 → m.read (c.ms.cpu.pc + 1) = 0x68 →
+    c.ms.cpu.pc + 1 ≠ stackAddr c.ms.cpu.sp →
+    c.ints.resetPending = false → c.ints.nmiPending = false →
+    (Core.runCycles 7 c Core.idle m).1.ms.pos = 0 ∧
+    (Core.runCycles 7 c Core.idle m).1.ms.intPending = false ∧
+    (Core.runCycles 7 c Core.idle m).1.ms.cpu =
+      ({ c.ms.cpu with pc := c.ms.cpu.pc + 2 }).setZN c.ms.cpu.a ∧
+    (Core.runCycles 7 c Core.idle m).2 = m.write (stackAddr c.ms.cpu.sp) c.ms.cpu.a
+end Nes.Cpu.Proofs
+
 /--PRIMARY SPEC
-Pushing a byte on the stack and pulling it again gives back the byte and the processor state, and changes only that stack cell. PHA followed by PLA restores the processor apart from moving past both instructions and setting the zero and negative flags, in 7 cycles (provided the PLA instruction itself is not stored in the stack cell written).
+Pushing a byte on the stack and pulling it again gives back the byte and the processor state, and changes only that stack cell. PHA followed by PLA restores the processor apart from moving past both instructions and setting the zero and negative flags, in 7 cycles (provided the PLA instruction itself is not stored in the stack cell written). The clocked core the console runs does the same in 7 cycles on flat memory with the interrupt lines idle, from an instruction boundary with no interrupt pending, and ends at the next instruction boundary with no interrupt requested.
 -/
 def NesSpec.stack_pull_returns_pushed_byte : Prop :=
   NesSpec.Parts.stack_pull_returns_pushed_byte.T_CPU_6_pull_push
   ∧ NesSpec.Parts.stack_pull_returns_pushed_byte.T_CPU_6_pha_pla
+  ∧ NesSpec.Parts.stack_pull_returns_pushed_byte.T_CPU_6_pha_pla_core

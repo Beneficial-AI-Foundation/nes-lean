@@ -10,6 +10,7 @@ import PROOF.NesProofs.Cpu.AluRotate
 import PROOF.NesProofs.Cpu.Isa
 import PROOF.NesProofs.Cpu.Conformance
 import PROOF.NesProofs.Cpu.Stack
+import PROOF.NesProofs.Cpu.StackCore
 import PROOF.NesProofs.Cpu.Refinement
 import PROOF.NesProofs.Cpu.Refinement.CoreRuns
 import PROOF.NesProofs.Cpu.Interrupts
