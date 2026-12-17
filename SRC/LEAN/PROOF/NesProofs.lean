@@ -12,6 +12,7 @@ import PROOF.NesProofs.Cpu.Refinement
 import PROOF.NesProofs.Cpu.Refinement.CoreRuns
 import PROOF.NesProofs.Cpu.Interrupts
 import PROOF.NesProofs.Cpu.InterruptsHijack
+import PROOF.NesProofs.Cpu.InterruptsHijackIrq
 import PROOF.NesProofs.Cpu.InterruptsLatency
 import PROOF.NesProofs.Cpu.InterruptsMasking
 import PROOF.NesProofs.Input.Controller

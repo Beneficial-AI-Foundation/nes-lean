@@ -148,6 +148,7 @@ def registry : List Name :=
   , `Nes.Cpu.Proofs.runSched_add
   , `Nes.Cpu.Proofs.T_CPU_7_hijack_mid
   , `Nes.Cpu.Proofs.T_CPU_7_hijack_late
+  , `Nes.Cpu.Proofs.T_CPU_7_hijack_irq
   , `Nes.Cpu.Proofs.hj_quiet_run
   , `Nes.Cpu.Proofs.T_CPU_7_irq_masked_opcode
   , `Nes.Cpu.Proofs.T_CPU_7_irq_masked_any
