@@ -50,6 +50,7 @@ import PROOF.NesProofs.System.CartBus
 import PROOF.NesProofs.System.CartridgeKept
 import PROOF.NesProofs.Apu.Dmc
 import PROOF.NesProofs.Apu.FrameCounter
+import PROOF.NesProofs.Apu.FrameCounterBus
 import PROOF.NesProofs.Apu.Units
 import PROOF.NesProofs.Apu.UnitsParts
 import PROOF.NesProofs.Apu.Mixer
