@@ -8,8 +8,8 @@ import SPEC.NesSpec.SPECS_FOR_HUMANS.Correctness.ProgramReasoning
 
 namespace NesProofs
 
-theorem program_reasoning_rules : NesSpec.program_reasoning_rules := by
-  unfold NesSpec.program_reasoning_rules
+theorem program_proof_rules_are_sound : NesSpec.program_proof_rules_are_sound := by
+  unfold NesSpec.program_proof_rules_are_sound
   exact ⟨@Nes.Hoare.Triple.conseq,
     @Nes.Hoare.Triple.frame,
     @Nes.Hoare.Triple.branch,
@@ -17,8 +17,8 @@ theorem program_reasoning_rules : NesSpec.program_reasoning_rules := by
     @Nes.Hoare.Triple.wp_step,
     @Nes.Hoare.Triple.sound⟩
 
-theorem example_programs : NesSpec.example_programs := by
-  unfold NesSpec.example_programs
+theorem example_programs_are_correct : NesSpec.example_programs_are_correct := by
+  unfold NesSpec.example_programs_are_correct
   exact ⟨@Nes.Hoare.ex_lda_sta,
     @Nes.Hoare.Examples.hb_region_ntsc,
     @Nes.Hoare.Examples.hb_region_pal,

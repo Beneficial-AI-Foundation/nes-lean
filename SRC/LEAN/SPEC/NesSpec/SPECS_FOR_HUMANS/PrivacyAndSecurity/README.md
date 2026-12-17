@@ -29,7 +29,7 @@ Privacy (no spec yet):
 - *Nothing is written to a file unless the user asks for it.* Not proved. `nes run` writes the
   frames, hashes and audio the user names on the command line; that this is the only output is
   not stated in Lean.
-- *A save state contains only the console state.* Partly covered by `save_states` (Correctness, Console: the
+- *A save state contains only the console state.* Partly covered by `save_then_load_restores_state` (Correctness, Console: the
   save file round-trips to exactly the console state), but no spec says the file holds nothing else
   about the user.
 

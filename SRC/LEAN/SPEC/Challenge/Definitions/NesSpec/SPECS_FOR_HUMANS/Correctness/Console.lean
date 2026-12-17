@@ -37,8 +37,8 @@ it, so every name in it means exactly what it means there; the spec itself is `N
 
 namespace Nes.System.Proofs
 open Nes.System Nes.Ppu Nes.Ppu.Proofs Nes.Bus
-/-- One part of `NesSpec.clocks_and_frames`: If the console's clocks start in step (the picture chip at three dots per processor cycle, the sound chip in step with the processor), they stay in step after any number of cycles, and the processor cycle counter advances by exactly the number of cycles run. -/
-def _root_.NesSpec.Parts.clocks_and_frames.T_SYS_1_clock : Prop :=
+/-- One part of `NesSpec.clocks_stay_in_step_and_count_frames`: If the console's clocks start in step (the picture chip at three dots per processor cycle, the sound chip in step with the processor), they stay in step after any number of cycles, and the processor cycle counter advances by exactly the number of cycles run. -/
+def _root_.NesSpec.Parts.clocks_stay_in_step_and_count_frames.T_SYS_1_clock : Prop :=
   ∀ (k : Nat) (n : Nes) (h : ClockInv n.clock),
     ClockInv (Nes.runCycles k n).clock ∧
     (Nes.runCycles k n).clock.cpuCycles = n.clock.cpuCycles + k.toUInt64
@@ -46,24 +46,24 @@ end Nes.System.Proofs
 
 namespace Nes.System.Proofs
 open Nes.System Nes.Ppu Nes.Ppu.Proofs Nes.Bus
-/-- One part of `NesSpec.clocks_and_frames`: At power-on the console's clocks are in step (all counters start at zero). -/
-def _root_.NesSpec.Parts.clocks_and_frames.T_SYS_1_powerOn : Prop :=
+/-- One part of `NesSpec.clocks_stay_in_step_and_count_frames`: At power-on the console's clocks are in step (all counters start at zero). -/
+def _root_.NesSpec.Parts.clocks_stay_in_step_and_count_frames.T_SYS_1_powerOn : Prop :=
   ∀ (cart : Nes.Cart.Cart),
     ClockInv (Nes.powerOn cart).clock
 end Nes.System.Proofs
 
 namespace Nes.System.Proofs
 open Nes.System Nes.Ppu Nes.Ppu.Proofs Nes.Bus
-/-- One part of `NesSpec.clocks_and_frames`: From any state whose picture-chip counters are in range, running k frames advances the frame counter by exactly k, for any controller input. -/
-def _root_.NesSpec.Parts.clocks_and_frames.T_SYS_3_frames : Prop :=
+/-- One part of `NesSpec.clocks_stay_in_step_and_count_frames`: From any state whose picture-chip counters are in range, running k frames advances the frame counter by exactly k, for any controller input. -/
+def _root_.NesSpec.Parts.clocks_stay_in_step_and_count_frames.T_SYS_3_frames : Prop :=
   ∀ (k : Nat) (input : Nat → UInt8 × UInt8) (n : Nes) (hv : Valid n.ppu),
     (n.runFrames k input).frame = n.frame + k.toUInt64 ∧ Valid (n.runFrames k input).ppu
 end Nes.System.Proofs
 
 namespace Nes.System.Nes
 open Nes.Bus Nes.Cart
-/-- One part of `NesSpec.clocks_and_frames`: Running a frame while also producing sound runs the console exactly as running the frame without sound. -/
-def _root_.NesSpec.Parts.clocks_and_frames.runFrameAudio_fst : Prop :=
+/-- One part of `NesSpec.clocks_stay_in_step_and_count_frames`: Running a frame while also producing sound runs the console exactly as running the frame without sound. -/
+def _root_.NesSpec.Parts.clocks_stay_in_step_and_count_frames.runFrameAudio_fst : Prop :=
   ∀ (n : Nes) (ds : Frontend.Downsampler) (fuel : Nat),
     (n.runFrameAudio ds fuel).1 = n.runFrame fuel
 end Nes.System.Nes
@@ -71,24 +71,24 @@ end Nes.System.Nes
 /--PRIMARY SPEC
 The console's clocks start in step and stay in step (three picture dots per processor cycle); from a state whose picture-chip counters are in range, running k frames advances the frame counter by exactly k; and producing sound does not change how a frame runs.
 -/
-def NesSpec.clocks_and_frames : Prop :=
-  NesSpec.Parts.clocks_and_frames.T_SYS_1_clock
-  ∧ NesSpec.Parts.clocks_and_frames.T_SYS_1_powerOn
-  ∧ NesSpec.Parts.clocks_and_frames.T_SYS_3_frames
-  ∧ NesSpec.Parts.clocks_and_frames.runFrameAudio_fst
+def NesSpec.clocks_stay_in_step_and_count_frames : Prop :=
+  NesSpec.Parts.clocks_stay_in_step_and_count_frames.T_SYS_1_clock
+  ∧ NesSpec.Parts.clocks_stay_in_step_and_count_frames.T_SYS_1_powerOn
+  ∧ NesSpec.Parts.clocks_stay_in_step_and_count_frames.T_SYS_3_frames
+  ∧ NesSpec.Parts.clocks_stay_in_step_and_count_frames.runFrameAudio_fst
 
 namespace Nes.System.Proofs.SaveState
 open Nes.System Nes.System.SaveState
-/-- One part of `NesSpec.save_states`: Saving the complete state of the console and loading it again (with the same game) gives back exactly the same state. -/
-def _root_.NesSpec.Parts.save_states.T_REF_3_roundtrip : Prop :=
+/-- One part of `NesSpec.save_then_load_restores_state`: Saving the complete state of the console and loading it again (with the same game) gives back exactly the same state. -/
+def _root_.NesSpec.Parts.save_then_load_restores_state.T_REF_3_roundtrip : Prop :=
   ∀ (n : Nes),
     Nes.deserialize n.cart.rom n.serialize = some n
 end Nes.System.Proofs.SaveState
 
 namespace Nes.System.Proofs.SaveState
 open Nes.System Nes.System.SaveState
-/-- One part of `NesSpec.save_states`: Two console states running the same game that produce the same save file are the same state. -/
-def _root_.NesSpec.Parts.save_states.T_REF_3_injective : Prop :=
+/-- One part of `NesSpec.save_then_load_restores_state`: Two console states running the same game that produce the same save file are the same state. -/
+def _root_.NesSpec.Parts.save_then_load_restores_state.T_REF_3_injective : Prop :=
   ∀ {a b : Nes} (hrom : a.cart.rom = b.cart.rom) (h : a.serialize = b.serialize),
     a = b
 end Nes.System.Proofs.SaveState
@@ -96,46 +96,46 @@ end Nes.System.Proofs.SaveState
 /--PRIMARY SPEC
 Saving the complete state of the console and loading it again with the same game gives back exactly the same state, and two different states running the same game never produce the same save file.
 -/
-def NesSpec.save_states : Prop :=
-  NesSpec.Parts.save_states.T_REF_3_roundtrip
-  ∧ NesSpec.Parts.save_states.T_REF_3_injective
+def NesSpec.save_then_load_restores_state : Prop :=
+  NesSpec.Parts.save_then_load_restores_state.T_REF_3_roundtrip
+  ∧ NesSpec.Parts.save_then_load_restores_state.T_REF_3_injective
 
 namespace Nes.System.Proofs.Determinism
 open Nes.System
-/-- One part of `NesSpec.replay`: The first k frames of a run depend only on the first k controller inputs. -/
-def _root_.NesSpec.Parts.replay.T_REF_4_prefix : Prop :=
+/-- One part of `NesSpec.runs_are_determined_by_inputs`: The first k frames of a run depend only on the first k controller inputs. -/
+def _root_.NesSpec.Parts.runs_are_determined_by_inputs.T_REF_4_prefix : Prop :=
   ∀ {k : Nat} {s₁ s₂ : Nat → UInt8 × UInt8} (n : Nes) (h : ∀ i < k, s₁ i = s₂ i),
     n.runFrames k s₁ = n.runFrames k s₂
 end Nes.System.Proofs.Determinism
 
 namespace Nes.System.Proofs.Determinism
 open Nes.System
-/-- One part of `NesSpec.replay`: Running k + m frames is the same as running k frames and then m more frames from where the first run ended, with the inputs from frame k on. -/
-def _root_.NesSpec.Parts.replay.T_REF_4_split : Prop :=
+/-- One part of `NesSpec.runs_are_determined_by_inputs`: Running k + m frames is the same as running k frames and then m more frames from where the first run ended, with the inputs from frame k on. -/
+def _root_.NesSpec.Parts.runs_are_determined_by_inputs.T_REF_4_split : Prop :=
   ∀ (s : Nat → UInt8 × UInt8) (k m : Nat) (n : Nes),
     n.runFrames (k + m) s = Nes.runFrames.go s k m (n.runFrames k s)
 end Nes.System.Proofs.Determinism
 
 namespace Nes.System.Proofs.Determinism
 open Nes.System
-/-- One part of `NesSpec.replay`: For a recorded input script, the console state after the first k frames depends only on the first k inputs of the script. -/
-def _root_.NesSpec.Parts.replay.T_REF_4_script_state : Prop :=
+/-- One part of `NesSpec.runs_are_determined_by_inputs`: For a recorded input script, the console state after the first k frames depends only on the first k inputs of the script. -/
+def _root_.NesSpec.Parts.runs_are_determined_by_inputs.T_REF_4_script_state : Prop :=
   ∀ {α : Type} (obs : Nes → α) (k : Nat) (n : Nes) (s₁ s₂ : List (UInt8 × UInt8)) (h : s₁.take k = s₂.take k),
     (Nes.runScript obs n (s₁.take k)).1 = (Nes.runScript obs n (s₂.take k)).1
 end Nes.System.Proofs.Determinism
 
 namespace Nes.System.Proofs.Determinism
 open Nes.System
-/-- One part of `NesSpec.replay`: Replaying an input script reproduces the recorded frame fingerprints: two scripts that agree on their first k inputs give the same fingerprints for the first k frames. -/
-def _root_.NesSpec.Parts.replay.T_REF_4_hashes : Prop :=
+/-- One part of `NesSpec.runs_are_determined_by_inputs`: Replaying an input script reproduces the recorded frame fingerprints: two scripts that agree on their first k inputs give the same fingerprints for the first k frames. -/
+def _root_.NesSpec.Parts.runs_are_determined_by_inputs.T_REF_4_hashes : Prop :=
   ∀ (k : Nat) (n : Nes) (s₁ s₂ : List (UInt8 × UInt8)) (h : s₁.take k = s₂.take k),
     ((Nes.runScriptHashes n s₁).2).take k = ((Nes.runScriptHashes n s₂).2).take k
 end Nes.System.Proofs.Determinism
 
 namespace Nes.System.Proofs.Determinism
 open Nes.System
-/-- One part of `NesSpec.replay`: A run is fully determined by the starting state and the input script: replaying the same script from the same state gives the same result. -/
-def _root_.NesSpec.Parts.replay.T_REF_4_replay : Prop :=
+/-- One part of `NesSpec.runs_are_determined_by_inputs`: A run is fully determined by the starting state and the input script: replaying the same script from the same state gives the same result. -/
+def _root_.NesSpec.Parts.runs_are_determined_by_inputs.T_REF_4_replay : Prop :=
   ∀ {α : Type} (obs : Nes → α) (n : Nes) (s : List (UInt8 × UInt8)),
     Nes.runScript obs n s = Nes.runScript obs n s
 end Nes.System.Proofs.Determinism
@@ -143,19 +143,19 @@ end Nes.System.Proofs.Determinism
 /--PRIMARY SPEC
 A run is fully determined by the starting state and the controller inputs: the first k frames depend only on the first k inputs, a long run is a short run continued, and replaying a recorded input script reproduces the recorded frame fingerprints.
 -/
-def NesSpec.replay : Prop :=
-  NesSpec.Parts.replay.T_REF_4_prefix
-  ∧ NesSpec.Parts.replay.T_REF_4_split
-  ∧ NesSpec.Parts.replay.T_REF_4_script_state
-  ∧ NesSpec.Parts.replay.T_REF_4_hashes
-  ∧ NesSpec.Parts.replay.T_REF_4_replay
+def NesSpec.runs_are_determined_by_inputs : Prop :=
+  NesSpec.Parts.runs_are_determined_by_inputs.T_REF_4_prefix
+  ∧ NesSpec.Parts.runs_are_determined_by_inputs.T_REF_4_split
+  ∧ NesSpec.Parts.runs_are_determined_by_inputs.T_REF_4_script_state
+  ∧ NesSpec.Parts.runs_are_determined_by_inputs.T_REF_4_hashes
+  ∧ NesSpec.Parts.runs_are_determined_by_inputs.T_REF_4_replay
 
 namespace Nes.System.Proofs
 open Nes.System Nes.Ppu Nes.Bus
 /--PRIMARY SPEC
 When the processor writes a page number below $20 (a page of work memory) to $4014 while no other memory copy is in progress, the sample channel is not playing a sample, and reset is not asserted, the processor pauses for exactly 513 cycles (514 if the write is on an odd cycle), the copy has then finished, and the console's clocks have advanced by exactly that many cycles. Sprite memory then holds the page's 256 bytes, written from the current sprite-memory address onward and wrapping around (so exactly that page when the address is 0), and the sprite-memory address ends where it started.
 -/
-def _root_.NesSpec.sprite_memory_copy : Prop :=
+def _root_.NesSpec.sprite_copy_finishes_in_513_or_514_cycles : Prop :=
   ∀ (n : Nes) (p : UInt8) (hp : p < 0x20) (hrst : n.resetLine = false) (hop : n.cpu.busOp = .write 0x4014 p) (hidle : n.dma.active = false) (hdmc : DmcIdle n),
     let L := if n.clock.cpuOdd then 514 else 513
     let n1 := Nes.stepCycle n
@@ -170,16 +170,16 @@ end Nes.System.Proofs
 
 namespace Nes.System.Proofs
 open Nes.System Nes.Cpu Nes.Cpu.Proofs MicroState
-/-- One part of `NesSpec.interrupt_wiring`: The sound chip's interrupt output is on exactly when its frame sequencer or its sample channel requests an interrupt. -/
-def _root_.NesSpec.Parts.interrupt_wiring.T_SYS_4_apuIrq : Prop :=
+/-- One part of `NesSpec.interrupt_lines_wired_as_on_console`: The sound chip's interrupt output is on exactly when its frame sequencer or its sample channel requests an interrupt. -/
+def _root_.NesSpec.Parts.interrupt_lines_wired_as_on_console.T_SYS_4_apuIrq : Prop :=
   ∀ (n : Nes),
     n.apuIrq = (n.apu.fc.irq || n.apu.dmc.irqFlag)
 end Nes.System.Proofs
 
 namespace Nes.System.Proofs
 open Nes.System Nes.Cpu Nes.Cpu.Proofs MicroState
-/-- One part of `NesSpec.interrupt_wiring`: In every cycle, the processor's interrupt request line is on exactly when the cartridge or the sound chip requests an interrupt, its non-maskable interrupt line is the picture chip's interrupt output, and the reset line is idle. -/
-def _root_.NesSpec.Parts.interrupt_wiring.T_SYS_4_irq_wiring : Prop :=
+/-- One part of `NesSpec.interrupt_lines_wired_as_on_console`: In every cycle, the processor's interrupt request line is on exactly when the cartridge or the sound chip requests an interrupt, its non-maskable interrupt line is the picture chip's interrupt output, and the reset line is idle. -/
+def _root_.NesSpec.Parts.interrupt_lines_wired_as_on_console.T_SYS_4_irq_wiring : Prop :=
   ∀ (n : Nes),
     (cycleLines n).irq = ((cpuPre n).1.cart.irq || (cpuPre n).1.apuIrq) ∧
     (cycleLines n).nmi = (cpuPre n).1.ppu.nmiLine ∧
@@ -188,24 +188,24 @@ end Nes.System.Proofs
 
 namespace Nes.System.Proofs
 open Nes.System Nes.Cpu Nes.Cpu.Proofs MicroState
-/-- One part of `NesSpec.interrupt_wiring`: In each processor cycle, the console state the processor sees has just been produced by a picture-chip dot (how many dots ran before it in that cycle is not stated). -/
-def _root_.NesSpec.Parts.interrupt_wiring.T_SYS_4_dots : Prop :=
+/-- One part of `NesSpec.interrupt_lines_wired_as_on_console`: In each processor cycle, the console state the processor sees has just been produced by a picture-chip dot (how many dots ran before it in that cycle is not stated). -/
+def _root_.NesSpec.Parts.interrupt_lines_wired_as_on_console.T_SYS_4_dots : Prop :=
   ∀ (n : Nes),
     ∃ m : Nes, (cpuPre n).1 = m.ppuDot
 end Nes.System.Proofs
 
 namespace Nes.System.Proofs
 open Nes.System Nes.Cpu Nes.Cpu.Proofs MicroState
-/-- One part of `NesSpec.interrupt_wiring`: With the reset line off and no memory copy running, the processor inside the whole console after k cycles is the processor model driven by the interrupt lines and data the console presents. -/
-def _root_.NesSpec.Parts.interrupt_wiring.T_SYS_4_cpu_projection : Prop :=
+/-- One part of `NesSpec.interrupt_lines_wired_as_on_console`: With the reset line off and no memory copy running, the processor inside the whole console after k cycles is the processor model driven by the interrupt lines and data the console presents. -/
+def _root_.NesSpec.Parts.interrupt_lines_wired_as_on_console.T_SYS_4_cpu_projection : Prop :=
   ∀ (n : Nes) (k : Nat) (hrst : n.resetLine = false) (hdma : ∀ i, i < k → (Nes.runCycles i n).dma.active = false) (hdmc : ∀ i, i < k → (Nes.runCycles i n).dmcBusy = false),
     (Nes.runCycles k n).cpu = coreRun (sysLines n) (sysData n) n.cpu k
 end Nes.System.Proofs
 
 namespace Nes.System.Proofs
 open Nes.System Nes.Cpu Nes.Cpu.Proofs MicroState
-/-- One part of `NesSpec.interrupt_wiring`: Inside the whole console, when the picture chip raises its end-of-frame interrupt during an instruction (with the processor's interrupt detectors idle, no reset, no memory copy, constant interrupt requests and consistent memory reads), the processor starts the interrupt handler from the address stored at $FFFA, with interrupts masked, within a bounded number of cycles. -/
-def _root_.NesSpec.Parts.interrupt_wiring.T_SYS_4_nmi : Prop :=
+/-- One part of `NesSpec.interrupt_lines_wired_as_on_console`: Inside the whole console, when the picture chip raises its end-of-frame interrupt during an instruction (with the processor's interrupt detectors idle, no reset, no memory copy, constant interrupt requests and consistent memory reads), the processor starts the interrupt handler from the address stored at $FFFA, with interrupts masked, within a bounded number of cycles. -/
+def _root_.NesSpec.Parts.interrupt_lines_wired_as_on_console.T_SYS_4_nmi : Prop :=
   ∀ (n : Nes) (irq : Bool) (m : Mem) (j : Nat) (hpos : n.cpu.ms.pos = 0) (hint : n.cpu.ms.intPending = false) (hh : n.cpu.ms.cpu.halted = false) (hrstp : n.cpu.ints.resetPending = false) (hprev : n.cpu.ints.nmiPrev = false) (hpend : n.cpu.ints.nmiPending = false) (hpoll : n.cpu.ints.pollNmi = false) (hpirq : n.cpu.ints.pollIrq = false) (hj : 1 ≤ j) (hrst : n.resetLine = false) (hnmi : ∀ i, i < (j - 1) + ((maxCycles - (j - 1)) + maxCycles + 7) →
       (cpuPre (Nes.runCycles i n)).1.ppu.nmiLine = decide (j ≤ i + 1)) (hirq : ∀ i, i < (j - 1) + ((maxCycles - (j - 1)) + maxCycles + 7) →
       ((cpuPre (Nes.runCycles i n)).1.cart.irq || (cpuPre (Nes.runCycles i n)).1.apuIrq) = irq) (hdma : ∀ i, i < (j - 1) + ((maxCycles - (j - 1)) + maxCycles + 7) →
@@ -228,17 +228,17 @@ end Nes.System.Proofs
 /--PRIMARY SPEC
 The interrupt lines are wired as on the console: in every cycle the processor's interrupt request is on exactly when the cartridge, the sound chip's frame sequencer or its sample channel requests one, its non-maskable interrupt is the picture chip's end-of-frame signal, and the console state it takes them from has just been produced by a picture-chip dot (how many dots ran before it in that cycle is not stated). While the reset line is off and no sprite-memory copy or sample fetch is in progress, the processor inside the whole console takes exactly the steps of the stand-alone processor model, fed with the lines and bus bytes the console presents. If the processor starts an instruction with its interrupt detectors idle, the end-of-frame signal rises during that instruction and stays on, the interrupt request stays constant, no reset, copy or sample fetch happens, every byte it reads equals what the stand-alone processor would read from a memory image updated by its own writes, and no stopping instruction is fetched, then within a bounded number of cycles it starts the handler whose address is stored at $FFFA, with interrupts masked.
 -/
-def NesSpec.interrupt_wiring : Prop :=
-  NesSpec.Parts.interrupt_wiring.T_SYS_4_apuIrq
-  ∧ NesSpec.Parts.interrupt_wiring.T_SYS_4_irq_wiring
-  ∧ NesSpec.Parts.interrupt_wiring.T_SYS_4_dots
-  ∧ NesSpec.Parts.interrupt_wiring.T_SYS_4_cpu_projection
-  ∧ NesSpec.Parts.interrupt_wiring.T_SYS_4_nmi
+def NesSpec.interrupt_lines_wired_as_on_console : Prop :=
+  NesSpec.Parts.interrupt_lines_wired_as_on_console.T_SYS_4_apuIrq
+  ∧ NesSpec.Parts.interrupt_lines_wired_as_on_console.T_SYS_4_irq_wiring
+  ∧ NesSpec.Parts.interrupt_lines_wired_as_on_console.T_SYS_4_dots
+  ∧ NesSpec.Parts.interrupt_lines_wired_as_on_console.T_SYS_4_cpu_projection
+  ∧ NesSpec.Parts.interrupt_lines_wired_as_on_console.T_SYS_4_nmi
 
 namespace Nes.Input.Proofs
 open Nes.Input
-/-- One part of `NesSpec.controllers`: After the game latches the controllers, the first 8 reads of a controller port return its 8 buttons one at a time, in the standard order (A, B, Select, Start, Up, Down, Left, Right). -/
-def _root_.NesSpec.Parts.controllers.controller_reads_in_order : Prop :=
+/-- One part of `NesSpec.controller_reads_return_buttons_in_order`: After the game latches the controllers, the first 8 reads of a controller port return its 8 buttons one at a time, in the standard order (A, B, Select, Start, Up, Down, Left, Right). -/
+def _root_.NesSpec.Parts.controller_reads_return_buttons_in_order.controller_reads_in_order : Prop :=
   ∀ (s : State) (b1 b2 : Buttons) (port : Port),
     ((latched s b1 b2).readN port 8).2 =
     (List.range 8).map fun i => Buttons.bit (match port with | .p1 => b1 | .p2 => b2) i.toUInt8
@@ -246,16 +246,16 @@ end Nes.Input.Proofs
 
 namespace Nes.Input.Proofs
 open Nes.Input
-/-- One part of `NesSpec.controllers`: After those 8 reads, every further read of the port returns 1, as on an official controller. -/
-def _root_.NesSpec.Parts.controllers.controller_after_8 : Prop :=
+/-- One part of `NesSpec.controller_reads_return_buttons_in_order`: After those 8 reads, every further read of the port returns 1, as on an official controller. -/
+def _root_.NesSpec.Parts.controller_reads_return_buttons_in_order.controller_after_8 : Prop :=
   ∀ (s : State) (b1 b2 : Buttons) (port : Port) (k : Nat),
     ((((latched s b1 b2).readN port 8).1).readN port k).2 = List.replicate k 1
 end Nes.Input.Proofs
 
 namespace Nes.Input.Proofs
 open Nes.Input
-/-- One part of `NesSpec.controllers`: While the latch signal is held on, reading a controller returns the live state of button A and changes nothing. -/
-def _root_.NesSpec.Parts.controllers.controller_strobe_high : Prop :=
+/-- One part of `NesSpec.controller_reads_return_buttons_in_order`: While the latch signal is held on, reading a controller returns the live state of button A and changes nothing. -/
+def _root_.NesSpec.Parts.controller_reads_return_buttons_in_order.controller_strobe_high : Prop :=
   ∀ (s : State) (h : s.strobe = true) (port : Port),
     s.read port = (s, liveOf s port &&& 1)
 end Nes.Input.Proofs
@@ -263,111 +263,111 @@ end Nes.Input.Proofs
 /--PRIMARY SPEC
 Controllers are read as on the real console: after the game latches them, eight reads return the eight buttons in the standard order and later reads return 1; while the latch is held, reads return the live A button and change nothing.
 -/
-def NesSpec.controllers : Prop :=
-  NesSpec.Parts.controllers.controller_reads_in_order
-  ∧ NesSpec.Parts.controllers.controller_after_8
-  ∧ NesSpec.Parts.controllers.controller_strobe_high
+def NesSpec.controller_reads_return_buttons_in_order : Prop :=
+  NesSpec.Parts.controller_reads_return_buttons_in_order.controller_reads_in_order
+  ∧ NesSpec.Parts.controller_reads_return_buttons_in_order.controller_after_8
+  ∧ NesSpec.Parts.controller_reads_return_buttons_in_order.controller_strobe_high
 
 namespace Nes.Bus.Proofs
 open Nes Nes.Bus
-/-- One part of `NesSpec.mirrored_addresses`: The console's 2 KB of work memory repeats every 2 KB in the processor's address range $0000-$1FFF. -/
-def _root_.NesSpec.Parts.mirrored_addresses.T_BUS_1_ram : Prop :=
+/-- One part of `NesSpec.memory_map_mirrors_as_on_console`: The console's 2 KB of work memory repeats every 2 KB in the processor's address range $0000-$1FFF. -/
+def _root_.NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_ram : Prop :=
   ∀ (a : UInt16) (h : a < 0x1800),
     decode (a + 0x800) = decode a
 end Nes.Bus.Proofs
 
 namespace Nes.Bus.Proofs
 open Nes Nes.Bus
-/-- One part of `NesSpec.mirrored_addresses`: The picture chip's 8 registers repeat every 8 bytes in the processor's address range $2000-$3FFF. -/
-def _root_.NesSpec.Parts.mirrored_addresses.T_BUS_1_ppuReg : Prop :=
+/-- One part of `NesSpec.memory_map_mirrors_as_on_console`: The picture chip's 8 registers repeat every 8 bytes in the processor's address range $2000-$3FFF. -/
+def _root_.NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_ppuReg : Prop :=
   ∀ (k : UInt16) (h : k < 0x2000),
     decode (0x2000 + k) = decode (0x2000 + k % 8)
 end Nes.Bus.Proofs
 
 namespace Nes.Bus.Proofs
 open Nes Nes.Bus
-/-- One part of `NesSpec.mirrored_addresses`: The picture chip's 16 KB address space wraps around: addresses 16 KB apart reach the same place. -/
-def _root_.NesSpec.Parts.mirrored_addresses.T_BUS_1_ppu_wrap : Prop :=
+/-- One part of `NesSpec.memory_map_mirrors_as_on_console`: The picture chip's 16 KB address space wraps around: addresses 16 KB apart reach the same place. -/
+def _root_.NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_ppu_wrap : Prop :=
   ∀ (a : UInt16),
     ppuDecode (a + 0x4000) = ppuDecode a
 end Nes.Bus.Proofs
 
 namespace Nes.Bus.Proofs
 open Nes Nes.Bus
-/-- One part of `NesSpec.mirrored_addresses`: In the palette area, the background-colour entry of each sprite palette ($3F10, $3F14, $3F18, $3F1C) is the same cell as the matching background palette entry 16 bytes lower. -/
-def _root_.NesSpec.Parts.mirrored_addresses.T_BUS_1_palette : Prop :=
+/-- One part of `NesSpec.memory_map_mirrors_as_on_console`: In the palette area, the background-colour entry of each sprite palette ($3F10, $3F14, $3F18, $3F1C) is the same cell as the matching background palette entry 16 bytes lower. -/
+def _root_.NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_palette : Prop :=
   ∀ (a : UInt16) (h1 : 0x3F00 ≤ a) (h2 : a < 0x3FF0) (h4 : a.toNat % 4 = 0) (h16 : a.toNat % 32 < 16),
     ppuDecode (a + 0x10) = ppuDecode a
 end Nes.Bus.Proofs
 
 namespace Nes.Bus.Proofs
 open Nes Nes.Bus
-/-- One part of `NesSpec.mirrored_addresses`: The palette addresses $3F10, $3F14, $3F18 and $3F1C reach the same cells as $3F00, $3F04, $3F08 and $3F0C. -/
-def _root_.NesSpec.Parts.mirrored_addresses.T_BUS_1_palette_aliases : Prop :=
+/-- One part of `NesSpec.memory_map_mirrors_as_on_console`: The palette addresses $3F10, $3F14, $3F18 and $3F1C reach the same cells as $3F00, $3F04, $3F08 and $3F0C. -/
+def _root_.NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_palette_aliases : Prop :=
   ppuDecode 0x3F10 = ppuDecode 0x3F00 ∧ ppuDecode 0x3F14 = ppuDecode 0x3F04 ∧
     ppuDecode 0x3F18 = ppuDecode 0x3F08 ∧ ppuDecode 0x3F1C = ppuDecode 0x3F0C
 end Nes.Bus.Proofs
 
 namespace Nes.Bus.Proofs
 open Nes Nes.Bus
-/-- One part of `NesSpec.mirrored_addresses`: The 32 palette cells repeat every 32 bytes from $3F00 to $3FFF. -/
-def _root_.NesSpec.Parts.mirrored_addresses.T_BUS_1_palette_period : Prop :=
+/-- One part of `NesSpec.memory_map_mirrors_as_on_console`: The 32 palette cells repeat every 32 bytes from $3F00 to $3FFF. -/
+def _root_.NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_palette_period : Prop :=
   ∀ (a : UInt16) (h1 : 0x3F00 ≤ a) (h2 : a < 0x3FE0),
     ppuDecode (a + 0x20) = ppuDecode a
 end Nes.Bus.Proofs
 
 namespace Nes.Bus.Proofs
 open Nes Nes.Bus
-/-- One part of `NesSpec.mirrored_addresses`: Picture-chip addresses $3000-$3EFF reach the same background-screen memory as the addresses 4 KB lower. -/
-def _root_.NesSpec.Parts.mirrored_addresses.T_BUS_1_nametable_fold : Prop :=
+/-- One part of `NesSpec.memory_map_mirrors_as_on_console`: Picture-chip addresses $3000-$3EFF reach the same background-screen memory as the addresses 4 KB lower. -/
+def _root_.NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_nametable_fold : Prop :=
   ∀ (a : UInt16) (h1 : 0x3000 ≤ a) (h2 : a < 0x3F00),
     ppuDecode a = ppuDecode (a - 0x1000)
 end Nes.Bus.Proofs
 
 namespace Nes.Bus.Proofs
 open Nes Nes.Bus
-/-- One part of `NesSpec.mirrored_addresses`: Reducing a background-screen address to its canonical form twice gives the same result as doing it once. -/
-def _root_.NesSpec.Parts.mirrored_addresses.T_BUS_1_nametable_idem : Prop :=
+/-- One part of `NesSpec.memory_map_mirrors_as_on_console`: Reducing a background-screen address to its canonical form twice gives the same result as doing it once. -/
+def _root_.NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_nametable_idem : Prop :=
   ∀ (m : Mirroring) (a : UInt16),
     ntCanonical m (ntCanonical m a) = ntCanonical m a
 end Nes.Bus.Proofs
 
 namespace Nes.Bus.Proofs
 open Nes Nes.Bus
-/-- One part of `NesSpec.mirrored_addresses`: A background-screen address and its canonical form reach the same cell of the console's video memory, for every mirroring arrangement. -/
-def _root_.NesSpec.Parts.mirrored_addresses.T_BUS_1_nametable : Prop :=
+/-- One part of `NesSpec.memory_map_mirrors_as_on_console`: A background-screen address and its canonical form reach the same cell of the console's video memory, for every mirroring arrangement. -/
+def _root_.NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_nametable : Prop :=
   ∀ (m : Mirroring) (a : UInt16),
     ciramIndex m (ntCanonical m a) = ciramIndex m a
 end Nes.Bus.Proofs
 
 namespace Nes.Bus.Proofs
 open Nes Nes.Bus
-/-- One part of `NesSpec.mirrored_addresses`: With horizontal mirroring, the top two background screens share the first 1 KB of video memory and the bottom two share the second. -/
-def _root_.NesSpec.Parts.mirrored_addresses.T_BUS_1_ciram_horizontal : Prop :=
+/-- One part of `NesSpec.memory_map_mirrors_as_on_console`: With horizontal mirroring, the top two background screens share the first 1 KB of video memory and the bottom two share the second. -/
+def _root_.NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_ciram_horizontal : Prop :=
   ∀ (a : UInt16),
     (ciramIndex .horizontal a).val = (a.toNat / 1024 % 4 / 2) * 0x400 + a.toNat % 1024
 end Nes.Bus.Proofs
 
 namespace Nes.Bus.Proofs
 open Nes Nes.Bus
-/-- One part of `NesSpec.mirrored_addresses`: With vertical mirroring, the two left background screens share the first 1 KB of video memory and the two right screens share the second. -/
-def _root_.NesSpec.Parts.mirrored_addresses.T_BUS_1_ciram_vertical : Prop :=
+/-- One part of `NesSpec.memory_map_mirrors_as_on_console`: With vertical mirroring, the two left background screens share the first 1 KB of video memory and the two right screens share the second. -/
+def _root_.NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_ciram_vertical : Prop :=
   ∀ (a : UInt16),
     (ciramIndex .vertical a).val = (a.toNat / 1024 % 2) * 0x400 + a.toNat % 1024
 end Nes.Bus.Proofs
 
 namespace Nes.Bus.Proofs
 open Nes Nes.Bus
-/-- One part of `NesSpec.mirrored_addresses`: With single-screen mirroring (low), all four background screens use the first 1 KB of video memory. -/
-def _root_.NesSpec.Parts.mirrored_addresses.T_BUS_1_ciram_singleLow : Prop :=
+/-- One part of `NesSpec.memory_map_mirrors_as_on_console`: With single-screen mirroring (low), all four background screens use the first 1 KB of video memory. -/
+def _root_.NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_ciram_singleLow : Prop :=
   ∀ (a : UInt16),
     (ciramIndex .singleLow a).val = a.toNat % 1024
 end Nes.Bus.Proofs
 
 namespace Nes.Bus.Proofs
 open Nes Nes.Bus
-/-- One part of `NesSpec.mirrored_addresses`: With single-screen mirroring (high), all four background screens use the second 1 KB of video memory. -/
-def _root_.NesSpec.Parts.mirrored_addresses.T_BUS_1_ciram_singleHigh : Prop :=
+/-- One part of `NesSpec.memory_map_mirrors_as_on_console`: With single-screen mirroring (high), all four background screens use the second 1 KB of video memory. -/
+def _root_.NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_ciram_singleHigh : Prop :=
   ∀ (a : UInt16),
     (ciramIndex .singleHigh a).val = 0x400 + a.toNat % 1024
 end Nes.Bus.Proofs
@@ -375,17 +375,17 @@ end Nes.Bus.Proofs
 /--PRIMARY SPEC
 The console's memory map repeats exactly where the real one does: the 2 KB work memory every 2 KB, the picture chip's 8 registers every 8 bytes, the video address space every 16 KB, the palette every 32 bytes (with the four shared background-colour entries), $3000-$3EFF repeats $2000-$2EFF, and the background screens according to the cartridge's mirroring setting.
 -/
-def NesSpec.mirrored_addresses : Prop :=
-  NesSpec.Parts.mirrored_addresses.T_BUS_1_ram
-  ∧ NesSpec.Parts.mirrored_addresses.T_BUS_1_ppuReg
-  ∧ NesSpec.Parts.mirrored_addresses.T_BUS_1_ppu_wrap
-  ∧ NesSpec.Parts.mirrored_addresses.T_BUS_1_palette
-  ∧ NesSpec.Parts.mirrored_addresses.T_BUS_1_palette_aliases
-  ∧ NesSpec.Parts.mirrored_addresses.T_BUS_1_palette_period
-  ∧ NesSpec.Parts.mirrored_addresses.T_BUS_1_nametable_fold
-  ∧ NesSpec.Parts.mirrored_addresses.T_BUS_1_nametable_idem
-  ∧ NesSpec.Parts.mirrored_addresses.T_BUS_1_nametable
-  ∧ NesSpec.Parts.mirrored_addresses.T_BUS_1_ciram_horizontal
-  ∧ NesSpec.Parts.mirrored_addresses.T_BUS_1_ciram_vertical
-  ∧ NesSpec.Parts.mirrored_addresses.T_BUS_1_ciram_singleLow
-  ∧ NesSpec.Parts.mirrored_addresses.T_BUS_1_ciram_singleHigh
+def NesSpec.memory_map_mirrors_as_on_console : Prop :=
+  NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_ram
+  ∧ NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_ppuReg
+  ∧ NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_ppu_wrap
+  ∧ NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_palette
+  ∧ NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_palette_aliases
+  ∧ NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_palette_period
+  ∧ NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_nametable_fold
+  ∧ NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_nametable_idem
+  ∧ NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_nametable
+  ∧ NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_ciram_horizontal
+  ∧ NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_ciram_vertical
+  ∧ NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_ciram_singleLow
+  ∧ NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_ciram_singleHigh
