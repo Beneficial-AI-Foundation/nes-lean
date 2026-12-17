@@ -286,6 +286,7 @@ def registry : List Name :=
   , `Nes.System.Proofs.CartridgeKept.console_keeps_cartridge
   , `Nes.System.Proofs.T_SYS_2_machine
   , `Nes.System.Proofs.T_SYS_2_oam_dma
+  , `Nes.System.Proofs.DmaPause.oam_dma_dmc_idle_ram
   , `Nes.System.Proofs.SaveState.T_REF_3_roundtrip
   , `Nes.System.Proofs.SaveState.T_REF_3_injective
   , `Nes.System.Proofs.Determinism.T_REF_4_prefix

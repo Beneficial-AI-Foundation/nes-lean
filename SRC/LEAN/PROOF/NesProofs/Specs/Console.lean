@@ -7,6 +7,7 @@ import PROOF.NesProofs.Specs.SecondaryInterruptWiring
 import PROOF.NesProofs.System.Clock
 import PROOF.NesProofs.System.Determinism
 import PROOF.NesProofs.System.Dma
+import PROOF.NesProofs.System.DmaPause
 import PROOF.NesProofs.System.Interrupts
 import PROOF.NesProofs.System.SaveState
 import SPEC.NesSpec.SPECS_FOR_HUMANS.Correctness.Console
@@ -35,8 +36,11 @@ theorem runs_are_determined_by_inputs : NesSpec.runs_are_determined_by_inputs :=
     @Nes.System.Proofs.Determinism.T_REF_4_inputs_applied,
     @Nes.System.Proofs.Determinism.runScript_eq_runFrames⟩
 
-theorem sprite_copy_finishes_in_513_or_514_cycles : NesSpec.sprite_copy_finishes_in_513_or_514_cycles :=
-  @Nes.System.Proofs.T_SYS_2_oam_dma
+theorem sprite_copy_finishes_in_513_or_514_cycles : NesSpec.sprite_copy_finishes_in_513_or_514_cycles := by
+  unfold NesSpec.sprite_copy_finishes_in_513_or_514_cycles
+  exact ⟨@Nes.System.Proofs.T_SYS_2_oam_dma,
+    @Nes.System.Proofs.DmaPause.oam_dma_dmc_idle_ram,
+    runFrame_steps⟩
 
 theorem interrupt_lines_wired_as_on_console : NesSpec.interrupt_lines_wired_as_on_console := by
   unfold NesSpec.interrupt_lines_wired_as_on_console
