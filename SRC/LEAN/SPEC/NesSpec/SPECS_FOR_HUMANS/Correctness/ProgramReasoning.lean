@@ -105,30 +105,30 @@ end Nes.Hoare
 
 namespace Nes.Hoare.Examples
 open Nes Nes.Cpu Nes.Cpu.Proofs Nes.Hoare
-/-- One part of `NesSpec.example_programs`: Example: the homebrew timing routine classifies the NTSC loop count ($A93) as region 0 (NTSC). -/
-def _root_.NesSpec.Parts.example_programs.hb_classify_ntsc : Prop :=
-  hb_classify (UInt8.ofNat (0xA93 / 256)) = 0
+/-- One part of `NesSpec.example_programs`: Example: the homebrew timing routine getTVSystem, run on the processor model from its own bytes at $C5A0, entered at its counting loop after the NMI with the count one below the NTSC count ($A93), reaches its return instruction with 0 (NTSC) in A. -/
+def _root_.NesSpec.Parts.example_programs.hb_region_ntsc : Prop :=
+  hb_region 0xA93 0
 end Nes.Hoare.Examples
 
 namespace Nes.Hoare.Examples
 open Nes Nes.Cpu Nes.Cpu.Proofs Nes.Hoare
-/-- One part of `NesSpec.example_programs`: Example: the homebrew timing routine classifies the PAL loop count ($BCE) as region 1 (PAL). -/
-def _root_.NesSpec.Parts.example_programs.hb_classify_pal : Prop :=
-  hb_classify (UInt8.ofNat (0xBCE / 256)) = 1
+/-- One part of `NesSpec.example_programs`: Example: the homebrew timing routine getTVSystem, run on the processor model from its own bytes at $C5A0, entered at its counting loop after the NMI with the count one below the PAL count ($BCE), reaches its return instruction with 1 (PAL) in A. -/
+def _root_.NesSpec.Parts.example_programs.hb_region_pal : Prop :=
+  hb_region 0xBCE 1
 end Nes.Hoare.Examples
 
 namespace Nes.Hoare.Examples
 open Nes Nes.Cpu Nes.Cpu.Proofs Nes.Hoare
-/-- One part of `NesSpec.example_programs`: Example: the homebrew timing routine classifies the Dendy loop count ($C98) as region 2 (Dendy). -/
-def _root_.NesSpec.Parts.example_programs.hb_classify_dendy : Prop :=
-  hb_classify (UInt8.ofNat (0xC98 / 256)) = 2
+/-- One part of `NesSpec.example_programs`: Example: the homebrew timing routine getTVSystem, run on the processor model from its own bytes at $C5A0, entered at its counting loop after the NMI with the count one below the Dendy count ($C98), reaches its return instruction with 2 (Dendy) in A. -/
+def _root_.NesSpec.Parts.example_programs.hb_region_dendy : Prop :=
+  hb_region 0xC98 2
 end Nes.Hoare.Examples
 
 /--PRIMARY SPEC
-Example 6502 programs are proved correct on the processor model: a load-and-store program writes 5 to address $10, and a homebrew timing routine classifies the three console regions' loop counts as NTSC, PAL and Dendy.
+Example 6502 programs are proved correct on the processor model: a load-and-store program writes 5 to address $10, and a homebrew timing routine (getTVSystem from the spritecans demo), run on the processor model from its own bytes, classifies the NTSC, PAL and Dendy loop counts as 0, 1 and 2: entered at its counting loop after the NMI, with the count one below that region's count, it reaches its return instruction with that number in A. Not covered: the wait for an NMI before counting starts and the NMI itself (the processor model has no interrupts), and the return instruction, which is not run.
 -/
 def NesSpec.example_programs : Prop :=
   NesSpec.Parts.example_programs.ex_lda_sta
-  ∧ NesSpec.Parts.example_programs.hb_classify_ntsc
-  ∧ NesSpec.Parts.example_programs.hb_classify_pal
-  ∧ NesSpec.Parts.example_programs.hb_classify_dendy
+  ∧ NesSpec.Parts.example_programs.hb_region_ntsc
+  ∧ NesSpec.Parts.example_programs.hb_region_pal
+  ∧ NesSpec.Parts.example_programs.hb_region_dendy
