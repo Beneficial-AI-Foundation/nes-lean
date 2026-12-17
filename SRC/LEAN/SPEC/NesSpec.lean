@@ -19,6 +19,7 @@ import SPEC.NesSpec.Model.Hoare.Logic
 import SPEC.NesSpec.Model.Hoare.Rules
 import SPEC.NesSpec.Model.Hoare.Tactics
 import SPEC.NesSpec.Model.Input.Controller
+import SPEC.NesSpec.Model.Ppu.Run
 import SPEC.NesSpec.Model.Ppu.Sprites
 import SPEC.NesSpec.Model.Ppu.Timing
 import SPEC.NesSpec.Model.System.Clock

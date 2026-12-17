@@ -217,7 +217,15 @@ theorem fetchDot_fields (rd : UInt16 → UInt8) (s : State) :
 theorem packEval_status (n m sec latch st : UInt8) (spr0 : Bool) (i b : UInt8) :
     (packEval n m sec latch st spr0 i b >>> 32).toUInt8 = st := by
   unfold packEval
-  cases spr0 <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> bv_decide
+  apply UInt8.eq_of_toBitVec_eq
+  apply BitVec.eq_of_getLsbD_eq
+  intro j hj
+  obtain rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl :
+      j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 := by omega
+  all_goals cases spr0 <;> simp only [UInt64.toBitVec_toUInt8, UInt64.toBitVec_or,
+    UInt64.toBitVec_shiftRight, UInt64.toBitVec_shiftLeft, BitVec.getLsbD_setWidth,
+    BitVec.getLsbD_ushiftRight, BitVec.getLsbD_or, BitVec.getLsbD_shiftLeft, UInt8.toBitVec_toUInt64,
+    BitVec.shiftLeft_eq', BitVec.ushiftRight_eq'] <;> simp
 
 theorem or20_bit6 : ∀ a : UInt8, (a ||| 0x20) &&& 0x40 = a &&& 0x40 := by decide
 

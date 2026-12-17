@@ -19,6 +19,7 @@ import SPEC.NesSpec.Model.Hoare.Logic
 import SPEC.NesSpec.Model.Hoare.Rules
 import SPEC.NesSpec.Model.Hoare.Tactics
 import SPEC.NesSpec.Model.Input.Controller
+import SPEC.NesSpec.Model.Ppu.Run
 import SPEC.NesSpec.Model.Ppu.Sprites
 import SPEC.NesSpec.Model.Ppu.Timing
 import SPEC.NesSpec.Model.System.Clock
@@ -228,6 +229,30 @@ def _root_.NesSpec.Parts.sprite_search_picks_first_eight_on_line.T_PPU_3_eval : 
     r.status = (if spec.2 then s.status ||| 0x20 else s.status) ∧
     r.sprOverflow = (s.sprOverflow || spec.2) ∧
     r.oam = s.oam ∧ r.scanline = s.scanline ∧ r.ctrl = s.ctrl
+
+/-- One part of `NesSpec.sprite_search_picks_first_eight_on_line`: T-PPU-3 on the picture chip's
+full per-dot step. From dot 0 of a visible line `L = s.scanline < 240` with rendering enabled
+(and a 32-byte secondary OAM), after 256 real dots `Nes.Ppu.dot rd pr` (dots 1–256), whatever
+the bus reads and the OAM address: secondary OAM starts with the four OAM bytes of each sprite
+of `(evalSpec oam L h).1` (the search starts at sprite 0), `evalSec` and `evalSec >>> 2` agree
+with its length, `spr0Next` says whether sprite 0 is in it, the sprite-overflow flag is
+`old ∨ (evalSpec oam L h).2`; OAM, line, `ctrl` and mask are unchanged and the dot is 256. -/
+def _root_.NesSpec.Parts.sprite_search_picks_first_eight_on_line.T_PPU_3_ppuDot : Prop :=
+  ∀ (rd : UInt16 → UInt8) (pr : UInt8 → UInt8) (s : State)
+    (hr : s.rendering = true) (hl : s.scanline < 240) (hdot : s.dot = 0)
+    (hsz : s.secOam.size = 32),
+    let spec := evalSpec s.oam s.scanline.toNat (if s.sprTall then 16 else 8)
+    spec.1.length ≤ 8 ∧
+    (∀ k (hk : k < spec.1.length), ∀ b < 4,
+      getByte (run (Nes.Ppu.dot rd pr) 256 s).secOam (4 * k + b) = getByte s.oam (4 * spec.1[k] + b)) ∧
+    (run (Nes.Ppu.dot rd pr) 256 s).evalSec.toNat = 4 * spec.1.length ∧
+    ((run (Nes.Ppu.dot rd pr) 256 s).evalSec >>> 2).toNat = spec.1.length ∧
+    (run (Nes.Ppu.dot rd pr) 256 s).spr0Next = decide (0 ∈ spec.1) ∧
+    (run (Nes.Ppu.dot rd pr) 256 s).sprOverflow = (s.sprOverflow || spec.2) ∧
+    (run (Nes.Ppu.dot rd pr) 256 s).oam = s.oam ∧
+    (run (Nes.Ppu.dot rd pr) 256 s).scanline = s.scanline ∧
+    (run (Nes.Ppu.dot rd pr) 256 s).ctrl = s.ctrl ∧ (run (Nes.Ppu.dot rd pr) 256 s).dot = 256 ∧
+    (run (Nes.Ppu.dot rd pr) 256 s).mask = s.mask
 end Nes.Ppu.Proofs
 
 namespace Nes.Ppu.Proofs
@@ -239,8 +264,9 @@ def _root_.NesSpec.Parts.sprite_search_picks_first_eight_on_line.T_PPU_4_clear :
 end Nes.Ppu.Proofs
 
 /--PRIMARY SPEC
-Running the picture chip's sprite-search step for dots 1 to 256, from the start of a line, selects the first sprites (in sprite-memory order, at most eight) that cover that line, copies their four bytes each to the line buffer, and sets (never clears) the sprite-overflow flag exactly when the real chip's documented (buggy) search would. The picture chip's step clears the sprite-0 hit flag at dot 1 of the line before each frame (line 261). That the picture chip's full per-dot step runs the search this way is proved only with a tactic this project does not count (see the Correctness README).
+Running the picture chip's sprite-search step for dots 1 to 256, from the start of a line, selects the first sprites (in sprite-memory order, at most eight) that cover that line, copies their four bytes each to the line buffer, and sets (never clears) the sprite-overflow flag exactly when the real chip's documented (buggy) search would. The picture chip's full per-dot step does the same during dots 1 to 256 on each visible line with rendering enabled, whatever it reads from video memory. The search always starts at sprite 0; the real chip starts at the sprite-memory address, and that difference is not modelled. The picture chip's step clears the sprite-0 hit flag at dot 1 of the line before each frame (line 261).
 -/
 def NesSpec.sprite_search_picks_first_eight_on_line : Prop :=
   NesSpec.Parts.sprite_search_picks_first_eight_on_line.T_PPU_3_eval
   ∧ NesSpec.Parts.sprite_search_picks_first_eight_on_line.T_PPU_4_clear
+  ∧ NesSpec.Parts.sprite_search_picks_first_eight_on_line.T_PPU_3_ppuDot
