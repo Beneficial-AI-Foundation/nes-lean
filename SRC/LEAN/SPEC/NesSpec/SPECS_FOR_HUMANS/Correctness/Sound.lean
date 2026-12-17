@@ -24,6 +24,7 @@ import SPEC.NesSpec.Model.Ppu.Timing
 import SPEC.NesSpec.Model.System.Clock
 import SPEC.NesSpec.Model.System.Dma
 import SPEC.NesSpec.Model.System.Interrupts
+import SPEC.NesSpec.SECONDARY_SPECS.FrameRunner
 
 -- Hypotheses are named as in the original theorems, even where the statement does not use the name.
 set_option linter.unusedVariables false
@@ -80,8 +81,69 @@ def _root_.NesSpec.Parts.sample_channel_reads_its_length_then_stops.T_APU_3_stal
     (∀ g w, dmaStall g w true = 2)
 end Nes.Apu.Proofs
 
+namespace Nes.System.Proofs.DmcStall
+open Nes.System Nes.System.Proofs
+/-- One part of `NesSpec.sample_channel_reads_its_length_then_stops`: The pause function gives 3 cycles from a 'get' cycle and 4 from a 'put' cycle when no processor write or sprite-memory copy is flagged. -/
+def _root_.NesSpec.Parts.sample_channel_reads_its_length_then_stops.T_APU_3_stall_used : Prop :=
+  Apu.Dmc.dmaStall true false false = 3 ∧ Apu.Dmc.dmaStall false false false = 4
+end Nes.System.Proofs.DmcStall
+
+namespace Nes.System.Proofs.DmcStall
+open Nes.System Nes.System.Proofs
+/-- One part of `NesSpec.sample_channel_reads_its_length_then_stops`: With the reset line released, no sprite-memory copy and the fetch unit idle, a sample-fetch request on a processor read cycle leaves the processor unchanged for the 3 (from a 'get' cycle) or 4 (from a 'put' cycle) cycles of the pause, after which the fetch unit is idle and the sample buffer full. -/
+def _root_.NesSpec.Parts.sample_channel_reads_its_length_then_stops.stall_console : Prop :=
+  ∀ (n : Nes) (a : UInt16) (hr : n.resetLine = false) (hd : n.dma.active = false)
+    (ha : n.dmcAlign = false) (h0 : n.dmcLeft = 0) (hreq : n.apu.dmc.dmaRequest = true)
+    (hop : n.cpu.busOp = .read a),
+    (∀ j, j ≤ (Apu.Dmc.dmaStall (!n.clkOdd) false false).toNat →
+      (Nes.runCycles j n).cpu = n.cpu) ∧
+    (Nes.runCycles (Apu.Dmc.dmaStall (!n.clkOdd) false false).toNat n).dmcLeft = 0 ∧
+    (Nes.runCycles (Apu.Dmc.dmaStall (!n.clkOdd) false false).toNat n).dmcAlign = false ∧
+    (Nes.runCycles (Apu.Dmc.dmaStall (!n.clkOdd) false false).toNat n).apu.dmc.bufferEmpty =
+      false
+end Nes.System.Proofs.DmcStall
+
+namespace Nes.System.Proofs.DmcStall
+open Nes.System Nes.System.Proofs
+/-- One part of `NesSpec.sample_channel_reads_its_length_then_stops`: With the reset line released, no sprite-memory copy and the fetch unit idle, a sample-fetch request on a processor write cycle starts no pause on that cycle. -/
+def _root_.NesSpec.Parts.sample_channel_reads_its_length_then_stops.stall_waits_on_write : Prop :=
+  ∀ (n : Nes) (a : UInt16) (v : UInt8) (hr : n.resetLine = false) (hd : n.dma.active = false)
+    (ha : n.dmcAlign = false) (h0 : n.dmcLeft = 0) (hreq : n.apu.dmc.dmaRequest = true)
+    (hop : n.cpu.busOp = .write a v),
+    (Nes.stepCycle n).dmcLeft = 0
+end Nes.System.Proofs.DmcStall
+
+namespace Nes.System.Proofs.DmcStall
+open Nes.System Nes.System.Proofs
+/-- One part of `NesSpec.sample_channel_reads_its_length_then_stops`: The sample channel asks for a byte exactly when its sample buffer is empty and bytes are left, and asks for its current address. -/
+def _root_.NesSpec.Parts.sample_channel_reads_its_length_then_stops.request_rule : Prop :=
+  ∀ d : Apu.Dmc, d.dmaRequest = (d.bufferEmpty && d.bytesRemaining != 0) ∧ d.dmaAddr = d.curAddr
+end Nes.System.Proofs.DmcStall
+
+namespace Nes.System.Proofs.DmcStall
+open Nes.System Nes.System.Proofs
+/-- One part of `NesSpec.sample_channel_reads_its_length_then_stops`: The console's sample-fetch unit is busy exactly while a fetch is under way, a sprite-memory copy is realigning after one, or the sample buffer is empty with bytes left. -/
+def _root_.NesSpec.Parts.sample_channel_reads_its_length_then_stops.dmc_halt_condition : Prop :=
+  ∀ n : Nes, n.dmcBusy = true ↔
+    (n.dmcLeft ≠ 0 ∨ n.dmcAlign = true ∨
+      (n.apu.dmc.bufferEmpty = true ∧ n.apu.dmc.bytesRemaining ≠ 0))
+end Nes.System.Proofs.DmcStall
+
+namespace Nes.System.Proofs.DmcStall
+open Nes.System Nes.System.Proofs
+/-- One part of `NesSpec.sample_channel_reads_its_length_then_stops`: A started sample is read from $C000 + 64 x its address setting, each fetch moves to the next address (away from $FFFF and a looping sample's last byte), and the fetched byte fills the sample buffer. -/
+def _root_.NesSpec.Parts.sample_channel_reads_its_length_then_stops.sample_bytes_in_order : Prop :=
+  (∀ d : Apu.Dmc, d.bytesRemaining = 0 →
+    (Apu.Dmc.setEnabled d true).curAddr = 0xC000 + d.addrReg.toUInt16 * 64) ∧
+  (∀ (d : Apu.Dmc) (b : UInt8), d.bytesRemaining ≠ 0 → d.curAddr ≠ 0xFFFF →
+    (d.loop = false ∨ d.bytesRemaining ≠ 1) →
+    (Apu.Dmc.dmaComplete d b).curAddr = d.curAddr + 1) ∧
+  (∀ (d : Apu.Dmc) (b : UInt8),
+    (Apu.Dmc.dmaComplete d b).buffer = b ∧ (Apu.Dmc.dmaComplete d b).bufferEmpty = false)
+end Nes.System.Proofs.DmcStall
+
 /--PRIMARY SPEC
-The sound chip's sample channel, started while idle with looping off, reads exactly 16 × its length setting + 1 bytes and then stops, raising its interrupt if that is enabled; a looping sample restarts from its start address instead, and the read address wraps from $FFFF to $8000. The function that gives the processor pause per fetched byte returns 4 cycles, 3 on a 'get' cycle or during a processor write (4 if both), and 2 during a sprite-memory copy, as documented for the real chip. The console always calls it as if no processor write or sprite-memory copy were in progress, so its 2-cycle and processor-write cases are never used.
+The sound chip's sample channel, started while idle with looping off, reads exactly 16 × its length setting + 1 bytes, starting at $C000 + 64 × its address setting and moving to the next address after each byte ($FFFF wraps to $8000), puts each byte in its sample buffer, and then stops, raising its interrupt if that is enabled; a looping sample restarts from its start address instead. The console's sample-fetch unit is busy exactly while the buffer is empty with bytes left, a fetch is under way or a sprite-memory copy is realigning after one; with the reset line released, no sprite-memory copy running and the unit idle, a request on a processor read cycle leaves the processor unchanged for 3 cycles from a 'get' cycle or 4 from a 'put' cycle, after which the sample buffer is full and the unit is idle again, and a request on a processor write cycle starts no pause on that cycle. The function giving the pause per byte returns those 3 and 4 cycles, and 3 during a processor write (4 if both) and 2 during a sprite-memory copy, as documented for the real chip; the cost of a fetch that overlaps a sprite-memory copy is not modelled.
 -/
 def NesSpec.sample_channel_reads_its_length_then_stops : Prop :=
   NesSpec.Parts.sample_channel_reads_its_length_then_stops.T_APU_3_wrap
@@ -89,6 +151,13 @@ def NesSpec.sample_channel_reads_its_length_then_stops : Prop :=
   ∧ NesSpec.Parts.sample_channel_reads_its_length_then_stops.T_APU_3_loop
   ∧ NesSpec.Parts.sample_channel_reads_its_length_then_stops.T_APU_3_irq
   ∧ NesSpec.Parts.sample_channel_reads_its_length_then_stops.T_APU_3_stall
+  ∧ NesSpec.Parts.sample_channel_reads_its_length_then_stops.T_APU_3_stall_used
+  ∧ NesSpec.Parts.sample_channel_reads_its_length_then_stops.stall_console
+  ∧ NesSpec.Parts.sample_channel_reads_its_length_then_stops.stall_waits_on_write
+  ∧ NesSpec.Parts.sample_channel_reads_its_length_then_stops.request_rule
+  ∧ NesSpec.Parts.sample_channel_reads_its_length_then_stops.dmc_halt_condition
+  ∧ NesSpec.Parts.sample_channel_reads_its_length_then_stops.sample_bytes_in_order
+  ∧ NesSpec.runFrame_steps
 
 namespace Nes.Apu.Proofs
 open Nes.Apu Nes.Apu.FrameCounter

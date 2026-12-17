@@ -297,6 +297,12 @@ def registry : List Name :=
   , `Nes.System.Proofs.T_SYS_2_machine
   , `Nes.System.Proofs.T_SYS_2_oam_dma
   , `Nes.System.Proofs.DmaPause.oam_dma_dmc_idle_ram
+  , `Nes.System.Proofs.DmcStall.T_APU_3_stall_used
+  , `Nes.System.Proofs.DmcStall.stall_console
+  , `Nes.System.Proofs.DmcStall.stall_waits_on_write
+  , `Nes.System.Proofs.DmcStall.request_rule
+  , `Nes.System.Proofs.DmcStall.dmc_halt_condition
+  , `Nes.System.Proofs.DmcStall.sample_bytes_in_order
   , `Nes.System.Proofs.SaveState.T_REF_3_roundtrip
   , `Nes.System.Proofs.SaveState.T_REF_3_injective
   , `Nes.System.Proofs.Determinism.T_REF_4_prefix

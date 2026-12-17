@@ -41,6 +41,7 @@ import PROOF.NesProofs.System.Clock
 import PROOF.NesProofs.System.ClockDots
 import PROOF.NesProofs.System.Dma
 import PROOF.NesProofs.System.DmaPause
+import PROOF.NesProofs.System.DmcStall
 import PROOF.NesProofs.System.SaveState
 import PROOF.NesProofs.System.Determinism
 import PROOF.NesProofs.System.FrameRunner
