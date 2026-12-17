@@ -164,7 +164,11 @@ theorem pixelOut_hi5 (palRd : UInt8 → UInt8) (b : UInt8) (s : State) (x : UInt
   · exact hi5_if _ _
 
 theorem or_hi5 (a c : UInt8) (h : c &&& 0x20 = 0) : (a ||| c) &&& 0x20 = a &&& 0x20 := by
-  bv_decide
+  have e : (a ||| c) &&& 0x20 = (a &&& 0x20) ||| (c &&& 0x20) := by
+    apply UInt8.eq_of_toBitVec_eq
+    simp only [UInt8.toBitVec_and, UInt8.toBitVec_or]
+    exact BitVec.and_or_distrib_right
+  rw [e, h, UInt8.or_zero]
 
 theorem evEq_pixel (palRd : UInt8 → UInt8) (b : UInt8) (s : State) :
     EvEq s (Render.pixel palRd b s) := by
@@ -222,7 +226,7 @@ what the evaluation-only step `evalDot { · with dot := d + 1 }` does. -/
 theorem evEq_ppuDot (rd : UInt16 → UInt8) (pr : UInt8 → UInt8) {a b : State} (h : EvEq a b)
     (hr : b.rendering = true) (hl : b.scanline < 240) (hd : b.dot < 256) :
     EvEq (evalDot { a with dot := a.dot + 1 }) (Ppu.dot rd pr b) := by
-  rw [ppuDot_vis rd pr b hr hl (by bv_decide)]
+  rw [ppuDot_vis rd pr b hr hl (UInt16.lt_of_lt_of_le hd (by decide))]
   have h0 : EvEq { a with dot := a.dot + 1 } (preBg b) := by
     obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := h
     exact ⟨by simp only [preBg, h1], h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩

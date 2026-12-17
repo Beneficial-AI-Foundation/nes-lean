@@ -1,6 +1,7 @@
 import PROOF.NesProofs.Ppu.Data
 import PROOF.NesProofs.Ppu.Sprite0
 import PROOF.NesProofs.Ppu.Sprites
+import PROOF.NesProofs.Ppu.StaticFrameSpr
 import PROOF.NesProofs.Ppu.Timing
 import PROOF.NesProofs.Ppu.Vblank
 import SPEC.NesSpec.SPECS_FOR_HUMANS.Correctness.Picture
@@ -37,6 +38,7 @@ theorem frame_end_interrupt_fires_as_on_chip : NesSpec.frame_end_interrupt_fires
 theorem sprite_search_picks_first_eight_on_line : NesSpec.sprite_search_picks_first_eight_on_line := by
   unfold NesSpec.sprite_search_picks_first_eight_on_line
   exact ⟨@Nes.Ppu.Proofs.T_PPU_3_eval,
-    @Nes.Ppu.Proofs.T_PPU_4_clear⟩
+    @Nes.Ppu.Proofs.T_PPU_4_clear,
+    @Nes.Ppu.Proofs.T_PPU_3_ppuDot⟩
 
 end NesProofs
