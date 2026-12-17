@@ -147,6 +147,8 @@ def registry : List Name :=
   , `Nes.Cpu.Proofs.T_CPU_7_hijack_late
   , `Nes.Cpu.Proofs.hj_quiet_run
   , `Nes.Cpu.Proofs.T_CPU_7_irq_masked_opcode
+  , `Nes.Cpu.Proofs.T_CPU_7_irq_masked_any
+  , `Nes.Cpu.Proofs.T_CPU_7_irq_masked_console
   , `Nes.Cpu.Proofs.T_CPU_7_nmi_taken
   , `Nes.Cpu.Proofs.T_CPU_7_nmi_latency
   , `Nes.Cpu.Proofs.T_CPU_7_nmi_latency_edge
