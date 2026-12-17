@@ -2,9 +2,13 @@
 
 Maintained by `/next-wave`. The orchestrator is the only writer of this file.
 Parallel limit: 4
-Loop scope: phases 1–6
+Loop scope: phases 1–6 and R
 Usage gate: 95%
-Design document: REVIEW_PLAN.md
+Design document: REVIEW_PLAN.md (phases 0–7); REVIEW/veriapps-2026-12-17.md (phase R)
+Phase order: 0, 1, 2, R, 3, 4, 5, 6, 7. **Phase R is the priority phase**: for selection and
+for stacking it counts as lower than phase 3 and higher than phase 2, so it is the current
+phase until every R task is `done` and its exit criterion is ticked. Phase 3's branch is then
+cut from `phase-R-veriapps-review` (or from `origin/main` once #R is merged).
 
 Run it with `/loop /next-wave`. The ledger of the original build (milestones M0–M7, with
 its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md).
@@ -41,9 +45,10 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
 | Phase | Branch | Base | PR | State |
 |---|---|---|---|---|
 | 0 | `phase-0-review-plan` | `origin/main` | [#23](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/23) | ready (2026-12-14) |
-| 1 | `phase-1-trust-base` | `phase-0-review-plan` | [#24](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/24) | awaiting-ci |
-| 2 | `phase-2-cartridges` | `phase-1-trust-base` | [#25](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/25) | awaiting-ci |
-| 3 | `phase-3-processor` | `phase-2-cartridges` | — | none |
+| 1 | `phase-1-trust-base` | `phase-0-review-plan` | [#24](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/24) | merged |
+| 2 | `phase-2-cartridges` | `phase-1-trust-base` | [#25](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/25) | merged |
+| R | `phase-R-veriapps-review` | `origin/main` (`6181798`, tag `v0.1.0-poc.5`) | (opened with the branch; see the PR list) | draft |
+| 3 | `phase-3-processor` | `phase-R-veriapps-review` | — | none |
 | 4 | `phase-4-console-picture` | `phase-3-processor` | — | none |
 | 5 | `phase-5-sound-programs` | `phase-4-console-picture` | — | none |
 | 6 | `phase-6-close-out` | `phase-5-sound-programs` | — | none |
@@ -94,6 +99,32 @@ Exit criterion checked: [x] (2026-12-14)
 
 Exit criterion checked: [x] (2026-12-15)
 
+## Phase R — VeriApps review of 17 December 2026 (priority)
+`REVIEW/veriapps-2026-12-17.md` (findings VA-1 to VA-13; read it before every R task). Phase R
+runs before phase 3 (see "Phase order" above). Exit: VA-2, VA-3, VA-4, VA-5 and VA-6 to VA-8
+are answered as the tasks say; `REVIEW/veriapps-2026-12-17.md` has a "Response" section with
+one line per VA finding (the commit, the theorem or the Q number that answers it); `#print
+axioms` is standard for every theorem the phase adds; build, `lake test` and guards 1 to 4
+pass; the Mac binary built from the branch prints `nes-lean 0.1.0-poc.5` for `--version`
+(the release name does not change in this phase).
+
+Rules for this phase: no emulator behaviour changes (D7); every spec whose Lean changes gets
+its English changed in the same task; English-only tasks narrow the wording, never widen it;
+spec names do not change (Q6).
+
+| ID | Task | Needs | Owns | Par | Status |
+|---|---|---|---|---|---|
+| R.1 | VA-2 (D3, brought forward from 5.6): move `hb_code`, `hb_inv`, `hb_cnt` to the Model; replace the three `hb_classify_*` parts of `example_programs` by parts stated on the routine's bytes (`hb_region 0xA93 0`, `hb_region 0xBCE 1`, `hb_region 0xC98 2`, from `hb_measure`, which shows only standard axioms since 1.1). English: "a homebrew timing routine, run on the processor model from its own bytes, classifies …"; say what is not covered (the NMI wait loop, the `rts`). Register the new theorems in `T/Axioms.lean` | — | `H/Correctness/ProgramReasoning.lean`, `M/Hoare/Examples/Homebrew.lean`, `P/Hoare/Examples/Homebrew.lean`, `P/Specs/ProgramReasoning.lean`, `T/Axioms.lean` | wt | todo |
+| R.2 | VA-3 and the `interrupt_wiring` line of VA-6, English only: `sprite_memory_copy` says "while no other memory copy is in progress, the sample channel is not playing a sample, and reset is not asserted" (the Lean hypothesis `DmcIdle`); `interrupt_wiring` says only what `∃ m, cpuPre n = m.ppuDot` gives (the processor's view is taken after some whole number of picture-chip dots). The Lean is unchanged; task 4.3 and 4.1 still strengthen it later | — | `H/Correctness/Console.lean` | wt | todo |
+| R.3 | VA-4: make `release.yml` publish even when SDL3 is unusable: build `nes-play` only when a link test passes, or drop the best-effort step from the release and keep it in CI; never let that step fail the job. Add a `workflow_dispatch` trigger with a `tag` input so the human can re-run it for `v0.1.0-poc.5` without moving the tag. RELEASE.txt gains the `--version` line and the `$AB` note from `SRC/packaging/*/README.txt`. Verify the YAML with `gh workflow view` and, if the human agrees (Q7), a dispatch run | — | `.github/workflows/release.yml` | new | todo |
+| R.4 | VA-5 (D10, default of Q5): one category "Privacy & Security" instead of "Security" and "Privacy": folder `H/PrivacyAndSecurity/` with the two existing Security topics, `make_specs_csv.py` maps the folder to the category label "Privacy & Security", `AGENTS.md`, the category README and `CLAUDE.md`'s shared-file list updated; the `Challenge` tree and `Test/Axioms.lean` follow. If Q5 is answered "write Privacy specs" instead, state them from the save-state codec (a save file holds the console state and nothing else: `serialize` is a function of the state, `parse ∘ serialize` is the identity) and the loader (loading a game file reads nothing but that file's bytes), and keep both folders | — | `H/Security/` → `H/PrivacyAndSecurity/`, `SRC/TOOLS/make_specs_csv.py`, `AGENTS.md`, `CLAUDE.md`, `SRC/LEAN/SPEC/Challenge/`, `T/Axioms.lean` | wt | todo |
+| R.5 | VA-11, VA-12 (CLI only, not emulator behaviour): `--bench` builds `benchMem` inside `bench` so the memory is uniquely referenced, and prints what it measures ("instruction-level model, flat memory"); `nes run` refuses two output options that resolve to the same file, and a repeated option is an error (`--png given twice`). Verify by running the built binary; record the before/after bench numbers in the task report | — | `SRC/LEAN/CODE/Main.lean` | wt | todo |
+| R.6 | VA-6 (eight specs; `interrupt_wiring` is in R.2), VA-7, VA-8, English only, decision D7: narrow each docstring to what its Lean proves (name the model or function where the Lean is about one: "in the instruction-level model", "on flat memory with the interrupt lines idle", "in the noise generator's long mode", "when no sprite-memory copy overlaps"), cut every docstring to three sentences, replace Lean identifiers and jargon by plain words, and make `cartridge_reads` and `cartridge_reads_stay_in_bounds` say different things (the first: which byte; the second: that it is inside the ROM). Where the Correctness README already records the gap, cite it in the docstring's last sentence. Regenerate `specs.csv` and diff it to see every change | — | `H/Stability/MemoryBounds.lean`, `H/Stability/SoundLevels.lean`, `H/Correctness/Processor.lean`, `H/Correctness/Interrupts.lean`, `H/Correctness/Picture.lean`, `H/Correctness/Sound.lean`, `H/Correctness/Cartridges.lean` | wt | todo |
+| R.7 | VA-10, VA-13: a copy of `lean-toolchain` at the repository root (same line as `SRC/LEAN/lean-toolchain`; CI diffs the two); a README section "What is verified" with a figure in the shape of the VeriApps guide's Figure 1 (the Lean engine `Nes.stepCycle` and the specs on the verified side; `Main.lean`, the players and the OS on the other) and the three kinds of trust (proved, true by construction, not covered); a README and packaging-README list of two or three freely licensed homebrew games with their licences and where to get them, no files vendored (`SRC/scripts/fetch-testdata.sh` already names sources). The root documents stay where `CLAUDE.md` expects them (D11) | — | `lean-toolchain` (new, root), `.github/workflows/ci.yml`, `README.md`, `SRC/packaging/linux/README.txt`, `SRC/packaging/macos/README.txt`, `SRC/packaging/windows/README.txt` | new | todo |
+| R.8 | Phase close: the "Response" section of `REVIEW/veriapps-2026-12-17.md` (one line per VA-1 to VA-13), regenerate `specs.csv` and the spec graph, READMEs, registry, build, tests, guards 1 to 4, exit criterion | R.1–R.7 | generated and summarising files, `REVIEW/veriapps-2026-12-17.md` | solo | todo |
+
+Exit criterion checked: [ ]
+
 ## Phase 3 — Processor and interrupts on the clocked core
 `REVIEW_PLAN.md` section 5, row 3. Exit: specs S05, S06, S07, S09 to S15 contain the parts `REVIEW_PLAN.md` section 4.1 lists, with matching English (`core_runs_microStep` may fall under rule R7); `lake test` compares the 31 reference cases with the fetched SingleStepTests files and passes; build, test and guards pass.
 
@@ -139,7 +170,7 @@ Exit criterion checked: [ ]
 | 5.3 | S30, G3: add `T_APU_3_stall_used`, `stall_console`, `stall_waits_on_write`, `request_rule`, `runFrame_steps`, `dmc_halt_condition`, `sample_bytes_in_order` to `sample_channel`. English: 3 or 4 cycles outside sprite-memory copies; the overlap with a sprite copy is not modelled | 1.4 | `H/Correctness/Sound.lean`, `P/System/DmcStall.lean` (new), `P/Specs/Sound.lean` | wt | todo |
 | 5.4 | S31: add `write_bits`, `units_clocked`, `console_registers` to `frame_sequencer`. English as the S-block's "Written:", and: a `$4015` read on the cycle the interrupt is set clears it | — | `H/Correctness/Sound.lean`, `P/Apu/FrameCounterBus.lean` (new), `P/Specs/Sound.lean` | wt | todo |
 | 5.5 | S32, G6: add `length_load`, `length_dec`, `envelope_clock`, `sweep_silences`, `channel_negate_mode`, `noise_uses_mode`, `sweep_up` to `tone_and_noise_channels`. English as the S-block's "Written:" ("in its long mode") | — | `H/Correctness/Sound.lean`, `P/Apu/UnitsParts.lean` (new), `P/Specs/Sound.lean` | wt | todo |
-| 5.6 | S35, C2 (D3): move `hb_code`, `hb_inv`, `hb_cnt` to the Model; replace the three `hb_classify_*` parts of `example_programs` by `hb_region 0xA93 0`, `hb_region 0xBCE 1`, `hb_region 0xC98 2` (from `hb_measure`, which must show only standard axioms after 1.1). English as the S-block's "Written:" | 1.1 | `H/Correctness/ProgramReasoning.lean`, `M/Hoare/Examples/Homebrew.lean`, `P/Hoare/Examples/Homebrew.lean`, `P/Specs/ProgramReasoning.lean` | wt | todo |
+| 5.6 | S35, C2 (D3): move `hb_code`, `hb_inv`, `hb_cnt` to the Model; replace the three `hb_classify_*` parts of `example_programs` by `hb_region 0xA93 0`, `hb_region 0xBCE 1`, `hb_region 0xC98 2` (from `hb_measure`, which must show only standard axioms after 1.1). English as the S-block's "Written:" | 1.1 | `H/Correctness/ProgramReasoning.lean`, `M/Hoare/Examples/Homebrew.lean`, `P/Hoare/Examples/Homebrew.lean`, `P/Specs/ProgramReasoning.lean` | wt | split (into R.1) |
 | 5.7 | Phase close | 5.1–5.6 | generated and summarising files | solo | todo |
 
 Exit criterion checked: [ ]
@@ -222,12 +253,18 @@ Exit criterion checked: [ ]
 * D7 (2026-12-14) — Where the emulator differs from hardware, the English is narrowed and the difference is listed in the category README. No emulator behaviour changes in phases 1 to 6.
 * D8 (2026-12-14) — The ledger of the M0–M7 build was moved to `PROGRESS-M0-M7.md` so that this file can be the `/next-wave` ledger.
 * D9 (2026-12-15) — Phase 2 uses `cart_bus` and `runFrame_steps` as planned in D5. The graph still classifies `runtime_tables`, `sample_formula` and `sample_wiring` as roots. They are PRIMARY in Correctness/Sound until task 5.2 uses them in `mixing`, when they should return to SECONDARY.
+* D10 (2026-12-17) — The VeriApps review of 17 December (`REVIEW/veriapps-2026-12-17.md`) is answered by a priority phase R that runs before phase 3, on its own branch and PR from `main`. Task 5.6 moves to R.1. The Minor spec findings whose Lean is strengthened in phases 3 to 5 get their English narrowed now (D7) and keep their later tasks. Decided by the human on 2026-12-17.
+* D11 (2026-12-17) — Guideline G1 (root holds only configuration) is not followed for `AGENTS.md`, `CLAUDE.md`, `PLAN.md`, `PROGRESS*.md`, `REVIEW_PLAN.md` and `REVIEW/`: the loop and the agents read them at the root. Recorded as a known Minor deviation; `lean-toolchain` is copied to the root instead (R.7).
 
 ## Blocked / questions for the human
 * Q1 — Pull requests #19 to #22 (macOS release, changelog, `SPEC/Challenge.lean`) were merged into `veriapps/standard-layout`, not `main`. Default: the loop works from `main`. Once `SPEC/Challenge.lean` is on `main`, each phase close must also regenerate it.
 * Q2 — Code or English where the emulator differs from hardware (S22 four-screen, S23 CNROM sizes that are not a power of two, S25 MMC3A, S27, S29, S30, S31)? Default: English (D7). Rejecting four-screen and odd CNROM files at load is the cheap code alternative.
 * Q3 — Evidence for the browser claims H4 and H5: reword only (default), or add a CI step that loads the built site in a headless browser (a new dependency)?
 * Q4 — `T/Axioms.lean` still allows `bv_decide` for the registry. Default: unchanged until phase 7.
+* Q5 — VA-5: merge Security and Privacy into one category "Privacy & Security" (the guide's name; default, task R.4), or write Privacy specs from the save-state codec and the loader?
+* Q6 — VA-9: 28 spec names are topic nouns, not promises. Renaming changes the names on the certificate and in `specs.csv`. Default: no rename in phase R; a rename, if wanted, is a phase of its own after the certificate is re-issued.
+* Q7 — VA-4: after R.3 lands, may the loop dispatch `release.yml` for `v0.1.0-poc.5` to publish the GitHub release? Default: no; the human dispatches it.
+* Q8 — Store side, not for the loop: VA-1 (both certificate pages 404 on VeriLib), STORE-1/2/3 (listing copy) and VAL-4 (package summary) need the human on verilib.org and veriapps.org.
 
 ## Log (append-only; one line per integrated wave)
 * 2026-12-14 — wave 0 (phase 0, PR #23): 0.1–0.4 done; baseline on `359e024`: `lake build` green (434 jobs), guards 1 to 4 pass, `lake test` not run (no test data in `SRC/LEAN/testdata`); commit "wave 0: ledger — plan for answering the three spec reviews"
@@ -238,3 +275,4 @@ Exit criterion checked: [ ]
 * 2026-12-14 — wave 4 (phase 2, PR #25): 2.1, 2.4 done (two tasks only, 5-hour window at 91%); none returned; build (452 jobs), `lake test` and guards 1 to 4 pass; commit "wave 4: 2.1 2.4 — loader rejects bad files, console keeps the cartridge, MMC1 frame and timing parts"
 * 2026-12-15 — wave 5 (phase 2, PR #25) completed 2.2, 2.3, 2.5 and 2.6. D2 applied, 24 KB CNROM limitation confirmed, Sharp MMC3 transitions and 10-dot threshold checked. Proved `valid_files_load` in full.
 * 2026-12-15 — phase 2 close (2.7). All seven Phase 2 guarantees use only the standard axioms. Regenerated graph and CSV (40 PRIMARY, 31 SECONDARY, D9), updated READMEs and registry. Build passed (458 jobs), `lake test` passed with the existing three MMC3A/MMC6 and two DMA exclusions, and guards 1–4 passed.
+* 2026-12-17 — phase R opened (planning, no wave): PRs #24 and #25 merged; `main` at `6181798` tagged `v0.1.0-poc.5` (#28 CLI fixes, #29 palette); the VeriApps review of 17 December is in `REVIEW/veriapps-2026-12-17.md` and phase R has tasks R.1–R.8 (D10, D11, Q5–Q8); build 458 jobs, `lake test` PASS, guards 1 to 4 pass on `6181798`.
