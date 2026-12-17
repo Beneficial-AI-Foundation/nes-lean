@@ -303,7 +303,7 @@ def _root_.NesSpec.Parts.controller_reads_return_buttons_in_order.controller_wri
 end Nes.System.Proofs.ControllerBus
 
 /--PRIMARY SPEC
-Controllers are read as on the real console: after the game latches them, eight reads return the eight buttons in the standard order and later reads return 1; while the latch is held, reads return the live A button and change nothing; releasing a held latch loads both controllers' current buttons, and a write with bit 0 clear while the latch is released changes nothing. A console read of $4016 or $4017 is one read of controller 1 or 2, whose bit is bit 0 of the byte read, and a console write to $4016 is a controller write; the same holds inside a console clock step when no sprite-memory copy or sample fetch is in progress. The frame runner used by `nes run` and the players is a sequence of such clock steps.
+Controllers are read as on the real console: after the game latches them, eight reads return the eight buttons in the standard order and later reads return 1; while the latch is held, reads return the live A button and change nothing; releasing a held latch loads both controllers' current buttons, and a write with bit 0 clear while the latch is released changes nothing. A console read of $4016 or $4017 is one read of controller 1 or 2, whose bit is bit 0 of the byte read, and a console write to $4016 is a controller write; the same holds inside a console clock step when no sprite-memory copy or sample fetch is in progress. The console's frame runner is a sequence of such clock steps.
 -/
 def NesSpec.controller_reads_return_buttons_in_order : Prop :=
   NesSpec.Parts.controller_reads_return_buttons_in_order.controller_reads_in_order

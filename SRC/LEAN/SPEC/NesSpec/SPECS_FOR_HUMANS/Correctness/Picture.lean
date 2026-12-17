@@ -264,7 +264,7 @@ def _root_.NesSpec.Parts.sprite_search_picks_first_eight_on_line.T_PPU_4_clear :
 end Nes.Ppu.Proofs
 
 /--PRIMARY SPEC
-Running the picture chip's sprite-search step for dots 1 to 256, from the start of a line, selects the first sprites (in sprite-memory order, at most eight) that cover that line, copies their four bytes each to the line buffer, and sets (never clears) the sprite-overflow flag exactly when the real chip's documented (buggy) search would. The picture chip's full per-dot step does the same during dots 1 to 256 on each visible line with rendering enabled, whatever it reads from video memory. The search always starts at sprite 0; the real chip starts at the sprite-memory address, and that difference is not modelled. The picture chip's step clears the sprite-0 hit flag at dot 1 of the line before each frame (line 261).
+Running the picture chip's sprite-search step for dots 1 to 256, from the start of a line, selects the first sprites (in sprite-memory order, at most eight) that cover that line, copies their four bytes each to the line buffer, and sets (never clears) the sprite-overflow flag exactly when the real chip's documented (buggy) search would. The picture chip's full per-dot step does the same during dots 1 to 256 on each visible line with rendering enabled, whatever it reads from video memory. The search always starts at sprite 0 (the real chip starts at the sprite-memory address, which is not modelled), and the picture chip's step clears the sprite-0 hit flag at dot 1 of the line before each frame (line 261).
 -/
 def NesSpec.sprite_search_picks_first_eight_on_line : Prop :=
   NesSpec.Parts.sprite_search_picks_first_eight_on_line.T_PPU_3_eval
