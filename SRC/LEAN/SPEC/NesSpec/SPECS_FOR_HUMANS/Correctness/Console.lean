@@ -156,10 +156,8 @@ def NesSpec.runs_are_determined_by_inputs : Prop :=
 
 namespace Nes.System.Proofs
 open Nes.System Nes.Ppu Nes.Bus
-/--PRIMARY SPEC
-When the processor writes a page number below $20 (a page of work memory) to $4014 while no other memory copy is in progress, the sample channel is not playing a sample, and reset is not asserted, the processor pauses for exactly 513 cycles (514 if the write is on an odd cycle), the copy has then finished, and the console's clocks have advanced by exactly that many cycles. Sprite memory then holds the page's 256 bytes, written from the current sprite-memory address onward and wrapping around (so exactly that page when the address is 0), and the sprite-memory address ends where it started.
--/
-def _root_.NesSpec.sprite_copy_finishes_in_513_or_514_cycles : Prop :=
+/-- One part of `NesSpec.sprite_copy_finishes_in_513_or_514_cycles`: When the processor writes a page number below $20 to $4014 while no other memory copy is in progress, the sample channel is not playing a sample, and reset is not asserted, the processor pauses for exactly 513 cycles (514 if the write is on an odd cycle), the copy has then finished, and the clocks have advanced by exactly that many cycles; sprite memory holds the page's 256 bytes written from the sprite-memory address onward and wrapping around, and that address ends where it started. -/
+def _root_.NesSpec.Parts.sprite_copy_finishes_in_513_or_514_cycles.T_SYS_2_oam_dma : Prop :=
   ∀ (n : Nes) (p : UInt8) (hp : p < 0x20) (hrst : n.resetLine = false) (hop : n.cpu.busOp = .write 0x4014 p) (hidle : n.dma.active = false) (hdmc : DmcIdle n),
     let L := if n.clock.cpuOdd then 514 else 513
     let n1 := Nes.stepCycle n
@@ -171,6 +169,24 @@ def _root_.NesSpec.sprite_copy_finishes_in_513_or_514_cycles : Prop :=
       m.ppu.oamAddr = n1.ppu.oamAddr ∧
       m.clock = ticks L n1.clock ∧ m.clock.ppuDots = n1.clock.ppuDots + 3 * L.toUInt64
 end Nes.System.Proofs
+
+namespace Nes.System.Proofs.DmaPause
+open Nes.System Nes.Ppu Nes.Bus Nes.System.Proofs
+/-- One part of `NesSpec.sprite_copy_finishes_in_513_or_514_cycles`: Under the same conditions, when the 513 (or 514) cycles of the copy are over, the sample channel is still not playing a sample and work memory is what it was before the pause. -/
+def _root_.NesSpec.Parts.sprite_copy_finishes_in_513_or_514_cycles.oam_dma_dmc_idle_ram : Prop :=
+  ∀ (n : Nes) (p : UInt8) (hp : p < 0x20) (hrst : n.resetLine = false) (hop : n.cpu.busOp = .write 0x4014 p) (hidle : n.dma.active = false) (hdmc : DmcIdle n),
+    DmcIdle (Nes.runCycles (if n.clock.cpuOdd then 514 else 513) (Nes.stepCycle n)) ∧
+      (Nes.runCycles (if n.clock.cpuOdd then 514 else 513) (Nes.stepCycle n)).ram =
+        (Nes.stepCycle n).ram
+end Nes.System.Proofs.DmaPause
+
+/--PRIMARY SPEC
+When the processor writes a page number below $20 (a page of work memory) to $4014 while no other memory copy is in progress, the sample channel is not playing a sample, and reset is not asserted, the processor pauses for exactly 513 cycles (514 if the write is on an odd cycle), the copy has then finished, the console's clocks have advanced by exactly that many cycles, the sample channel is still not playing a sample, and the pause has left work memory unchanged. Sprite memory then holds the page's 256 bytes, written from the sprite-memory address (OAMADDR) onward and wrapping around (so exactly that page when OAMADDR is 0), and the sprite-memory address ends where it started. The console's frame runner is a sequence of such clock steps.
+-/
+def NesSpec.sprite_copy_finishes_in_513_or_514_cycles : Prop :=
+  NesSpec.Parts.sprite_copy_finishes_in_513_or_514_cycles.T_SYS_2_oam_dma
+  ∧ NesSpec.Parts.sprite_copy_finishes_in_513_or_514_cycles.oam_dma_dmc_idle_ram
+  ∧ NesSpec.runFrame_steps
 
 namespace Nes.System.Proofs
 open Nes.System Nes.Cpu Nes.Cpu.Proofs MicroState
