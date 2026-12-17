@@ -121,6 +121,7 @@ def registry : List Name :=
   , `Nes.Cpu.Proofs.Refinement.all_classes_refine
   , `Nes.Cpu.Proofs.Refinement.T_REF_1_rmw
   , `Nes.Cpu.Proofs.Refinement.T_REF_1_branch
+  , `Nes.Cpu.Proofs.Refinement.core_runs_microStep
   , `Nes.Cpu.Proofs.Refinement.T_REF_1_jsr
   , `Nes.Cpu.Proofs.Refinement.T_REF_1_rts
   , `Nes.Cpu.Proofs.Refinement.T_REF_1_rti

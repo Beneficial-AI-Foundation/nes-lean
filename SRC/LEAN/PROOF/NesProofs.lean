@@ -8,6 +8,7 @@ import PROOF.NesProofs.Cpu.Isa
 import PROOF.NesProofs.Cpu.Conformance
 import PROOF.NesProofs.Cpu.Stack
 import PROOF.NesProofs.Cpu.Refinement
+import PROOF.NesProofs.Cpu.Refinement.CoreRuns
 import PROOF.NesProofs.Cpu.Interrupts
 import PROOF.NesProofs.Cpu.InterruptsHijack
 import PROOF.NesProofs.Cpu.InterruptsLatency
