@@ -7,6 +7,7 @@ import PROOF.NesProofs.Apu.MixSampleOrder
 import PROOF.NesProofs.Apu.Units
 import PROOF.NesProofs.Apu.UnitsParts
 import PROOF.NesProofs.Specs.SecondaryFrameRunner
+import PROOF.NesProofs.Specs.SecondarySoundMixing
 import PROOF.NesProofs.System.DmcStall
 import SPEC.NesSpec.SPECS_FOR_HUMANS.Correctness.Sound
 
@@ -74,13 +75,5 @@ theorem mixing_levels_follow_documented_formula : NesSpec.mixing_levels_follow_d
     @Nes.Apu.Proofs.mixSample_wiring,
     @Nes.Apu.Proofs.mixSample_error⟩
 
-theorem emulator_mixing_tables_hold_documented_levels : NesSpec.emulator_mixing_tables_hold_documented_levels :=
-  @Nes.Apu.Proofs.mixSample_runtime_tables
-
-theorem mixing_function_never_overflows : NesSpec.mixing_function_never_overflows :=
-  @Nes.Apu.Proofs.mixSample_formula
-
-theorem output_sample_mixes_all_five_channels : NesSpec.output_sample_mixes_all_five_channels :=
-  @Nes.Apu.Proofs.mixSample_wiring
 
 end NesProofs

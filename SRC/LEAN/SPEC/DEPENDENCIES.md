@@ -197,16 +197,16 @@ A spec is PRIMARY when no other spec's proof uses it, SECONDARY otherwise.
 - `NesSpec.clear_phase` — NesSpec/SECONDARY_SPECS/Sprites.lean
   - uses: no other spec
   - used by: `NesSpec.sprite_search_picks_first_eight_on_line`
-- `NesSpec.emulator_mixing_tables_hold_documented_levels` — NesSpec/SPECS_FOR_HUMANS/Correctness/Sound.lean
+- `NesSpec.emulator_mixing_tables_hold_documented_levels` — NesSpec/SECONDARY_SPECS/SoundMixing.lean
   - uses: no other spec
   - used by: `NesSpec.mixing_levels_follow_documented_formula`
 - `NesSpec.hj_quiet_run` — NesSpec/SECONDARY_SPECS/Interrupts.lean
   - uses: no other spec
   - used by: `NesSpec.T_CPU_7_hijack_mid`
-- `NesSpec.mixing_function_never_overflows` — NesSpec/SPECS_FOR_HUMANS/Correctness/Sound.lean
+- `NesSpec.mixing_function_never_overflows` — NesSpec/SECONDARY_SPECS/SoundMixing.lean
   - uses: no other spec
   - used by: `NesSpec.mixing_levels_follow_documented_formula`, `NesSpec.sound_levels_in_range`
-- `NesSpec.output_sample_mixes_all_five_channels` — NesSpec/SPECS_FOR_HUMANS/Correctness/Sound.lean
+- `NesSpec.output_sample_mixes_all_five_channels` — NesSpec/SECONDARY_SPECS/SoundMixing.lean
   - uses: no other spec
   - used by: `NesSpec.mixing_levels_follow_documented_formula`, `NesSpec.sound_levels_in_range`
 - `NesSpec.prefix_spec` — NesSpec/SECONDARY_SPECS/CycleAccurateProcessor.lean
