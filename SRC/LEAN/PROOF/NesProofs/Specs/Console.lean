@@ -1,6 +1,8 @@
 import CODE.Nes.System.Nes
 import PROOF.NesProofs.Bus.Mirroring
 import PROOF.NesProofs.Input.Controller
+import PROOF.NesProofs.Input.ControllerBus
+import PROOF.NesProofs.Specs.SecondaryFrameRunner
 import PROOF.NesProofs.Specs.SecondaryInterruptWiring
 import PROOF.NesProofs.System.Clock
 import PROOF.NesProofs.System.Determinism
@@ -48,7 +50,13 @@ theorem controller_reads_return_buttons_in_order : NesSpec.controller_reads_retu
   unfold NesSpec.controller_reads_return_buttons_in_order
   exact ⟨@Nes.Input.Proofs.controller_reads_in_order,
     @Nes.Input.Proofs.controller_after_8,
-    @Nes.Input.Proofs.controller_strobe_high⟩
+    @Nes.Input.Proofs.controller_strobe_high,
+    @Nes.System.Proofs.ControllerBus.controllers_bus,
+    @Nes.System.Proofs.ControllerBus.controllers_step,
+    @Nes.System.Proofs.ControllerBus.controllers_step_write,
+    @Nes.System.Proofs.ControllerBus.controller_writes_idle,
+    @Nes.System.Proofs.ControllerBus.controller_writes_release,
+    runFrame_steps⟩
 
 theorem memory_map_mirrors_as_on_console : NesSpec.memory_map_mirrors_as_on_console := by
   unfold NesSpec.memory_map_mirrors_as_on_console
