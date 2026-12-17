@@ -62,6 +62,19 @@ def _root_.NesSpec.Parts.clocks_stay_in_step_and_count_frames.T_SYS_3_frames : P
     (n.runFrames k input).frame = n.frame + k.toUInt64 ∧ Valid (n.runFrames k input).ppu
 end Nes.System.Proofs
 
+namespace Nes.System.Proofs
+open Nes.System Nes.Ppu Nes.Ppu.Proofs Nes.Bus
+/-- One part of `NesSpec.clocks_stay_in_step_and_count_frames`: From a state whose picture-chip counters are in range, one console clock step keeps them in range and either moves the picture chip on exactly 3 dots (counting the position as scanline × 341 + dot) with the frame counter unchanged, or ends at one of the frame's first 3 dots with the frame counter one higher. -/
+def _root_.NesSpec.Parts.clocks_stay_in_step_and_count_frames.T_SYS_1_dots : Prop :=
+  ∀ (n : Nes) (hv : Valid n.ppu),
+    Valid (Nes.stepCycle n).ppu ∧
+    (((Nes.stepCycle n).ppu.scanline.toNat * 341 + (Nes.stepCycle n).ppu.dot.toNat =
+        n.ppu.scanline.toNat * 341 + n.ppu.dot.toNat + 3 ∧
+        (Nes.stepCycle n).frame = n.frame) ∨
+      ((Nes.stepCycle n).ppu.scanline.toNat * 341 + (Nes.stepCycle n).ppu.dot.toNat ≤ 2 ∧
+        (Nes.stepCycle n).frame = n.frame + 1))
+end Nes.System.Proofs
+
 namespace Nes.System.Nes
 open Nes.Bus Nes.Cart
 /-- One part of `NesSpec.clocks_stay_in_step_and_count_frames`: Running a frame while also producing sound runs the console exactly as running the frame without sound. -/
@@ -71,13 +84,15 @@ def _root_.NesSpec.Parts.clocks_stay_in_step_and_count_frames.runFrameAudio_fst 
 end Nes.System.Nes
 
 /--PRIMARY SPEC
-The console's clocks start in step and stay in step (three picture dots per processor cycle); from a state whose picture-chip counters are in range, running k frames advances the frame counter by exactly k; and producing sound does not change how a frame runs.
+The console's clocks start in step and stay in step (three picture dots per processor cycle), and the processor cycle counter counts every cycle run. From a state whose picture-chip counters are in range, each processor cycle keeps them in range and either moves the picture chip on exactly three dots within the frame or ends at one of the next frame's first three dots with the frame counter one higher; running a frame is a sequence of such cycles that stops just after the first one that changes the frame counter, or when its cycle budget runs out. From such a state, running k frames advances the frame counter by exactly k, for any controller input, and producing sound does not change how a frame runs.
 -/
 def NesSpec.clocks_stay_in_step_and_count_frames : Prop :=
   NesSpec.Parts.clocks_stay_in_step_and_count_frames.T_SYS_1_clock
   ∧ NesSpec.Parts.clocks_stay_in_step_and_count_frames.T_SYS_1_powerOn
   ∧ NesSpec.Parts.clocks_stay_in_step_and_count_frames.T_SYS_3_frames
   ∧ NesSpec.Parts.clocks_stay_in_step_and_count_frames.runFrameAudio_fst
+  ∧ NesSpec.Parts.clocks_stay_in_step_and_count_frames.T_SYS_1_dots
+  ∧ NesSpec.runFrame_steps
 
 namespace Nes.System.Proofs.SaveState
 open Nes.System Nes.System.SaveState
@@ -96,7 +111,7 @@ def _root_.NesSpec.Parts.save_then_load_restores_state.T_REF_3_injective : Prop 
 end Nes.System.Proofs.SaveState
 
 /--PRIMARY SPEC
-Saving the complete state of the console and loading it again with the same game gives back exactly the same state, and two different states running the same game never produce the same save file.
+Saving the console's state with the emulator's save-state functions and loading it again with the same game gives back exactly the same state, and two different states running the same game never produce the same save data. The command-line program and the players offer no saving or loading, so this is a guarantee about those library functions, not about a feature of the shipped programs.
 -/
 def NesSpec.save_then_load_restores_state : Prop :=
   NesSpec.Parts.save_then_load_restores_state.T_REF_3_roundtrip
@@ -222,7 +237,7 @@ def _root_.NesSpec.Parts.interrupt_lines_wired_as_on_console.T_SYS_4_nmi : Prop 
 end Nes.System.Proofs
 
 /--PRIMARY SPEC
-The interrupt lines are wired as on the console: in every cycle the processor's interrupt request is on exactly when the cartridge, the sound chip's frame sequencer or its sample channel requests one, its non-maskable interrupt is the picture chip's end-of-frame signal, and the console state it takes them from has just been produced by a picture-chip dot (how many dots ran before it in that cycle is not stated). While the reset line is off and no sprite-memory copy or sample fetch is in progress, the processor inside the whole console takes exactly the steps of the stand-alone processor model, fed with the lines and bus bytes the console presents. If the processor starts an instruction with its interrupt detectors idle, the end-of-frame signal rises during that instruction and stays on, the interrupt request stays constant, no reset, copy or sample fetch happens, every byte it reads equals what the stand-alone processor would read from a memory image updated by its own writes, and no stopping instruction is fetched, then within a bounded number of cycles it starts the handler whose address is stored at $FFFA, with interrupts masked.
+The interrupt lines are wired as on the console: in every cycle the processor's interrupt request is on exactly when the cartridge, the sound chip's frame sequencer or its sample channel requests one, its non-maskable interrupt is the picture chip's end-of-frame signal, and the console state it takes them from has just been produced by a picture-chip dot (how many dots ran before it in that cycle is not stated). While the reset line is off and no sprite-memory copy or sample fetch is in progress, the processor inside the whole console takes exactly the steps of the stand-alone processor model, fed with the lines and bus bytes the console presents. If the processor starts an instruction with its interrupt detectors idle, the end-of-frame signal rises during the j-th cycle of that instruction and stays on, the interrupt request stays constant, no reset, copy or sample fetch happens, every byte it reads equals what the stand-alone processor would read from a flat memory image updated by its own writes, and no stopping (JAM) instruction is fetched, then within 8 − (j − 1) + 15 cycles after cycle j − 1 it starts the handler whose address is stored at $FFFA, with interrupts masked.
 -/
 def NesSpec.interrupt_lines_wired_as_on_console : Prop :=
   NesSpec.Parts.interrupt_lines_wired_as_on_console.T_SYS_4_apuIrq
