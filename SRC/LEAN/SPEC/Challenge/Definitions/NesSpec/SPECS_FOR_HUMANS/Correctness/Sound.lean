@@ -207,14 +207,64 @@ def _root_.NesSpec.Parts.frame_sequencer_clocks_on_documented_cycles.T_APU_1_imm
     (ticks (d + 1) w).mode5 = (v &&& 0x80 != 0)
 end Nes.Apu.Proofs
 
+namespace Nes.Apu.Proofs
+open Nes.Apu Nes.Apu.FrameCounter
+/-- One part of `NesSpec.frame_sequencer_clocks_on_documented_cycles`: A write to $4017 stores bit 7 as the 5-step mode and bit 6 as the interrupt inhibit, and clears the interrupt flag exactly when bit 6 is set. -/
+def _root_.NesSpec.Parts.frame_sequencer_clocks_on_documented_cycles.write_bits : Prop :=
+  ∀ (fc : FrameCounter) (v : UInt8) (odd : Bool),
+    (write4017 fc v odd).mode5 = (v &&& 0x80 != 0) ∧
+    (write4017 fc v odd).inhibit = (v &&& 0x40 != 0) ∧
+    (write4017 fc v odd).irq = (fc.irq && !(v &&& 0x40 != 0))
+end Nes.Apu.Proofs
+
+namespace Nes.Apu.Proofs
+open Nes.Apu Nes.Apu.FrameCounter
+/-- One part of `NesSpec.frame_sequencer_clocks_on_documented_cycles`: With no length write waiting, one sound chip cycle ticks the frame sequencer once, clocks the envelopes of both pulse channels and the noise channel on a quarter-frame event, and clocks the length counters of those three and the triangle on a half-frame event. -/
+def _root_.NesSpec.Parts.frame_sequencer_clocks_on_documented_cycles.units_clocked : Prop :=
+  ∀ a : Apu, a.haltMask = 0 → a.loadMask = 0 →
+    a.tick.fc = a.fc.tick.1 ∧
+    a.tick.p1.env =
+      (if a.fc.tick.2 &&& evQuarter != 0 then a.p1.env.quarterFrame else a.p1.env) ∧
+    a.tick.p2.env =
+      (if a.fc.tick.2 &&& evQuarter != 0 then a.p2.env.quarterFrame else a.p2.env) ∧
+    a.tick.noise.env =
+      (if a.fc.tick.2 &&& evQuarter != 0 then a.noise.env.quarterFrame else a.noise.env) ∧
+    a.tick.p1.len = (if a.fc.tick.2 &&& evHalf != 0 then a.p1.len.halfFrame else a.p1.len) ∧
+    a.tick.p2.len = (if a.fc.tick.2 &&& evHalf != 0 then a.p2.len.halfFrame else a.p2.len) ∧
+    a.tick.tri.len = (if a.fc.tick.2 &&& evHalf != 0 then a.tri.len.halfFrame else a.tri.len) ∧
+    a.tick.noise.len =
+      (if a.fc.tick.2 &&& evHalf != 0 then a.noise.len.halfFrame else a.noise.len)
+end Nes.Apu.Proofs
+
+namespace Nes.Apu.Proofs
+open Nes.System
+/-- One part of `NesSpec.frame_sequencer_clocks_on_documented_cycles`: A read of $4015 on the console bus leaves the frame interrupt flag clear, and a console write to $4017 is the frame sequencer's $4017 write with the inverted parity of the console clock. -/
+def _root_.NesSpec.Parts.frame_sequencer_clocks_on_documented_cycles.console_registers : Prop :=
+  (∀ n : Nes, (n.cpuRead 0x4015).1.apu.fc.irq = false) ∧
+    (∀ (n : Nes) (v : UInt8),
+      (n.cpuWrite 0x4017 v).apu.fc = n.apu.fc.write4017 v (!n.clkOdd))
+end Nes.Apu.Proofs
+
+namespace Nes.Apu.Proofs
+open Nes.System
+/-- One part of `NesSpec.frame_sequencer_clocks_on_documented_cycles`: In a console clock step whose processor cycle reads $4015, with no sprite-memory copy and no sample fetch in progress, the frame interrupt flag is clear at the end of the step, also when that step's own frame sequencer tick sets it. -/
+def _root_.NesSpec.Parts.frame_sequencer_clocks_on_documented_cycles.read_clears_in_step : Prop :=
+  ∀ n : Nes, n.dma.active = false → n.dmcBusy = false → n.cpu.busOp = .read 0x4015 →
+    (Nes.stepCycle n).apu.fc.irq = false
+end Nes.Apu.Proofs
+
 /--PRIMARY SPEC
-The sound frame sequencer clocks the sound units at the documented cycles in both its 4-step and 5-step modes, repeats exactly, raises and clears its interrupt as documented, and restarts promptly when the mode register is written.
+The sound frame sequencer runs its 4-step and 5-step sequences on the documented cycles and repeats exactly; with no length write waiting, each quarter-frame event clocks the envelopes of both pulse channels and the noise channel and each half-frame event the length counters of those three and the triangle (the triangle's linear counter and the sweeps are not covered). Writing $4017 takes bit 7 as the 5-step mode and bit 6 as the interrupt inhibit, which clears the interrupt flag and keeps it from being set, and the sequence restarts in the written mode 3 or 4 cycles later (the console passes the inverted parity of the write cycle). The flag is set in the last three cycles of a 4-step sequence unless inhibited and never in 5-step mode, and a read of $4015 on the console bus clears it, also in a processor read cycle whose own sequencer tick sets it, where NESdev documents that the real chip keeps the flag (not modelled).
 -/
 def NesSpec.frame_sequencer_clocks_on_documented_cycles : Prop :=
   NesSpec.Parts.frame_sequencer_clocks_on_documented_cycles.T_APU_1_four_step
   ∧ NesSpec.Parts.frame_sequencer_clocks_on_documented_cycles.T_APU_1_five_step
   ∧ NesSpec.Parts.frame_sequencer_clocks_on_documented_cycles.T_APU_1_irq
   ∧ NesSpec.Parts.frame_sequencer_clocks_on_documented_cycles.T_APU_1_immediate
+  ∧ NesSpec.Parts.frame_sequencer_clocks_on_documented_cycles.write_bits
+  ∧ NesSpec.Parts.frame_sequencer_clocks_on_documented_cycles.units_clocked
+  ∧ NesSpec.Parts.frame_sequencer_clocks_on_documented_cycles.console_registers
+  ∧ NesSpec.Parts.frame_sequencer_clocks_on_documented_cycles.read_clears_in_step
 
 namespace Nes.Apu.Proofs
 open Nes.Apu
