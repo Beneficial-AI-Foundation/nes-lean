@@ -29,9 +29,9 @@ theorem runs_are_determined_by_inputs : NesSpec.runs_are_determined_by_inputs :=
   unfold NesSpec.runs_are_determined_by_inputs
   exact ⟨@Nes.System.Proofs.Determinism.T_REF_4_prefix,
     @Nes.System.Proofs.Determinism.T_REF_4_split,
-    @Nes.System.Proofs.Determinism.T_REF_4_script_state,
     @Nes.System.Proofs.Determinism.T_REF_4_hashes,
-    @Nes.System.Proofs.Determinism.T_REF_4_replay⟩
+    @Nes.System.Proofs.Determinism.T_REF_4_inputs_applied,
+    @Nes.System.Proofs.Determinism.runScript_eq_runFrames⟩
 
 theorem sprite_copy_finishes_in_513_or_514_cycles : NesSpec.sprite_copy_finishes_in_513_or_514_cycles :=
   @Nes.System.Proofs.T_SYS_2_oam_dma

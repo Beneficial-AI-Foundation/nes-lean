@@ -278,10 +278,12 @@ def registry : List Name :=
   , `Nes.System.Proofs.SaveState.T_REF_3_injective
   , `Nes.System.Proofs.Determinism.T_REF_4_prefix
   , `Nes.System.Proofs.Determinism.T_REF_4_split
+  , `Nes.System.Proofs.Determinism.T_REF_4_inputs_applied
   , `Nes.System.Proofs.Determinism.T_REF_4_script_prefix
   , `Nes.System.Proofs.Determinism.T_REF_4_script_state
   , `Nes.System.Proofs.Determinism.T_REF_4_hashes
   , `Nes.System.Proofs.Determinism.T_REF_4_replay
+  , `Nes.System.Proofs.Determinism.runScript_eq_runFrames
   , `Nes.System.Proofs.FrameRunner.runFrame_steps
   , `Nes.System.Proofs.T_SYS_4_step_cpu
   , `Nes.System.Proofs.T_SYS_4_apuIrq
