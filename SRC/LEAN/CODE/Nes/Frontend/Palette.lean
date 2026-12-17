@@ -10,9 +10,12 @@ palette generation section). For each index the 2C02 composite square wave is sy
 12 colour phases from the documented normalised voltage levels (low 0.228 0.312 0.552 0.880,
 high 0.616 0.840 1.100 1.100; black 0.312, white 1.100; hues `$x0` = high level only,
 `$xD..$xF` = low level only, `$xE/$xF` forced to level 1 = black), averaged into YIQ
-(sample angle `π(phase + 3.1)/6`, saturation ×1.5), and converted with the FCC YIQ→RGB matrix,
+(sample angle `π(phase + 4.1)/6`, saturation ×1.5), and converted with the FCC YIQ→RGB matrix,
 clamped to 0–255, no gamma. Generated once offline; the numbers are measurements of a physical
 signal model and carry no third-party licence (this file is under the project's licence).
+An earlier table sampled at `π(phase + 3.1)/6`, one colour phase off, so each hue showed the
+next hue's colour (`$16` brown instead of red); this table is that one with hues `$x1..$xC` of
+every row moved one step, which is what the corrected angle gives (to within rounding, ±1).
 
 **Emphasis.** `rgbOf` approximates the PPUMASK emphasis bits (bit 0 red, bit 1 green, bit 2 blue,
 i.e. mask bits 5–7 shifted down — see `Nes.Ppu.Types`) by scaling every *non*-emphasised channel
@@ -32,22 +35,22 @@ namespace Nes.Frontend
 
 /-- 64 × (R, G, B), indexed by `3 * idx`. -/
 def ntscPalette : ByteArray := ByteArray.mk #[
-    98, 98, 98, 18, 22, 155, 54, 4, 155, 85, 0, 123,  -- $00
-    102, 0, 68, 102, 8, 4, 84, 27, 0, 53, 49, 0,  -- $04
-    17, 67, 0, 0, 77, 0, 0, 75, 4, 0, 63, 68,  -- $08
-    0, 44, 123, 0, 0, 0, 0, 0, 0, 0, 0, 0,  -- $0C
-    171, 171, 171, 62, 67, 248, 110, 43, 248, 152, 29, 204,  -- $10
-    176, 31, 129, 176, 48, 42, 151, 74, 0, 109, 104, 0,  -- $14
-    61, 128, 0, 19, 141, 0, 0, 140, 42, 0, 123, 129,  -- $18
-    20, 97, 204, 0, 0, 0, 0, 0, 0, 0, 0, 0,  -- $1C
-    255, 255, 255, 142, 147, 255, 192, 122, 255, 235, 108, 255,  -- $20
-    255, 110, 212, 255, 127, 121, 235, 155, 43, 191, 185, 0,  -- $24
-    141, 211, 0, 97, 224, 43, 72, 223, 121, 73, 206, 211,  -- $28
-    98, 178, 255, 78, 78, 78, 0, 0, 0, 0, 0, 0,  -- $2C
-    255, 255, 255, 210, 212, 255, 230, 202, 255, 247, 196, 255,  -- $30
-    255, 197, 238, 255, 204, 201, 247, 215, 170, 229, 227, 152,  -- $34
-    209, 237, 152, 192, 243, 170, 182, 242, 201, 182, 235, 237,  -- $38
-    192, 224, 255, 184, 184, 184, 0, 0, 0, 0, 0, 0  -- $3C
+    98, 98, 98, 0, 44, 123, 18, 22, 155, 54, 4, 155,  -- $00
+    85, 0, 123, 102, 0, 68, 102, 8, 4, 84, 27, 0,  -- $04
+    53, 49, 0, 17, 67, 0, 0, 77, 0, 0, 75, 4,  -- $08
+    0, 63, 68, 0, 0, 0, 0, 0, 0, 0, 0, 0,  -- $0C
+    171, 171, 171, 20, 97, 204, 62, 67, 248, 110, 43, 248,  -- $10
+    152, 29, 204, 176, 31, 129, 176, 48, 42, 151, 74, 0,  -- $14
+    109, 104, 0, 61, 128, 0, 19, 141, 0, 0, 140, 42,  -- $18
+    0, 123, 129, 0, 0, 0, 0, 0, 0, 0, 0, 0,  -- $1C
+    255, 255, 255, 98, 178, 255, 142, 147, 255, 192, 122, 255,  -- $20
+    235, 108, 255, 255, 110, 212, 255, 127, 121, 235, 155, 43,  -- $24
+    191, 185, 0, 141, 211, 0, 97, 224, 43, 72, 223, 121,  -- $28
+    73, 206, 211, 78, 78, 78, 0, 0, 0, 0, 0, 0,  -- $2C
+    255, 255, 255, 192, 224, 255, 210, 212, 255, 230, 202, 255,  -- $30
+    247, 196, 255, 255, 197, 238, 255, 204, 201, 247, 215, 170,  -- $34
+    229, 227, 152, 209, 237, 152, 192, 243, 170, 182, 242, 201,  -- $38
+    182, 235, 237, 184, 184, 184, 0, 0, 0, 0, 0, 0  -- $3C
   ]
 
 /-- Attenuate a channel by the 2C02 emphasis factor ≈ 0.746. -/

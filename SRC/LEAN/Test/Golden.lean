@@ -37,9 +37,9 @@ def table : List (String × Nat × String) :=
    ("nes-test-roms/other/pulsar.nes", 240, "31843f870d83d4c2"),
    -- MMC1: "DEADLINE CONSOLE" invitro: logo, Stockholm dates text, spaceship over starfield
    ("nes-test-roms/other/8bitpeoples_-_deadline_console_invitro.nes", 600, "ac6044afd821dc0b"),
-   -- UxROM: 240p Test Suite credits page, Gus character on a green grass/brick backdrop
+   -- UxROM: 240p Test Suite credits page, Gus character on a grass/brick backdrop
    ("nes-test-roms/240pee/240pee.nes", 240, "6ec74fe5a87bb7d5"),
-   -- UxROM: PCM demo still image ("Rick Rolled!" portrait) on orange-striped background
+   -- UxROM: PCM demo still image ("Rick Rolled!" portrait) on a striped background
    ("nes-test-roms/other/PCM.demo.wgraphics.nes", 240, "e10a1d15851087c5"),
    -- AxROM: oam3 grey dot grid with a hex counter row; same picture at 240 and 600
    ("nes-test-roms/other/oam3.nes", 240, "cc8c9fd0959ed1e9"),
