@@ -349,6 +349,9 @@ def registry : List Name :=
   , `Nes.Hoare.Examples.hb_classify_ntsc
   , `Nes.Hoare.Examples.hb_classify_pal
   , `Nes.Hoare.Examples.hb_classify_dendy
+  , `Nes.Hoare.Examples.hb_region_ntsc
+  , `Nes.Hoare.Examples.hb_region_pal
+  , `Nes.Hoare.Examples.hb_region_dendy
   , `Nes.Hoare.Examples.memcpy_correct
   , `Nes.Hoare.Examples.memcpy_footprint
   , `Nes.Hoare.Examples.memcpy_spec

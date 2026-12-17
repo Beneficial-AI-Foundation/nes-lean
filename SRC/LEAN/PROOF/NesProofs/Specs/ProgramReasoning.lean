@@ -20,8 +20,8 @@ theorem program_reasoning_rules : NesSpec.program_reasoning_rules := by
 theorem example_programs : NesSpec.example_programs := by
   unfold NesSpec.example_programs
   exact ⟨@Nes.Hoare.ex_lda_sta,
-    @Nes.Hoare.Examples.hb_classify_ntsc,
-    @Nes.Hoare.Examples.hb_classify_pal,
-    @Nes.Hoare.Examples.hb_classify_dendy⟩
+    @Nes.Hoare.Examples.hb_region_ntsc,
+    @Nes.Hoare.Examples.hb_region_pal,
+    @Nes.Hoare.Examples.hb_region_dendy⟩
 
 end NesProofs
