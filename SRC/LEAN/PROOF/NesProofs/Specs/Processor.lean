@@ -1,4 +1,5 @@
 import PROOF.NesProofs.Cpu.Alu
+import PROOF.NesProofs.Cpu.AluRotate
 import PROOF.NesProofs.Cpu.AluStd
 import PROOF.NesProofs.Cpu.Conformance
 import PROOF.NesProofs.Cpu.Decode
@@ -76,7 +77,9 @@ theorem arithmetic_is_correct : NesSpec.arithmetic_is_correct := by
     @Nes.Cpu.Proofs.T_CPU_2_ror_rol,
     @Nes.Cpu.Proofs.T_CPU_2_rol_ror,
     @Nes.Cpu.Proofs.T_CPU_2_asl,
-    @Nes.Cpu.Proofs.T_CPU_2_lsr⟩
+    @Nes.Cpu.Proofs.T_CPU_2_lsr,
+    @Nes.Cpu.Proofs.T_CPU_2_rol,
+    @Nes.Cpu.Proofs.T_CPU_2_ror⟩
 
 theorem fast_arithmetic_matches_reference : NesSpec.fast_arithmetic_matches_reference := by
   unfold NesSpec.fast_arithmetic_matches_reference
