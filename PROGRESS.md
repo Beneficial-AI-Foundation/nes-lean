@@ -47,7 +47,7 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
 | 0 | `phase-0-review-plan` | `origin/main` | [#23](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/23) | ready (2026-12-14) |
 | 1 | `phase-1-trust-base` | `phase-0-review-plan` | [#24](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/24) | merged |
 | 2 | `phase-2-cartridges` | `phase-1-trust-base` | [#25](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/25) | merged |
-| R | `phase-R-veriapps-review` | `origin/main` (`6181798`, tag `v0.1.0-poc.5`) | (opened with the branch; see the PR list) | draft |
+| R | `phase-R-veriapps-review` | `origin/main` (`6181798`, tag `v0.1.0-poc.5`) | [#30](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/30) | draft |
 | 3 | `phase-3-processor` | `phase-R-veriapps-review` | — | none |
 | 4 | `phase-4-console-picture` | `phase-3-processor` | — | none |
 | 5 | `phase-5-sound-programs` | `phase-4-console-picture` | — | none |
