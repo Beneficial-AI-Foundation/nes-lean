@@ -21,6 +21,7 @@ import SPEC.NesSpec.Model.Hoare.Tactics
 import SPEC.NesSpec.Model.Input.Controller
 import SPEC.NesSpec.Model.Ppu.Run
 import SPEC.NesSpec.Model.Ppu.Sprites
+import SPEC.NesSpec.Model.Ppu.Dots
 import SPEC.NesSpec.Model.Ppu.Timing
 import SPEC.NesSpec.Model.System.Clock
 import SPEC.NesSpec.Model.System.Dma
@@ -85,8 +86,50 @@ def _root_.NesSpec.Parts.frames_have_console_timing.T_PPU_1_vblank_clear : Prop 
     (tick s).spr0Hit = false ∧ (tick s).sprOverflow = false
 end Nes.Ppu.Proofs
 
+namespace Nes.Ppu.Proofs
+open Nes.Ppu Nes.Ppu.State
+/-- One part of `NesSpec.frames_have_console_timing`: Run dot by dot as the console runs the picture chip, a frame starting at the top-left on an even frame, or with rendering off, lasts exactly 89342 dots, and the next frame is odd. -/
+def _root_.NesSpec.Parts.frames_have_console_timing.T_PPU_1_frame_dots_dot : Prop :=
+  ∀ (rd : UInt16 → UInt8) (pr : UInt8 → UInt8) (s : State),
+    s.dot = 0 → s.scanline = 0 → (s.frameOdd = false ∨ s.rendering = false) →
+    (dots rd pr 89342 s).dot = 0 ∧ (dots rd pr 89342 s).scanline = 0 ∧
+    (dots rd pr 89342 s).frameOdd = !s.frameOdd
+end Nes.Ppu.Proofs
+
+namespace Nes.Ppu.Proofs
+open Nes.Ppu Nes.Ppu.State
+/-- One part of `NesSpec.frames_have_console_timing`: Run dot by dot as the console runs the picture chip, an odd frame with rendering on lasts 89341 dots, and the next frame is even. -/
+def _root_.NesSpec.Parts.frames_have_console_timing.T_PPU_1_odd_frame_dot : Prop :=
+  ∀ (rd : UInt16 → UInt8) (pr : UInt8 → UInt8) (s : State),
+    s.dot = 0 → s.scanline = 0 → s.frameOdd = true → s.rendering = true →
+    (dots rd pr 89341 s).dot = 0 ∧ (dots rd pr 89341 s).scanline = 0 ∧
+    (dots rd pr 89341 s).frameOdd = false
+end Nes.Ppu.Proofs
+
+namespace Nes.Ppu.Proofs
+open Nes.Ppu Nes.Ppu.State
+/-- One part of `NesSpec.frames_have_console_timing`: The picture-chip dot the console runs, from line 241, dot 0, without a suppressing status read, reaches dot 1, sets the end-of-frame flag, marks the frame ready and sets the interrupt output to whether the game enabled it. -/
+def _root_.NesSpec.Parts.frames_have_console_timing.T_PPU_1_vblank_set_dot : Prop :=
+  ∀ (rd : UInt16 → UInt8) (pr : UInt8 → UInt8) (s : State),
+    s.dot = 0 → s.scanline = 241 → s.suppressVbl = false →
+    (Nes.Ppu.dot rd pr s).scanline = 241 ∧ (Nes.Ppu.dot rd pr s).dot = 1 ∧
+    (Nes.Ppu.dot rd pr s).vblank = true ∧ (Nes.Ppu.dot rd pr s).frameReady = true ∧
+    (Nes.Ppu.dot rd pr s).nmiLine = s.nmiEnable
+end Nes.Ppu.Proofs
+
+namespace Nes.Ppu.Proofs
+open Nes.Ppu Nes.Ppu.State
+/-- One part of `NesSpec.frames_have_console_timing`: The picture-chip dot the console runs, from line 261, dot 0, reaches dot 1 and clears the end-of-frame flag, the sprite-0 hit flag, the sprite overflow flag and the interrupt output. -/
+def _root_.NesSpec.Parts.frames_have_console_timing.T_PPU_1_vblank_clear_dot : Prop :=
+  ∀ (rd : UInt16 → UInt8) (pr : UInt8 → UInt8) (s : State),
+    s.dot = 0 → s.scanline = 261 →
+    (Nes.Ppu.dot rd pr s).scanline = 261 ∧ (Nes.Ppu.dot rd pr s).dot = 1 ∧
+    (Nes.Ppu.dot rd pr s).vblank = false ∧ (Nes.Ppu.dot rd pr s).spr0Hit = false ∧
+    (Nes.Ppu.dot rd pr s).sprOverflow = false ∧ (Nes.Ppu.dot rd pr s).nmiLine = false
+end Nes.Ppu.Proofs
+
 /--PRIMARY SPEC
-Frames have the real console's timing: 89342 picture dots (one fewer on odd frames with rendering on), 29780 2/3 processor cycles, about 60.0988 frames per second; the end-of-frame flag is set at line 241 and cleared, with the sprite flags, at line 261.
+A picture-chip frame lasts 89342 dots, or 89341 on odd frames with rendering on (the skipped dot documented for the NTSC chip), both for the dots the console runs, with no processor access during the frame, and for the chip's timing step alone; at three dots per processor cycle that is 29780 2/3 processor cycles and about 60.0988 frames per second, computed, not measured. The end-of-frame flag is set at line 241, dot 1, unless a status read one dot before suppressed it, and cleared with the sprite flags at line 261, dot 1. On the dot the console runs, the interrupt output is set with the flag if the game enabled it and cleared with it.
 -/
 def NesSpec.frames_have_console_timing : Prop :=
   NesSpec.Parts.frames_have_console_timing.T_PPU_1_frame_dots
@@ -95,6 +138,10 @@ def NesSpec.frames_have_console_timing : Prop :=
   ∧ NesSpec.Parts.frames_have_console_timing.T_PPU_1_frame_rate
   ∧ NesSpec.Parts.frames_have_console_timing.T_PPU_1_vblank_set
   ∧ NesSpec.Parts.frames_have_console_timing.T_PPU_1_vblank_clear
+  ∧ NesSpec.Parts.frames_have_console_timing.T_PPU_1_frame_dots_dot
+  ∧ NesSpec.Parts.frames_have_console_timing.T_PPU_1_odd_frame_dot
+  ∧ NesSpec.Parts.frames_have_console_timing.T_PPU_1_vblank_set_dot
+  ∧ NesSpec.Parts.frames_have_console_timing.T_PPU_1_vblank_clear_dot
 
 namespace Nes.Ppu.Proofs
 open Nes.Ppu Nes.Ppu.State
@@ -200,14 +247,44 @@ def _root_.NesSpec.Parts.frame_end_interrupt_fires_as_on_chip.T_PPU_5_suppress :
     (ticks k (s.readStatus).1).vblank = false ∧ (ticks k (s.readStatus).1).nmiLine = false
 end Nes.Ppu.Proofs
 
+namespace Nes.Ppu.Proofs
+open Nes.Ppu Nes.Ppu.State
+/-- One part of `NesSpec.frame_end_interrupt_fires_as_on_chip`: On the picture-chip dot the console runs, when the end-of-frame period starts the interrupt output turns on exactly when the game has enabled it, and the end-of-frame flag is set. -/
+def _root_.NesSpec.Parts.frame_end_interrupt_fires_as_on_chip.T_PPU_5_nmi_at_vblank_dot : Prop :=
+  ∀ (rd : UInt16 → UInt8) (pr : UInt8 → UInt8) (s : State),
+    s.dot = 0 → s.scanline = 241 → s.suppressVbl = false →
+    (Nes.Ppu.dot rd pr s).nmiLine = s.nmiEnable ∧ (Nes.Ppu.dot rd pr s).vblank = true
+end Nes.Ppu.Proofs
+
+namespace Nes.Ppu.Proofs
+open Nes.Ppu Nes.Ppu.State
+/-- One part of `NesSpec.frame_end_interrupt_fires_as_on_chip`: Reading the status register one dot before the end-of-frame period starts keeps the end-of-frame flag clear and the interrupt output off for every one of the next 6821 dots the console runs, through line 261, dot 1, where the flag is cleared again. -/
+def _root_.NesSpec.Parts.frame_end_interrupt_fires_as_on_chip.T_PPU_5_suppress_dot : Prop :=
+  ∀ (rd : UInt16 → UInt8) (pr : UInt8 → UInt8) (s : State),
+    s.dot = 0 → s.scanline = 241 → ∀ k, k ≤ 6821 →
+    (dots rd pr k (s.readStatus).1).vblank = false ∧
+    (dots rd pr k (s.readStatus).1).nmiLine = false
+end Nes.Ppu.Proofs
+
+namespace Nes.Ppu.Proofs
+open Nes.Ppu Nes.Ppu.State
+/-- One part of `NesSpec.frame_end_interrupt_fires_as_on_chip`: A processor write to $2000 sets the interrupt output to on exactly when the written value enables the interrupt and the end-of-frame flag is set. -/
+def _root_.NesSpec.Parts.frame_end_interrupt_fires_as_on_chip.T_PPU_5_enable_exact : Prop :=
+  ∀ (s : State) (d : UInt8),
+    (s.cpuWrite 0x2000 d).1.nmiLine = ((d &&& 0x80 != 0) && s.vblank)
+end Nes.Ppu.Proofs
+
 /--PRIMARY SPEC
-The picture chip's end-of-frame interrupt behaves as on the real chip: it fires when the end-of-frame period starts if the game enabled it, enabling it during that period fires it at once, and reading the status register one dot before suppresses it for that frame.
+The picture chip's end-of-frame interrupt output follows the documented NTSC behaviour, both on the dot the console runs and on the chip's timing step alone: it turns on at line 241, dot 1, exactly when the game has enabled it, and a status-register read one dot before keeps the flag and the output off until line 261, dot 1. A write to $2000 sets the output to on exactly when the value enables the interrupt and the end-of-frame flag is set, so turning it off and on again during that period fires it again. How the processor then takes the interrupt is not covered here.
 -/
 def NesSpec.frame_end_interrupt_fires_as_on_chip : Prop :=
   NesSpec.Parts.frame_end_interrupt_fires_as_on_chip.T_PPU_5_nmi_at_vblank
   ∧ NesSpec.Parts.frame_end_interrupt_fires_as_on_chip.T_PPU_5_toggle
   ∧ NesSpec.Parts.frame_end_interrupt_fires_as_on_chip.T_PPU_5_retrigger_cpuWrite
   ∧ NesSpec.Parts.frame_end_interrupt_fires_as_on_chip.T_PPU_5_suppress
+  ∧ NesSpec.Parts.frame_end_interrupt_fires_as_on_chip.T_PPU_5_nmi_at_vblank_dot
+  ∧ NesSpec.Parts.frame_end_interrupt_fires_as_on_chip.T_PPU_5_suppress_dot
+  ∧ NesSpec.Parts.frame_end_interrupt_fires_as_on_chip.T_PPU_5_enable_exact
 
 namespace Nes.Ppu.Proofs
 open Nes.Ppu Nes.Ppu.Sprites Nes.Ppu.Proofs.SpriteEval
