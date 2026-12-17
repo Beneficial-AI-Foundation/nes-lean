@@ -24,6 +24,7 @@ import SPEC.NesSpec.Model.Ppu.Timing
 import SPEC.NesSpec.Model.System.Clock
 import SPEC.NesSpec.Model.System.Dma
 import SPEC.NesSpec.Model.System.Interrupts
+import SPEC.NesSpec.SECONDARY_SPECS.FrameRunner
 
 -- Hypotheses are named as in the original theorems, even where the statement does not use the name.
 set_option linter.unusedVariables false
@@ -151,8 +152,27 @@ def _root_.NesSpec.Parts.cycle_model_matches_instruction_model.T_REF_1 : Prop :=
   T_REF_1_stmt
 end Nes.Cpu.Proofs.Refinement
 
+namespace Nes.Cpu.Proofs.Refinement
+open Nes Nes.Cpu MicroState
+/-- One part of `NesSpec.cycle_model_matches_instruction_model`: From the instruction boundary of a running processor, on flat memory with the interrupt lines idle, the clocked processor core the console runs, run for as many cycles as the cycle-by-cycle model takes for the instruction, ends at an instruction boundary with that model's registers and memory. -/
+def _root_.NesSpec.Parts.cycle_model_matches_instruction_model.core_runs_microStep : Prop :=
+  ∀ (s : State) (m : Mem) (h : s.halted = false),
+    (Core.runCycles (microStep s m).2.2 (Core.ofState s) Core.idle m).1.ms.pos = 0 ∧
+    (Core.runCycles (microStep s m).2.2 (Core.ofState s) Core.idle m).1.ms.cpu =
+      (microStep s m).1 ∧
+    (Core.runCycles (microStep s m).2.2 (Core.ofState s) Core.idle m).2 = (microStep s m).2.1
+end Nes.Cpu.Proofs.Refinement
+
+namespace Nes.System.Proofs
+open Nes.System Nes.Cpu Nes.Cpu.Proofs MicroState
+/-- One part of `NesSpec.cycle_model_matches_instruction_model`: With the reset line off and no memory copy running, the processor inside the whole console after k cycles is the clocked processor core driven by the interrupt lines and data the console presents. -/
+def _root_.NesSpec.Parts.cycle_model_matches_instruction_model.T_SYS_4_cpu_projection : Prop :=
+  ∀ (n : Nes) (k : Nat) (hrst : n.resetLine = false) (hdma : ∀ i, i < k → (Nes.runCycles i n).dma.active = false) (hdmc : ∀ i, i < k → (Nes.runCycles i n).dmcBusy = false),
+    (Nes.runCycles k n).cpu = coreRun (sysLines n) (sysData n) n.cpu k
+end Nes.System.Proofs
+
 /--PRIMARY SPEC
-On flat memory (a plain 64 KB array, not the console's bus) with no interrupt requested, the cycle-by-cycle processor model runs any instruction of a running processor, from an instruction boundary, to exactly the same registers, memory and cycle count as the instruction-level model. This is stated for each kind of instruction (loads, arithmetic, stores, read-modify-write, conditional branches, jumps, subroutine calls and returns, BRK and RTI, stack operations, and the instructions that stop the chip) and for every instruction at once, including subroutine calls whose pushes overwrite their own operand. That the console's clocked processor core runs these same steps is not proved yet (Correctness README, open obligations).
+On flat memory (a plain 64 KB array; the console's cartridge and device memory are not flat memory) with the interrupt lines idle, from an instruction boundary of a running processor, the cycle-by-cycle model runs any instruction to exactly the same registers, memory and cycle count as the instruction-level model, and the clocked core the console runs, run for that many cycles, ends at an instruction boundary with the same registers and memory. This is stated for each kind of instruction (loads, arithmetic, stores, read-modify-write, conditional branches, jumps, subroutine calls and returns, BRK and RTI, stack operations, and the instructions that stop the chip) and for every instruction at once, and holds for subroutine calls even when the call's pushes overwrite their own operand. The console runs each frame as clock steps, and while the reset line is off and no sprite-memory copy or sample fetch is in progress its processor is that clocked core, fed with the interrupt lines and bus bytes the console presents.
 -/
 def NesSpec.cycle_model_matches_instruction_model : Prop :=
   NesSpec.Parts.cycle_model_matches_instruction_model.T_REF_1_read
@@ -171,6 +191,9 @@ def NesSpec.cycle_model_matches_instruction_model : Prop :=
   ∧ NesSpec.Parts.cycle_model_matches_instruction_model.T_REF_1_jam
   ∧ NesSpec.Parts.cycle_model_matches_instruction_model.T_REF_1_branch
   ∧ NesSpec.Parts.cycle_model_matches_instruction_model.T_REF_1
+  ∧ NesSpec.Parts.cycle_model_matches_instruction_model.core_runs_microStep
+  ∧ NesSpec.Parts.cycle_model_matches_instruction_model.T_SYS_4_cpu_projection
+  ∧ NesSpec.runFrame_steps
 
 namespace Nes.Cpu.Proofs
 open Nes.Cpu
