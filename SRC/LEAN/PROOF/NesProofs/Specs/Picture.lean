@@ -1,10 +1,13 @@
 import PROOF.NesProofs.Ppu.Data
+import PROOF.NesProofs.Ppu.DataBus
 import PROOF.NesProofs.Ppu.Sprite0
 import PROOF.NesProofs.Ppu.Sprites
 import PROOF.NesProofs.Ppu.StaticFrameSpr
 import PROOF.NesProofs.Ppu.Timing
 import PROOF.NesProofs.Ppu.TimingDot
 import PROOF.NesProofs.Ppu.Vblank
+import PROOF.NesProofs.Specs.SecondaryFrameRunner
+import PROOF.NesProofs.Specs.SecondaryInterruptWiring
 import SPEC.NesSpec.SPECS_FOR_HUMANS.Correctness.Picture
 
 /-! Proofs of the specs: each restates the theorem(s) that prove it. -/
@@ -31,7 +34,9 @@ theorem video_memory_reads_behave_as_on_chip : NesSpec.video_memory_reads_behave
     @Nes.Ppu.Proofs.T_PPU_7_increment,
     @Nes.Ppu.Proofs.T_PPU_7_two_reads,
     @Nes.Ppu.Proofs.T_PPU_7_settled,
-    @Nes.Ppu.Proofs.T_PPU_7_back_to_back⟩
+    @Nes.Ppu.Proofs.T_PPU_7_back_to_back,
+    @Nes.System.Proofs.DataBus.nes_cpuRead_2007,
+    T_SYS_4_step_cpu, runFrame_steps⟩
 
 theorem frame_end_interrupt_fires_as_on_chip : NesSpec.frame_end_interrupt_fires_as_on_chip := by
   unfold NesSpec.frame_end_interrupt_fires_as_on_chip
