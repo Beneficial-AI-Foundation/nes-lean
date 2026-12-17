@@ -3,6 +3,7 @@ import PROOF.NesProofs.Apu.FrameCounter
 import PROOF.NesProofs.Apu.Mixer
 import PROOF.NesProofs.Apu.MixSample
 import PROOF.NesProofs.Apu.Units
+import PROOF.NesProofs.Apu.UnitsParts
 import SPEC.NesSpec.SPECS_FOR_HUMANS.Correctness.Sound
 
 /-! Proofs of the specs: each restates the theorem(s) that prove it. -/
@@ -32,7 +33,14 @@ theorem tone_and_noise_units_behave_as_documented : NesSpec.tone_and_noise_units
     @Nes.Apu.Proofs.sweep_mute,
     @Nes.Apu.Proofs.pulse1_negate_ones_complement,
     @Nes.Apu.Proofs.pulse2_negate_twos_complement,
-    @Nes.Apu.Proofs.noise_lfsr_period⟩
+    @Nes.Apu.Proofs.noise_lfsr_period,
+    @Nes.Apu.Proofs.length_load,
+    @Nes.Apu.Proofs.length_dec,
+    @Nes.Apu.Proofs.envelope_clock,
+    @Nes.Apu.Proofs.sweep_silences,
+    @Nes.Apu.Proofs.channel_negate_mode,
+    @Nes.Apu.Proofs.noise_uses_mode,
+    @Nes.Apu.Proofs.sweep_up⟩
 
 theorem mixing_levels_follow_documented_formula : NesSpec.mixing_levels_follow_documented_formula := by
   unfold NesSpec.mixing_levels_follow_documented_formula
