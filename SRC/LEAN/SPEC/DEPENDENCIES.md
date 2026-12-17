@@ -21,7 +21,7 @@ A spec is PRIMARY when no other spec's proof uses it, SECONDARY otherwise.
   - uses: `NesSpec.T_SYS_3_frame`
   - used by: no other spec
 - `NesSpec.controller_reads_return_buttons_in_order` — NesSpec/SPECS_FOR_HUMANS/Correctness/Console.lean
-  - uses: no other spec
+  - uses: `NesSpec.runFrame_steps`
   - used by: no other spec
 - `NesSpec.cycle_model_matches_instruction_model` — NesSpec/SPECS_FOR_HUMANS/Correctness/Processor.lean
   - uses: `NesSpec.T_SYS_4_cpu_projection`, `NesSpec.prefix_spec`, `NesSpec.runFrame_steps`
@@ -214,7 +214,7 @@ A spec is PRIMARY when no other spec's proof uses it, SECONDARY otherwise.
   - used by: `NesSpec.cycle_model_matches_instruction_model`
 - `NesSpec.runFrame_steps` — NesSpec/SECONDARY_SPECS/FrameRunner.lean
   - uses: no other spec
-  - used by: `NesSpec.cartridge_reads_return_original_bytes`, `NesSpec.cycle_model_matches_instruction_model`, `NesSpec.masked_interrupt_requests_never_taken`, `NesSpec.nmi_stays_pending_until_served`
+  - used by: `NesSpec.cartridge_reads_return_original_bytes`, `NesSpec.controller_reads_return_buttons_in_order`, `NesSpec.cycle_model_matches_instruction_model`, `NesSpec.masked_interrupt_requests_never_taken`, `NesSpec.nmi_stays_pending_until_served`
 - `NesSpec.runSched_add` — NesSpec/SECONDARY_SPECS/Interrupts.lean
   - uses: no other spec
   - used by: `NesSpec.T_CPU_7_hijack_mid`, `NesSpec.T_CPU_7_nmi_latency_edge`, `NesSpec.T_SYS_4_cpu_projection_mem`, `NesSpec.masked_interrupt_requests_never_taken`, `NesSpec.nmi_stays_pending_until_served`
