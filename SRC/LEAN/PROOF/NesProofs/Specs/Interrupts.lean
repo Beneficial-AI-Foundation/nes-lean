@@ -3,6 +3,7 @@ import PROOF.NesProofs.Cpu.InterruptsHijack
 import PROOF.NesProofs.Cpu.InterruptsHijackIrq
 import PROOF.NesProofs.Cpu.InterruptsLatency
 import PROOF.NesProofs.Cpu.InterruptsMasking
+import PROOF.NesProofs.Cpu.NmiHeld
 import PROOF.NesProofs.Specs.SecondaryFrameRunner
 import PROOF.NesProofs.Specs.SecondaryInterrupts
 import SPEC.NesSpec.SPECS_FOR_HUMANS.Correctness.Interrupts
@@ -34,6 +35,10 @@ theorem pending_nmi_takes_over_interrupt_vector : NesSpec.pending_nmi_takes_over
 theorem nmi_stays_pending_until_served : NesSpec.nmi_stays_pending_until_served := by
   unfold NesSpec.nmi_stays_pending_until_served
   exact ⟨@Nes.Cpu.Proofs.T_CPU_7_nmi_latch,
-    @Nes.Cpu.Proofs.T_CPU_7_nmi_latency_edge_irq⟩
+    @Nes.Cpu.Proofs.T_CPU_7_nmi_held,
+    @Nes.Cpu.Proofs.T_CPU_7_nmi_held_console,
+    T_CPU_7_nmi_latency_edge,
+    @Nes.Cpu.Proofs.T_CPU_7_nmi_latency_edge_irq,
+    runFrame_steps⟩
 
 end NesProofs

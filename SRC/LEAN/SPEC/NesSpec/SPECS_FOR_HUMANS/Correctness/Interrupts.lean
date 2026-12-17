@@ -193,9 +193,31 @@ def _root_.NesSpec.Parts.nmi_stays_pending_until_served.T_CPU_7_nmi_latency_edge
         ((runSched (j - 1 + d) (hjNmiFrom j fun _ => irq) c m).2.read 0xFFFB)
 end Nes.Cpu.Proofs
 
+namespace Nes.Cpu.Proofs
+open Nes Nes.Cpu Nes.System Nes.System.Proofs
+/-- One part of `NesSpec.nmi_stays_pending_until_served`: T-CPU-7 (NMI held, one cycle). One cycle of the clocked core, with any interrupt lines and any bus byte: if the cycle sees an NMI edge (line low before, high now), or an NMI is already pending and the cycle is not cycle 5 of an interrupt sequence (where the handler address is fetched), the NMI is pending after the cycle. -/
+def _root_.NesSpec.Parts.nmi_stays_pending_until_served.T_CPU_7_nmi_held : Prop :=
+  ∀ (c : Core) (l : IntLines) (v : UInt8) (h : (c.ints.nmiPrev = false ∧ l.nmi = true) ∨
+      (c.ints.nmiPending = true ∧ ¬ (c.ms.pos ≠ 0 ∧ c.kind.isSeq = true ∧ c.cyc + 1 = 5))),
+    (c.complete l v).ints.nmiPending = true
+end Nes.Cpu.Proofs
+
+namespace Nes.Cpu.Proofs
+open Nes Nes.Cpu Nes.System Nes.System.Proofs
+/-- One part of `NesSpec.nmi_stays_pending_until_served`: T-CPU-7 (NMI held, whole console). With the reset line off and no sprite-memory copy or sample fetch in the first k console cycles, a processor with an NMI pending still has it pending after the k cycles, provided none of them is cycle 5 of an interrupt sequence (where the handler address is fetched). -/
+def _root_.NesSpec.Parts.nmi_stays_pending_until_served.T_CPU_7_nmi_held_console : Prop :=
+  ∀ (n : Nes.System.Nes) (k : Nat) (hrst : n.resetLine = false) (hdma : ∀ i, i < k → (Nes.runCycles i n).dma.active = false) (hdmc : ∀ i, i < k → (Nes.runCycles i n).dmcBusy = false) (hp : n.cpu.ints.nmiPending = true) (hv : ∀ j < k, ¬ ((Nes.runCycles j n).cpu.ms.pos ≠ 0 ∧
+      (Nes.runCycles j n).cpu.kind.isSeq = true ∧ (Nes.runCycles j n).cpu.cyc + 1 = 5)),
+    (Nes.runCycles k n).cpu.ints.nmiPending = true
+end Nes.Cpu.Proofs
+
 /--PRIMARY SPEC
-In the processor's interrupt logic, once the edge of a non-maskable interrupt (NMI) is seen, any number of further cycles without an interrupt entry leave it pending, so the next polling cycle selects the NMI (or a reset) for the following instruction boundary. In the processor core on flat memory, an NMI that arrives during an ordinary interrupt sequence and stays asserted, with the ordinary interrupt line held steady, starts the NMI handler (at the address stored at $FFFA, with interrupts masked) within 22 cycles of its arrival, provided the ordinary handler's first instruction is not one that stops the processor. NMIs arriving at other times are not covered by this bound.
+In the processor's interrupt logic, once the edge of a non-maskable interrupt (NMI) is seen, any number of further cycles without an interrupt entry leave it pending, so the next polling cycle selects the NMI (or a reset) for the following instruction boundary. In the processor core, whatever the interrupt lines and bus data, an NMI edge seen in a cycle leaves the NMI pending after that cycle, and a pending NMI stays pending through any cycle other than the one in which an interrupt sequence fetches its handler address; inside the whole console, while the reset line is off and no sprite-memory copy or sample fetch is in progress, a pending NMI likewise stays pending through any run of such cycles, and the console runs each frame as a sequence of these clock steps. In the processor core on flat memory, an NMI that arrives during an ordinary instruction (started with no interrupt pending, polled or requested) or during an ordinary interrupt sequence and stays asserted, with the ordinary interrupt line held steady and the reset line off, starts the NMI handler (at the address stored at $FFFA, with interrupts masked) within 23 cycles of its arrival (22 if it arrives after the instruction's first cycle or during the sequence), provided no instruction fetched in that time is one that stops the processor. NMIs arriving at other times, such as during an NMI or reset sequence, are not covered by this bound.
 -/
 def NesSpec.nmi_stays_pending_until_served : Prop :=
   NesSpec.Parts.nmi_stays_pending_until_served.T_CPU_7_nmi_latch
+  ∧ NesSpec.Parts.nmi_stays_pending_until_served.T_CPU_7_nmi_held
+  ∧ NesSpec.Parts.nmi_stays_pending_until_served.T_CPU_7_nmi_held_console
+  ∧ NesSpec.T_CPU_7_nmi_latency_edge
   ∧ NesSpec.Parts.nmi_stays_pending_until_served.T_CPU_7_nmi_latency_edge_irq
+  ∧ NesSpec.runFrame_steps
