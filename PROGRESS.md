@@ -47,7 +47,7 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
 | 0 | `phase-0-review-plan` | `origin/main` | [#23](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/23) | ready (2026-12-14) |
 | 1 | `phase-1-trust-base` | `phase-0-review-plan` | [#24](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/24) | merged |
 | 2 | `phase-2-cartridges` | `phase-1-trust-base` | [#25](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/25) | merged |
-| R | `phase-R-veriapps-review` | `origin/main` (`6181798`, tag `v0.1.0-poc.5`) | [#30](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/30) | draft |
+| R | `phase-R-veriapps-review` | `origin/main` (`6181798`, tag `v0.1.0-poc.5`) | [#30](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/30) | ready (2026-12-17) |
 | 3 | `phase-3-processor` | `phase-R-veriapps-review` | [#31](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/31) | draft |
 | 4 | `phase-4-console-picture` | `phase-3-processor` | — | none |
 | 5 | `phase-5-sound-programs` | `phase-4-console-picture` | — | none |
@@ -311,3 +311,4 @@ Exit criterion checked: [ ]
 * 2026-12-17 — wave 8 (phase R, PR #30): R.3a, R.5, R.7, R.8 done, R.3b dispatched (run 50071672211: Linux, macOS Intel and Windows assets published; macOS arm64 cancelled because `macos-14` is no longer supported, fixed by R.c1); none returned; 31 specs renamed (D14); Q9 (JSR copies memory) added; build 458 jobs, `lake test` PASS (150 s), guards 1 to 4 pass, `nes --version` prints `nes-lean 0.1.0-poc.5`; commit "wave 8: R.3a R.5 R.7 R.8 R.c1 — release publishes, CLI checks outputs, What is verified, specs named as promises"
 * 2026-12-17 — wave 9 (phase R, PR #30): R.9 done (solo), R.3b done (run 50076541205 published the macOS arm64 asset on `macos-15`; the release has all four platforms); Response section with one line per VA finding; category READMEs regenerated from `specs.csv` and four open obligations added; exit criterion checked; commit "wave 9: R.9 — phase R close"
 * 2026-12-17 — wave 10 (phase 3, PR #31): 3.1, 3.5, 3.6, 3.9 done (usage gate skipped, `no-gates`); none returned; `core_runs_microStep` proved for all 256 opcodes (no R7 split); 3.11 added (shared `T_SYS_4_cpu_projection` becomes a SECONDARY spec); build 464 jobs, `lake test` PASS (191 s) with `reference cases: 31/31 match upstream`, guards 1 to 4 pass, `#print axioms` standard for every new theorem; commit "wave 10: 3.1 3.5 3.6 3.9 — clocked core runs microStep, rotates, masking any lines, reference cases tested"
+* 2026-12-17 — phase R milestone: PR #30 marked ready for review (CI green on `73f6887`; a cancelled run listed on #30 was PR #31's, superseded by its own next push)
