@@ -181,6 +181,7 @@ def registry : List Name :=
   , `Nes.System.Proofs.ControllerBus.controllers_step_write
   , `Nes.System.Proofs.ControllerBus.controller_writes_idle
   , `Nes.System.Proofs.ControllerBus.controller_writes_release
+  , `Nes.System.Proofs.DataBus.nes_cpuRead_2007
   , `Nes.Ppu.Proofs.T_PPU_2_incX_32
   , `Nes.Ppu.Proofs.T_PPU_2_incY_29
   , `Nes.Ppu.Proofs.T_PPU_2_incY_31

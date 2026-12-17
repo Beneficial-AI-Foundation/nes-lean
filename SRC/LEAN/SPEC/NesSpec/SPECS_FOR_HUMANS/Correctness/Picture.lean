@@ -26,6 +26,8 @@ import SPEC.NesSpec.Model.Ppu.Timing
 import SPEC.NesSpec.Model.System.Clock
 import SPEC.NesSpec.Model.System.Dma
 import SPEC.NesSpec.Model.System.Interrupts
+import SPEC.NesSpec.SECONDARY_SPECS.FrameRunner
+import SPEC.NesSpec.SECONDARY_SPECS.InterruptWiring
 
 -- Hypotheses are named as in the original theorems, even where the statement does not use the name.
 set_option linter.unusedVariables false
@@ -203,8 +205,22 @@ def _root_.NesSpec.Parts.video_memory_reads_behave_as_on_chip.T_PPU_7_back_to_ba
     (read2007At now rd palRd s).1.v = (read2007 rd palRd s).1.v
 end Nes.Ppu.Proofs
 
+namespace Nes.System.Proofs.DataBus
+open Nes.System
+/-- One part of `NesSpec.video_memory_reads_behave_as_on_chip`: A console read of $2007 or one of its mirrors goes to the picture chip's buffered read at the current processor cycle, reading the console's video memory and palette, and changes nothing else in the console. -/
+def _root_.NesSpec.Parts.video_memory_reads_behave_as_on_chip.nes_cpuRead_2007 : Prop :=
+  ∀ (n : Nes) (a : UInt16), 0x2000 ≤ a → a < 0x4000 → a &&& 7 = 7 →
+    n.cpuRead a =
+      ({ n with ppu := (Nes.Ppu.State.read2007At n.clkCpu
+          (fun x => Nes.ppuPeek n.cart n.ciram n.ciram_size x)
+          (fun i => Nes.palPeek n.pal n.pal_size i) n.ppu).1 },
+        (Nes.Ppu.State.read2007At n.clkCpu
+          (fun x => Nes.ppuPeek n.cart n.ciram n.ciram_size x)
+          (fun i => Nes.palPeek n.pal n.pal_size i) n.ppu).2)
+end Nes.System.Proofs.DataBus
+
 /--PRIMARY SPEC
-Reading video memory through $2007 works as on the real chip: ordinary reads return the previously buffered byte and refill the buffer, palette reads return immediately, the address advances by 1 or 32, and two reads on consecutive cycles return the older buffered byte.
+A processor read of $2007 (or a mirror) goes to the picture chip's buffered read at the current processor cycle, and the console runs each frame as clock steps and, outside memory copies, gives the processor the byte on the bus. That read follows the documented behaviour of the real chip: below the palette it returns the previously buffered byte and refills the buffer, a palette read returns at once (top two bits from the data bus) and refills the buffer from the memory underneath, the address advances by 1 or 32, and a second read below the palette on the very next processor cycle returns the buffer from before the previous refill. Not modelled: the real chip's different address increment during rendering, and greyscale masking of palette reads.
 -/
 def NesSpec.video_memory_reads_behave_as_on_chip : Prop :=
   NesSpec.Parts.video_memory_reads_behave_as_on_chip.T_PPU_7_buffered
@@ -213,6 +229,9 @@ def NesSpec.video_memory_reads_behave_as_on_chip : Prop :=
   ∧ NesSpec.Parts.video_memory_reads_behave_as_on_chip.T_PPU_7_two_reads
   ∧ NesSpec.Parts.video_memory_reads_behave_as_on_chip.T_PPU_7_settled
   ∧ NesSpec.Parts.video_memory_reads_behave_as_on_chip.T_PPU_7_back_to_back
+  ∧ NesSpec.Parts.video_memory_reads_behave_as_on_chip.nes_cpuRead_2007
+  ∧ NesSpec.T_SYS_4_step_cpu
+  ∧ NesSpec.runFrame_steps
 
 namespace Nes.Ppu.Proofs
 open Nes.Ppu Nes.Ppu.State
