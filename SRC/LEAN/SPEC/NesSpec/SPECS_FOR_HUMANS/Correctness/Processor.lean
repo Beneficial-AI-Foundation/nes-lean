@@ -545,7 +545,7 @@ def _root_.NesSpec.Parts.recorded_processor_tests_pass.T_CPU_8_02_jam : Prop :=
 end Nes.Cpu.Proofs
 
 /--PRIMARY SPEC
-31 recorded test cases from the public SingleStepTests suite (one per instruction type: loads, stores, arithmetic, logic, compares, shifts, jumps, calls, stack operations, interrupts, flags, transfers, two unofficial instructions and a stopping instruction) give exactly the recorded registers, listed memory bytes and cycle count in the instruction-level processor model, on flat memory holding the case's starting bytes, whatever the rest of memory holds. The cases are checked against that model only, not against the cycle-by-cycle core the console runs (see the Correctness README's open obligations).
+31 test cases taken from the public SingleStepTests suite (nes6502 version 1, the first case of each file except for a taken, page-crossing branch), covering loads, stores, arithmetic, logic, compares, shifts, increments and decrements, a branch, jumps, calls and returns, stack operations, the software interrupt and its return, flag and transfer instructions, two unofficial instructions and a stopping instruction, give exactly the recorded registers, the recorded memory cells and the recorded cycle count in the emulator's instruction-level processor model, for every flat memory that holds the case's initial cells. Memory cells the case does not record are not checked. The cases are checked against that model only, not against the cycle-by-cycle core the console runs (see the Correctness README's open obligations).
 -/
 def NesSpec.recorded_processor_tests_pass : Prop :=
   NesSpec.Parts.recorded_processor_tests_pass.T_CPU_8_a9_lda_imm
@@ -648,8 +648,24 @@ def _root_.NesSpec.Parts.arithmetic_is_correct.T_CPU_2_lsr : Prop :=
     (spec.lsr v).r.toNat = v.toNat / 2 ∧ (spec.lsr v).c = v.toNat.testBit 0
 end Nes.Cpu.Proofs
 
+namespace Nes.Cpu.Proofs
+open Nes.Cpu Nes.Cpu.Alu
+/-- One part of `NesSpec.arithmetic_is_correct`: Rotating a byte left through the carry (ROL) doubles it, adds the old carry, keeps the result modulo 256 and puts the old top bit in the carry. -/
+def _root_.NesSpec.Parts.arithmetic_is_correct.T_CPU_2_rol : Prop :=
+  ∀ (v : UInt8) (c : Bool),
+    (spec.rol v c).r.toNat = (2 * v.toNat + c.toNat) % 256 ∧ (spec.rol v c).c = v.toNat.testBit 7
+end Nes.Cpu.Proofs
+
+namespace Nes.Cpu.Proofs
+open Nes.Cpu Nes.Cpu.Alu
+/-- One part of `NesSpec.arithmetic_is_correct`: Rotating a byte right through the carry (ROR) halves it, rounding down, adds 128 when the old carry is set and puts the old bottom bit in the carry. -/
+def _root_.NesSpec.Parts.arithmetic_is_correct.T_CPU_2_ror : Prop :=
+  ∀ (v : UInt8) (c : Bool),
+    (spec.ror v c).r.toNat = v.toNat / 2 + 128 * c.toNat ∧ (spec.ror v c).c = v.toNat.testBit 0
+end Nes.Cpu.Proofs
+
 /--PRIMARY SPEC
-The reference definitions of the processor's arithmetic are right: addition with carry gives the true sum modulo 256 and sets the carry, overflow, zero and negative flags exactly as the documentation says; subtraction is addition of the inverted number; comparisons set the flags from the difference; and shifts and rotates double, halve and undo each other as documented.
+The reference definitions of the processor's arithmetic are right: addition with carry gives the true sum modulo 256 and sets the carry, overflow, zero and negative flags exactly as the documentation says; subtraction is addition of the inverted number; and comparisons set the flags from the difference. Shifts double or halve a byte, rotates do the same but bring the old carry into the freed bit, each puts the bit shifted out into the carry, and the two rotates undo each other.
 -/
 def NesSpec.arithmetic_is_correct : Prop :=
   NesSpec.Parts.arithmetic_is_correct.T_CPU_1_adc
@@ -659,6 +675,8 @@ def NesSpec.arithmetic_is_correct : Prop :=
   ∧ NesSpec.Parts.arithmetic_is_correct.T_CPU_2_rol_ror
   ∧ NesSpec.Parts.arithmetic_is_correct.T_CPU_2_asl
   ∧ NesSpec.Parts.arithmetic_is_correct.T_CPU_2_lsr
+  ∧ NesSpec.Parts.arithmetic_is_correct.T_CPU_2_rol
+  ∧ NesSpec.Parts.arithmetic_is_correct.T_CPU_2_ror
 
 namespace Nes.Cpu.Proofs
 open Nes.Cpu Nes.Cpu.Alu
@@ -797,7 +815,7 @@ def _root_.NesSpec.Parts.instruction_cycle_counts_match_formula.T_CPU_4_pageCros
 end Nes.Cpu.Proofs
 
 /--PRIMARY SPEC
-For all 256 instruction bytes, the cycle count in the timing table matches the documented formula, and the extra cycle for crossing a 256-byte page is charged exactly to the reading instructions with an indexed address.
+For all 256 instruction bytes, the cycle count in the instruction table matches the documented formula (3 cycles for the stopping instructions, as the SingleStepTests data records), and the table marks the extra cycle for crossing a 256-byte page exactly on the reading instructions with an indexed address (absolute,X; absolute,Y; (zero page),Y).
 -/
 def NesSpec.instruction_cycle_counts_match_formula : Prop :=
   NesSpec.Parts.instruction_cycle_counts_match_formula.T_CPU_4_cycles

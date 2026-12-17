@@ -50,6 +50,8 @@ def registry : List Name :=
   , `Nes.Cpu.Proofs.T_CPU_2_rol_ror
   , `Nes.Cpu.Proofs.T_CPU_2_asl
   , `Nes.Cpu.Proofs.T_CPU_2_lsr
+  , `Nes.Cpu.Proofs.T_CPU_2_rol
+  , `Nes.Cpu.Proofs.T_CPU_2_ror
   , `Nes.Cpu.Proofs.T_REF_2_adc
   , `Nes.Cpu.Proofs.T_REF_2_sbc
   , `Nes.Cpu.Proofs.T_REF_2_cmp

@@ -4,6 +4,7 @@ import SPEC.NesSpec
 import PROOF.NesProofs.Cpu.Decode
 import PROOF.NesProofs.Cpu.Alu
 import PROOF.NesProofs.Cpu.AluStd
+import PROOF.NesProofs.Cpu.AluRotate
 import PROOF.NesProofs.Cpu.Isa
 import PROOF.NesProofs.Cpu.Conformance
 import PROOF.NesProofs.Cpu.Stack
