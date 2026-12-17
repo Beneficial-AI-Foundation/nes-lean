@@ -66,26 +66,38 @@ def bench (n : Nat) : IO UInt32 := do
 
 open Nes.Frontend
 
+/-- The release this program belongs to, printed by `nes --version`. Change it with each release. -/
+def version : String := "0.1.0-poc.5"
+
 def usage : String :=
 "usage:
   nes run <rom.nes> [--frames N] [--png out.png] [--ppm out.ppm] [--hash] [--every K]
                     [--input script] [--wav out.wav]
   nes --bench [N]
+  nes --version
 
-run: power on with <rom.nes> (iNES), run N frames (default 60; a frame ends at vblank start),
-  then write the final frame as PNG/PPM and print its FNV-1a 64 frame hash (the golden-hash
-  definition, over the 256x240 palette-index bytes) and the frames/s achieved.
+run: power on with <rom.nes> (iNES), run N frames (default 60, at least 1; a frame ends at
+  vblank start), then write the final frame as PNG/PPM and print its FNV-1a 64 frame hash (the
+  golden-hash definition, over the 256x240 palette-index bytes) and the frames/s achieved. Use the
+  hash to check that two runs produced exactly the same picture.
+  Output paths are checked before the run starts. An output that is the ROM or the input
+  script (by name, through a symbolic link, or as a hard link) is refused; other files are
+  overwritten.
   --every K   write/print every K-th frame instead: out.png -> out-000120.png, ...
   --hash      print the hash of every frame (default: final frame, plus every K-th with --every)
   --input F   controller-1 script: one `frame buttons` pair per line; the buttons hold from
               that frame (0-based) until the next line. buttons = letters from `ABsSUDLR`
               (s = Select, S = Start), `-` = none, or a hex byte (`0x08`, `$08`, or bare
               `08` when not all letters; bit 0..7 = A B Select Start Up Down Left Right).
-              `#` starts a comment.
+              `#` starts a comment. UTF-8 (with or without a byte-order mark), or UTF-16 with one.
               Example:  `0 -` / `30 S` / `32 -` / `90 AR`
   --wav F     record the APU output of the whole run (one mixer sample per CPU cycle,
               downsampled to 44.1 kHz) as a 16-bit mono WAV file.
---bench [N]: CPU-only instruction throughput benchmark (default 50 000 000 instructions)."
+--bench [N]: CPU-only instruction throughput benchmark (default 50 000 000 instructions).
+--version: print the program's version.
+
+Exit status: 0 done; 1 a file could not be read or written, an output was refused, or the ROM
+is not a valid game file; 2 a bad option, or an input script that is not valid."
 
 /-- Parse a button field: hex (`08`, `0x08`, `$08`) or letters `ABsSUDLR`, `-` for none. -/
 def parseButtons (s : String) : Option UInt8 :=
@@ -122,6 +134,76 @@ def parseScript (txt : String) : Except String (Array (Nat × UInt8)) := do
     | _ => throw s!"input script line {ln}: expected `frame buttons`, got `{body}`"
   return out.qsort (fun a b => a.1 < b.1)
 
+/-- UTF-16 code units (little- or big-endian) to a string; `none` on a broken surrogate pair. -/
+def utf16ToString (b : ByteArray) (le : Bool) : Option String := Id.run do
+  let unit (i : Nat) : Nat :=
+    if le then b[i]!.toNat + 256 * b[i+1]!.toNat else 256 * b[i]!.toNat + b[i+1]!.toNat
+  let mut s := ""
+  let mut i := 0
+  while i + 1 < b.size do
+    let u := unit i
+    i := i + 2
+    if u < 0xD800 || u > 0xDFFF then
+      s := s.push (Char.ofNat u)
+    else if u < 0xDC00 && i + 1 < b.size then
+      let v := unit i
+      if v < 0xDC00 || v > 0xDFFF then return none
+      i := i + 2
+      s := s.push (Char.ofNat (0x10000 + (u - 0xD800) * 0x400 + (v - 0xDC00)))
+    else return none
+  return some s
+
+/-- The text of an input script. Accepts UTF-8 with or without a byte-order mark, and UTF-16
+with a byte-order mark, which is what Windows PowerShell 5.1 writes with `>` and `Out-File`. -/
+def decodeScript (b : ByteArray) : Except String String :=
+  let n := b.size
+  let bad := "not a text file (expected UTF-8 or UTF-16 text)"
+  if n ≥ 3 && b[0]! == 0xEF && b[1]! == 0xBB && b[2]! == 0xBF then
+    match String.fromUTF8? (b.extract 3 n) with
+    | some s => .ok s
+    | none => .error bad
+  else if n ≥ 2 && ((b[0]! == 0xFF && b[1]! == 0xFE) || (b[0]! == 0xFE && b[1]! == 0xFF)) then
+    if n % 2 != 0 then .error bad else
+    match utf16ToString (b.extract 2 n) (b[0]! == 0xFF) with
+    | some s => .ok s
+    | none => .error bad
+  else if b.data.contains 0 then
+    -- Text never holds NUL bytes; UTF-16 does, so this is UTF-16 saved without the mark.
+    .error "looks like UTF-16 without a byte-order mark (save it as UTF-8, or as UTF-16 with one)"
+  else
+    match String.fromUTF8? b with
+    | some s => .ok s
+    | none => .error bad
+
+/-- A file error in plain words, without the operating system's error codes. -/
+def ioReason : IO.Error → String
+  | .noFileOrDirectory .. => "no such file or folder"
+  | .permissionDenied .. => "permission denied"
+  | .alreadyExists .. => "already exists"
+  | .inappropriateType _ _ details => if details.isEmpty then "not a regular file" else details
+  | .resourceExhausted _ _ details => if details.isEmpty then "out of space or resources" else details
+  | .resourceBusy _ details => if details.isEmpty then "the file is in use" else details
+  | .userError msg => msg
+  | e => ((toString e).splitOn "\n").headD (toString e)
+
+/-- The file an IO error is about, when the error names one. -/
+def ioFile : IO.Error → Option String
+  | .noFileOrDirectory fn .. => some fn
+  | .interrupted fn .. => some fn
+  | .permissionDenied fn .. => fn
+  | .alreadyExists fn .. => fn
+  | .inappropriateType fn .. => fn
+  | .invalidArgument fn .. => fn
+  | .resourceExhausted fn .. => fn
+  | .noSuchThing fn .. => fn
+  | _ => none
+
+/-- `file: reason` for an IO error, or just the reason when it names no file. -/
+def ioMessage (e : IO.Error) : String :=
+  match ioFile e with
+  | some f => s!"{f}: {ioReason e}"
+  | none => ioReason e
+
 structure RunOpts where
   rom : String
   frames : Nat := 60
@@ -135,7 +217,8 @@ structure RunOpts where
 def parseRunOpts : List String → RunOpts → Except String RunOpts
   | [], o => .ok o
   | "--frames" :: n :: r, o => match n.toNat? with
-    | some k => parseRunOpts r { o with frames := k }
+    | some k => if k == 0 then .error "--frames: N must be > 0"
+                else parseRunOpts r { o with frames := k }
     | none => .error s!"--frames: bad count {n}"
   | "--every" :: n :: r, o => match n.toNat? with
     | some k => if k == 0 then .error "--every: K must be > 0"
@@ -157,23 +240,121 @@ def numbered (path : String) (k : Nat) : String :=
   | some e => (p.withExtension "").toString ++ s!"-{pad}." ++ e
   | none => path ++ s!"-{pad}"
 
-def writeFrame (o : RunOpts) (n : Nes.System.Nes) (k : Option Nat) : IO Unit := do
+/-- Two resolved paths name the same file. Windows and macOS file systems usually ignore letter
+case, so there the comparison does too. Limits: `String.toLower` folds only ASCII letters, and on a
+case-sensitive macOS volume two names that differ only in case are taken as one file (which can
+only refuse a write, never allow one). -/
+def samePath (a b : System.FilePath) : Bool :=
+  if System.Platform.isWindows || System.Platform.isOSX then
+    a.toString.toLower == b.toString.toLower
+  else a == b
+
+/-- The resolved path of `p`, or `none` when it cannot be resolved. A pipe (`/dev/stdin` fed by
+`|`, or bash's `<(...)` and `>(...)`) has no path to resolve to. -/
+def resolve? (p : System.FilePath) : IO (Option System.FilePath) := do
+  match ← (IO.FS.realPath p).toBaseIO with
+  | .ok r => return some r
+  | .error _ => return none
+
+/-- A regular file the run reads: what it is, its resolved path, and its metadata. -/
+abbrev ReadFile := String × System.FilePath × IO.FS.Metadata
+
+/-- Hard links to one file share its size, modification time and link count. Two different
+files that both have more than one link practically never agree on all three. -/
+def sameLinkedFile (a b : IO.FS.Metadata) : Bool :=
+  a.numLinks > 1 && a.numLinks == b.numLinks && a.byteSize == b.byteSize && a.modified == b.modified
+
+/-- The regular files among `files` (what each is, and its path), for `refuseOutput`. Files that
+are not regular files (pipes, devices) are left out: no output can replace them. -/
+def readFiles (files : List (String × System.FilePath)) : IO (List ReadFile) := do
+  let mut out := []
+  for (what, p) in files do
+    if let .ok md ← p.metadata.toBaseIO then
+      if md.type matches .file then
+        if let some r ← resolve? p then out := out ++ [(what, r, md)]
+  return out
+
+/-- Why output `p` (of option `opt`) must not be written: it is a folder, or it is one of the
+files the run reads. Never throws: a path that cannot be examined is left to the write. -/
+def refuseOutput (reads : List ReadFile) (opt p : String) : IO (Option String) := do
+  let path : System.FilePath := p
+  let .ok md ← path.metadata.toBaseIO | return none
+  match md.type with
+  | .dir => return some s!"{opt} {p}: is a folder"
+  | .file =>
+    let rp? ← resolve? path
+    for (what, q, m) in reads do
+      if rp?.any (samePath · q) || sameLinkedFile md m then
+        return some s!"{opt} {p}: is {what}; refusing to overwrite it"
+    return none
+  | _ => return none
+
+/-- Check before the run that `p` can be written. An existing file is opened for appending,
+which changes nothing in it. A new file is created and removed again at once (through a dangling
+symbolic link, the link's target), so a run that fails or is stopped later leaves no empty file.
+A pipe or device is not opened: opening and closing a pipe would end it for its reader. -/
+def probeWrite (p : System.FilePath) : IO Unit := do
+  match ← p.metadata.toBaseIO with
+  | .ok md => if md.type matches .file then discard <| IO.FS.Handle.mk p .append
+  | .error (.noFileOrDirectory ..) =>
+    discard <| IO.FS.Handle.mk p .append
+    let made := (← resolve? p).getD p
+    try IO.FS.removeFile made catch _ => pure ()
+  | .error _ => discard <| IO.FS.Handle.mk p .append
+
+/-- Write an output file, unless it would replace a file the run reads. A failed write (a full
+disk, say) names the file. -/
+def writeOut (reads : List ReadFile) (opt p : String) (data : ByteArray) :
+    IO Unit := do
+  if let some msg ← refuseOutput reads opt p then throw (IO.userError msg)
+  try IO.FS.writeBinFile p data
+  catch e => throw (IO.userError s!"{opt} {p}: {ioReason e}")
+
+def writeFrame (reads : List ReadFile) (o : RunOpts) (n : Nes.System.Nes)
+    (k : Option Nat) : IO Unit := do
   if o.png.isNone && o.ppm.isNone then return
   let rgb := toRgb n.ppu.frame n.ppu.emphasis
   let name (p : String) := match k with | some k => numbered p k | none => p
-  if let some p := o.png then IO.FS.writeBinFile (name p) (png rgb 256 240)
-  if let some p := o.ppm then IO.FS.writeBinFile (name p) (ppm rgb 256 240)
+  if let some p := o.png then writeOut reads "--png" (name p) (png rgb 256 240)
+  if let some p := o.ppm then writeOut reads "--ppm" (name p) (ppm rgb 256 240)
 
 def runRom (o : RunOpts) : IO UInt32 := do
-  let bytes ← IO.FS.readBinFile o.rom
+  let romPath : System.FilePath := o.rom
+  if ← romPath.isDir then
+    IO.eprintln s!"run: {o.rom}: is a folder, not a game file"; return 1
+  let bytes ← match ← (IO.FS.readBinFile o.rom).toBaseIO with
+    | .ok b => pure b
+    | .error e => IO.eprintln s!"run: {o.rom}: {ioReason e}"; return 1
   let cart ← match Nes.Cart.Cart.load bytes with
     | .ok c => pure c
     | .error e => IO.eprintln s!"run: {o.rom}: {e}"; return 1
   let script ← match o.input with
     | none => pure #[]
-    | some p => match parseScript (← IO.FS.readFile p) with
+    | some p =>
+      if ← (p : System.FilePath).isDir then
+        IO.eprintln s!"run: --input {p}: is a folder, not a script"; return 1
+      let raw ← match ← (IO.FS.readBinFile p).toBaseIO with
+        | .ok b => pure b
+        | .error e => IO.eprintln s!"run: --input {p}: {ioReason e}"; return 1
+      match decodeScript raw >>= parseScript with
       | .ok s => pure s
-      | .error e => IO.eprintln s!"run: {e}"; return 2
+      | .error e => IO.eprintln s!"run: --input {p}: {e}"; return 2
+  -- The files this run reads; no output may replace them.
+  let reads ← if o.png.isNone && o.ppm.isNone && o.wav.isNone then pure [] else
+    readFiles ([("the ROM being run", (o.rom : System.FilePath))] ++
+      (o.input.map fun p => [("the input script", (p : System.FilePath))]).getD [])
+  -- Check every output before emulating, so a bad path does not cost the whole run. The checks
+  -- leave no new file behind, so there is nothing to clean up when one fails.
+  let firstName (p : String) : Option String := match o.every with
+    | some e => if e ≤ o.frames then some (numbered p e) else none
+    | none => some p
+  let outs := [("--png", o.png.bind firstName), ("--ppm", o.ppm.bind firstName), ("--wav", o.wav)]
+  for (opt, p?) in outs do
+    if let some p := p? then
+      if let some msg ← refuseOutput reads opt p then
+        IO.eprintln s!"run: {msg}"; return 1
+      if let .error e ← (probeWrite p).toBaseIO then
+        IO.eprintln s!"run: {opt} {p}: {ioReason e}"; return 1
   let mut n := Nes.System.Nes.powerOn cart
   let mut si := 0
   let mut buttons : UInt8 := 0
@@ -196,16 +377,17 @@ def runRom (o : RunOpts) : IO UInt32 := do
     let k := f + 1
     let isLast := k == o.frames
     let sel := match o.every with | some e => k % e == 0 | none => isLast
-    if sel && o.every.isSome then writeFrame o n (some k)
-    if isLast && o.every.isNone then writeFrame o n none
+    if sel && o.every.isSome then writeFrame reads o n (some k)
+    if isLast && o.every.isNone then writeFrame reads o n none
     if (o.hash && o.every.isNone) || sel || isLast then
       IO.println s!"frame {k}: {hex64 (frameHash n.ppu.frame)}"
   if let some p := o.wav then
-    IO.FS.writeBinFile p (wav ds.out audioHz.toUInt32)
+    writeOut reads "--wav" p (wav ds.out audioHz.toUInt32)
     IO.println s!"wav: {p}: {ds.out.size / 2} samples at {audioHz} Hz"
   let secs := busy.toFloat / 1.0e9
-  IO.println s!"run: {o.frames} frames, {n.clock.cpuCycles} CPU cycles in {secs} s = \
-    {o.frames.toFloat / secs} frames/s ({o.frames.toFloat / secs / 60.0988}x NTSC realtime)"
+  let speed := if busy == 0 then "" else
+    s!" = {o.frames.toFloat / secs} frames/s ({o.frames.toFloat / secs / 60.0988}x NTSC realtime)"
+  IO.println s!"run: {o.frames} frames, {n.clock.cpuCycles} CPU cycles in {secs} s{speed}"
   return 0
 
 /-- Headless CLI entry point (PLAN.md §5.6). -/
@@ -218,7 +400,13 @@ def main (args : List String) : IO UInt32 := do
     | none => IO.eprintln s!"--bench: bad count {n}"; return 2
   | "run" :: rom :: rest =>
     match parseRunOpts rest { rom } with
-    | .ok o => runRom o
+    | .ok o =>
+      -- File errors that the checks above did not catch (a full disk, a file removed during
+      -- the run): one plain line and exit 1, not an uncaught exception.
+      match ← (runRom o).toBaseIO with
+      | .ok code => return code
+      | .error e => IO.eprintln s!"run: {ioMessage e}"; return 1
     | .error e => IO.eprintln e; IO.eprintln usage; return 2
   | ["--help"] | ["-h"] | ["help"] => IO.println usage; return 0
+  | ["--version"] | ["version"] => IO.println s!"nes-lean {version}"; return 0
   | _ => IO.eprintln usage; return 2
