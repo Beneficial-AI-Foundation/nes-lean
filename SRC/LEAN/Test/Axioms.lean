@@ -207,6 +207,14 @@ def registry : List Name :=
   , `Nes.Bus.Proofs.T_BUS_1_ciram_vertical
   , `Nes.Bus.Proofs.T_BUS_1_ciram_singleLow
   , `Nes.Bus.Proofs.T_BUS_1_ciram_singleHigh
+  , `Nes.System.Proofs.MirroringBus.T_BUS_1_ram_bus
+  , `Nes.System.Proofs.MirroringBus.T_BUS_1_ppuReg_bus
+  , `Nes.System.Proofs.MirroringBus.T_BUS_1_ppuReg_select
+  , `Nes.System.Proofs.MirroringBus.T_BUS_1_ppu_bus_wrap
+  , `Nes.System.Proofs.MirroringBus.T_BUS_1_nametable_bus
+  , `Nes.System.Proofs.MirroringBus.T_BUS_1_palette_index
+  , `Nes.System.Proofs.MirroringBus.T_BUS_1_palette_bus
+  , `Nes.System.Proofs.MirroringBus.T_BUS_1_fourScreen_as_vertical
   , `Nes.Cart.valid_files_load
   , `Nes.Cart.Cart.cpuRead_prg
   , `Nes.Cart.Cart.ppuRead_chrRom

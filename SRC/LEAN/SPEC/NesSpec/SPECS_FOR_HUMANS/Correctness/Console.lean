@@ -451,8 +451,106 @@ def _root_.NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_ciram_singleHi
     (ciramIndex .singleHigh a).val = 0x400 + a.toNat % 1024
 end Nes.Bus.Proofs
 
+namespace Nes.System.Proofs.MirroringBus
+open Nes.System Nes.Bus
+/-- One part of `NesSpec.memory_map_mirrors_as_on_console`: A processor read of $0000-$1FFF returns the work-memory cell numbered by the address mod 2048 and changes nothing, and a processor write there sets that cell. -/
+def _root_.NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_ram_bus : Prop :=
+  (∀ (a : UInt16), (ramIndex a).val = a.toNat % 2048) ∧
+    ∀ (n : Nes) (a : UInt16), a < 0x2000 →
+      (n.cpuRead a).1 = n ∧
+      (n.cpuRead a).2 = n.ram[(ramIndex a).val]'(fin_lt_size n.ram_size _) ∧
+      ∀ v, (n.cpuWrite a v).ram = n.ram.set (ramIndex a).val v (fin_lt_size n.ram_size _)
+end Nes.System.Proofs.MirroringBus
+
+namespace Nes.System.Proofs.MirroringBus
+open Nes.System Nes.Bus
+/-- One part of `NesSpec.memory_map_mirrors_as_on_console`: A processor read or write of an address in $2000-$3FFF has exactly the effect of the same read or write of $2000 plus the address mod 8. -/
+def _root_.NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_ppuReg_bus : Prop :=
+  ∀ (n : Nes) (a : UInt16), 0x2000 ≤ a → a < 0x4000 →
+    n.cpuRead a = n.cpuRead (0x2000 + a % 8) ∧
+    ∀ v, n.cpuWrite a v = n.cpuWrite (0x2000 + a % 8) v
+end Nes.System.Proofs.MirroringBus
+
+namespace Nes.System.Proofs.MirroringBus
+open Nes.System Nes.Bus
+/-- One part of `NesSpec.memory_map_mirrors_as_on_console`: A processor read of $2000-$3FFF is a picture-chip register read, and the picture chip's register reads and writes choose the register by the address mod 8 alone. -/
+def _root_.NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_ppuReg_select : Prop :=
+  (∀ (n : Nes) (a : UInt16), 0x2000 ≤ a → a < 0x4000 →
+    n.cpuRead a =
+      (let rd := Ppu.State.read2007At n.clkCpu
+          (fun a => Nes.ppuPeek n.cart n.ciram n.ciram_size a)
+          (fun i => Nes.palPeek n.pal n.pal_size i)
+        let (ppu, v) := n.ppu.cpuRead rd a
+        ({ n with ppu }, v))) ∧
+  (∀ (rd : Ppu.State → Ppu.State × UInt8) (s : Ppu.State) (a : UInt16),
+    s.cpuRead rd a = match a.toNat % 8 with
+      | 2 => s.readStatus
+      | 4 => s.readOamData
+      | 7 => rd s
+      | _ => (s, s.ioLatch)) ∧
+  (∀ (s : Ppu.State) (a : UInt16) (d : UInt8),
+    s.cpuWrite a d =
+      (let s := { s with ioLatch := d }
+       match a.toNat % 8 with
+       | 0 => (s.writeCtrl d, none)
+       | 1 => (s.writeMask d, none)
+       | 3 => (s.writeOamAddr d, none)
+       | 4 => (s.writeOamData d, none)
+       | 5 => (s.writeScroll d, none)
+       | 6 => (s.writeAddr d, none)
+       | 7 => let (s, wr) := s.writeData d; (s, some wr)
+       | _ => (s, none)))
+end Nes.System.Proofs.MirroringBus
+
+namespace Nes.System.Proofs.MirroringBus
+open Nes.System Nes.Bus
+/-- One part of `NesSpec.memory_map_mirrors_as_on_console`: On the picture chip's bus, a read or write of an address 16 KB higher is the same as one of the address itself. -/
+def _root_.NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_ppu_bus_wrap : Prop :=
+  ∀ (n : Nes) (a : UInt16),
+    Nes.ppuPeek n.cart n.ciram n.ciram_size (a + 0x4000) =
+      Nes.ppuPeek n.cart n.ciram n.ciram_size a ∧
+    ∀ v, n.ppuPoke (a + 0x4000) v = n.ppuPoke a v
+end Nes.System.Proofs.MirroringBus
+
+namespace Nes.System.Proofs.MirroringBus
+open Nes.System Nes.Bus
+/-- One part of `NesSpec.memory_map_mirrors_as_on_console`: On the picture chip's bus, a read of $2000-$3EFF returns, and a write there sets, the cell of the console's 2 KB video memory that the cartridge's mirroring setting selects for that address. -/
+def _root_.NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_nametable_bus : Prop :=
+  ∀ (n : Nes) (a : UInt16), 0x2000 ≤ a → a < 0x3F00 →
+    Nes.ppuPeek n.cart n.ciram n.ciram_size a =
+      n.ciram[(ciramIndex n.cart.mirroring a).val]'(fin_lt_size n.ciram_size _) ∧
+    ∀ v, (n.ppuPoke a v).ciram =
+      n.ciram.set (ciramIndex n.cart.mirroring a).val v (fin_lt_size n.ciram_size _)
+end Nes.System.Proofs.MirroringBus
+
+namespace Nes.System.Proofs.MirroringBus
+open Nes.System Nes.Bus
+/-- One part of `NesSpec.memory_map_mirrors_as_on_console`: The palette cell of an address is the address mod 32, except that addresses whose value mod 32 is $10, $14, $18 or $1C use the cells $00, $04, $08 and $0C. -/
+def _root_.NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_palette_index : Prop :=
+  ∀ (a : UInt16), (paletteIndex a).val =
+    if a.toNat % 4 = 0 ∧ 16 ≤ a.toNat % 32 then a.toNat % 32 - 16 else a.toNat % 32
+end Nes.System.Proofs.MirroringBus
+
+namespace Nes.System.Proofs.MirroringBus
+open Nes.System Nes.Bus
+/-- One part of `NesSpec.memory_map_mirrors_as_on_console`: A picture-chip write of $3F00-$3FFF stores the low 6 bits of the byte in that address's palette cell, and a palette read returns the palette cell of its index. -/
+def _root_.NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_palette_bus : Prop :=
+  (∀ (n : Nes) (a : UInt16) (v : UInt8), 0x3F00 ≤ a → a < 0x4000 →
+    (n.ppuPoke a v).pal =
+      n.pal.set (paletteIndex a).val (v &&& 0x3F) (fin_lt_size n.pal_size _)) ∧
+  (∀ (pal : ByteArray) (h : pal.size = 32) (i : UInt8),
+    Nes.palPeek pal h i = pal[(paletteIndex i.toUInt16).val]'(fin_lt_size h _))
+end Nes.System.Proofs.MirroringBus
+
+namespace Nes.System.Proofs.MirroringBus
+open Nes.System Nes.Bus
+/-- One part of `NesSpec.memory_map_mirrors_as_on_console`: Four-screen mirroring selects the same video-memory cell as vertical mirroring, because the emulator does not model the extra memory that four-screen cartridges carry. -/
+def _root_.NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_fourScreen_as_vertical : Prop :=
+  ∀ (a : UInt16), ciramIndex .fourScreen a = ciramIndex .vertical a
+end Nes.System.Proofs.MirroringBus
+
 /--PRIMARY SPEC
-The console's memory map repeats exactly where the real one does: the 2 KB work memory every 2 KB, the picture chip's 8 registers every 8 bytes, the video address space every 16 KB, the palette every 32 bytes (with the four shared background-colour entries), $3000-$3EFF repeats $2000-$2EFF, and the background screens according to the cartridge's mirroring setting.
+The console's memory map repeats where the documented NES memory map does, on the processor's and the picture chip's buses: the 2 KB work memory every 2 KB, the picture chip's 8 registers every 8 bytes, the video address space every 16 KB, the palette every 32 bytes (only $3F10/$3F14/$3F18/$3F1C share the cells of $3F00/$3F04/$3F08/$3F0C), $3000-$3EFF repeats $2000-$2EFF, and the background screens according to the cartridge's horizontal, vertical or single-screen mirroring setting. Four-screen cartridges are not supported: their background screens are mapped as with vertical mirroring.
 -/
 def NesSpec.memory_map_mirrors_as_on_console : Prop :=
   NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_ram
@@ -468,3 +566,11 @@ def NesSpec.memory_map_mirrors_as_on_console : Prop :=
   ∧ NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_ciram_vertical
   ∧ NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_ciram_singleLow
   ∧ NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_ciram_singleHigh
+  ∧ NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_ram_bus
+  ∧ NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_ppuReg_bus
+  ∧ NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_ppuReg_select
+  ∧ NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_ppu_bus_wrap
+  ∧ NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_nametable_bus
+  ∧ NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_palette_index
+  ∧ NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_palette_bus
+  ∧ NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_fourScreen_as_vertical
