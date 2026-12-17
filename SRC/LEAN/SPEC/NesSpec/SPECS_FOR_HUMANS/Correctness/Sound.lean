@@ -202,8 +202,64 @@ def _root_.NesSpec.Parts.tone_and_noise_units_behave_as_documented.noise_lfsr_pe
   lfsrFirstReturn 40000 0 1 = 32767
 end Nes.Apu.Proofs
 
+namespace Nes.Apu.Proofs
+open Nes.Apu
+/-- One part of `NesSpec.tone_and_noise_units_behave_as_documented`: A length counter loaded while its channel is enabled takes the table value at bits 7–3 of the written byte. -/
+def _root_.NesSpec.Parts.tone_and_noise_units_behave_as_documented.length_load : Prop :=
+  ∀ (l : Length) (v : UInt8), (l.load true v).counter = lengthLoad (v >>> 3)
+end Nes.Apu.Proofs
+
+namespace Nes.Apu.Proofs
+open Nes.Apu
+/-- One part of `NesSpec.tone_and_noise_units_behave_as_documented`: A length counter that is not halted and not 0 counts down by one on a half-frame clock. -/
+def _root_.NesSpec.Parts.tone_and_noise_units_behave_as_documented.length_dec : Prop :=
+  ∀ (l : Length), l.halt = false → l.counter ≠ 0 → l.halfFrame.counter = l.counter - 1
+end Nes.Apu.Proofs
+
+namespace Nes.Apu.Proofs
+open Nes.Apu
+/-- One part of `NesSpec.tone_and_noise_units_behave_as_documented`: A volume envelope clocked with its start flag set goes to level 15; clocked without it and with its divider at 0, it takes one decay step. -/
+def _root_.NesSpec.Parts.tone_and_noise_units_behave_as_documented.envelope_clock : Prop :=
+  (∀ e : Envelope, e.start = true → e.quarterFrame.decay = 15) ∧
+    (∀ e : Envelope, e.start = false → e.divider = 0 →
+      e.quarterFrame.decay = Envelope.nextDecay e.decay e.loop)
+end Nes.Apu.Proofs
+
+namespace Nes.Apu.Proofs
+open Nes.Apu
+/-- One part of `NesSpec.tone_and_noise_units_behave_as_documented`: A tone channel whose sweep unit mutes it (in the channel's own negate mode) outputs 0. -/
+def _root_.NesSpec.Parts.tone_and_noise_units_behave_as_documented.sweep_silences : Prop :=
+  ∀ p : Pulse, p.sweep.muted p.ones p.period = true → p.output = 0
+end Nes.Apu.Proofs
+
+namespace Nes.Apu.Proofs
+open Nes.Apu
+/-- One part of `NesSpec.tone_and_noise_units_behave_as_documented`: The first tone channel powers on in the ones'-complement sweep mode and the second in the two's-complement mode, and a sound-chip clock, register write or reset changes neither. -/
+def _root_.NesSpec.Parts.tone_and_noise_units_behave_as_documented.channel_negate_mode : Prop :=
+  Apu.powerOn.p1.ones = true ∧ Apu.powerOn.p2.ones = false ∧
+    (∀ a : Apu, a.tick.p1.ones = a.p1.ones ∧ a.tick.p2.ones = a.p2.ones) ∧
+    (∀ (a : Apu) (addr : UInt16) (v : UInt8) (odd : Bool),
+      (a.write addr v odd).p1.ones = a.p1.ones ∧ (a.write addr v odd).p2.ones = a.p2.ones) ∧
+    (∀ a : Apu, a.reset.p1.ones = a.p1.ones ∧ a.reset.p2.ones = a.p2.ones)
+end Nes.Apu.Proofs
+
+namespace Nes.Apu.Proofs
+open Nes.Apu
+/-- One part of `NesSpec.tone_and_noise_units_behave_as_documented`: When its timer is 0, a noise-channel tick steps the random-number generator in the channel's own mode. -/
+def _root_.NesSpec.Parts.tone_and_noise_units_behave_as_documented.noise_uses_mode : Prop :=
+  ∀ n : Noise, n.timer = 0 → n.tick.lfsr = lfsrStep n.mode n.lfsr
+end Nes.Apu.Proofs
+
+namespace Nes.Apu.Proofs
+open Nes.Apu
+/-- One part of `NesSpec.tone_and_noise_units_behave_as_documented`: When sweeping up, a tone channel's target period is the period plus the shifted period. -/
+def _root_.NesSpec.Parts.tone_and_noise_units_behave_as_documented.sweep_up : Prop :=
+  ∀ (s : Sweep) (ones : Bool) (p : UInt16), s.negate = false →
+    s.target ones p = p + (p >>> s.shift.toUInt16)
+end Nes.Apu.Proofs
+
 /--PRIMARY SPEC
-The note lengths the sound chip loads are the documented 32-entry table, a halted length counter does not count down, and a volume envelope counts down from 15 to 0 one step at a time, then restarts at 15 when looping or stays at 0. A tone channel's sweep unit silences it exactly when its period is below 8 or its target period is above $7FF, and when sweeping down (with a nonzero shift and period) the first tone channel subtracts one more than the second, as documented for the real chip. In the noise generator's long mode, started from 1, the sequence first returns to 1 after exactly 32767 steps; the short mode is not covered.
+A length counter loaded while its channel is enabled takes the value at bits 7–3 of the written byte in the documented 32-entry table, and on a half-frame clock a halted counter does not change while any other nonzero counter counts down by one; a volume envelope clocked with its start flag set goes to level 15, and clocked with its divider at 0 it lowers a level from 1 to 15 by one (so from 15 it reaches 0 in 15 steps), then restarts at 15 when looping or stays at 0. A tone channel outputs 0 whenever its sweep unit mutes it, which is exactly when its period is below 8 or its target period is above $7FF; sweeping up, the target is the period plus the shifted period, and sweeping down (with a nonzero shift and period) the second tone channel subtracts the shifted period and the first one more, as documented for the real chip; each channel has its mode from power-on and keeps it through every sound-chip clock, register write and reset. On a tick with its timer at 0 the noise generator takes one step in the mode its mode bit selects; in long mode, started from 1, the sequence first returns to 1 after exactly 32767 steps, and the short mode's period is not covered.
 -/
 def NesSpec.tone_and_noise_units_behave_as_documented : Prop :=
   NesSpec.Parts.tone_and_noise_units_behave_as_documented.lengthTable_values
@@ -213,6 +269,13 @@ def NesSpec.tone_and_noise_units_behave_as_documented : Prop :=
   ∧ NesSpec.Parts.tone_and_noise_units_behave_as_documented.pulse1_negate_ones_complement
   ∧ NesSpec.Parts.tone_and_noise_units_behave_as_documented.pulse2_negate_twos_complement
   ∧ NesSpec.Parts.tone_and_noise_units_behave_as_documented.noise_lfsr_period
+  ∧ NesSpec.Parts.tone_and_noise_units_behave_as_documented.length_load
+  ∧ NesSpec.Parts.tone_and_noise_units_behave_as_documented.length_dec
+  ∧ NesSpec.Parts.tone_and_noise_units_behave_as_documented.envelope_clock
+  ∧ NesSpec.Parts.tone_and_noise_units_behave_as_documented.sweep_silences
+  ∧ NesSpec.Parts.tone_and_noise_units_behave_as_documented.channel_negate_mode
+  ∧ NesSpec.Parts.tone_and_noise_units_behave_as_documented.noise_uses_mode
+  ∧ NesSpec.Parts.tone_and_noise_units_behave_as_documented.sweep_up
 
 namespace Nes.Apu.Proofs
 open Nes.Apu

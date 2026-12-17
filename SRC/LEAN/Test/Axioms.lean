@@ -332,6 +332,13 @@ def registry : List Name :=
   , `Nes.Apu.Proofs.pulse1_negate_ones_complement
   , `Nes.Apu.Proofs.pulse2_negate_twos_complement
   , `Nes.Apu.Proofs.noise_lfsr_period
+  , `Nes.Apu.Proofs.length_load
+  , `Nes.Apu.Proofs.length_dec
+  , `Nes.Apu.Proofs.envelope_clock
+  , `Nes.Apu.Proofs.sweep_silences
+  , `Nes.Apu.Proofs.channel_negate_mode
+  , `Nes.Apu.Proofs.noise_uses_mode
+  , `Nes.Apu.Proofs.sweep_up
   , `Nes.Apu.Proofs.T_APU_2_mono_p1
   , `Nes.Apu.Proofs.T_APU_2_mono_p2
   , `Nes.Apu.Proofs.T_APU_2_mono_t
