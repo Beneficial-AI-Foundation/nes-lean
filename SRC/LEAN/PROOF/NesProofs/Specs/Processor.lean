@@ -3,6 +3,7 @@ import PROOF.NesProofs.Cpu.AluRotate
 import PROOF.NesProofs.Cpu.AluStd
 import PROOF.NesProofs.Cpu.Conformance
 import PROOF.NesProofs.Cpu.Decode
+import PROOF.NesProofs.Cpu.DecodeHalt
 import PROOF.NesProofs.Cpu.Isa
 import PROOF.NesProofs.Cpu.Refinement
 import PROOF.NesProofs.Cpu.Refinement.Classes
@@ -102,7 +103,12 @@ theorem instruction_bytes_decode_as_documented : NesSpec.instruction_bytes_decod
   exact ⟨@Nes.Cpu.Proofs.T_CPU_3_total,
     @Nes.Cpu.Proofs.T_CPU_3_jam,
     @Nes.Cpu.Proofs.T_CPU_3_struct,
-    @Nes.Cpu.Proofs.T_CPU_3_struct_exact⟩
+    @Nes.Cpu.Proofs.T_CPU_3_struct_exact,
+    @Nes.Cpu.Proofs.DecodeHalt.T_CPU_3_jam_bytes,
+    @Nes.Cpu.Proofs.DecodeHalt.T_CPU_3_halt_uop,
+    @Nes.Cpu.Proofs.DecodeHalt.T_CPU_3_pos_inv,
+    @Nes.Cpu.Proofs.DecodeHalt.T_CPU_3_halt_jam,
+    @Nes.Cpu.Proofs.DecodeHalt.T_CPU_3_halt_does⟩
 
 theorem instruction_cycle_counts_match_formula : NesSpec.instruction_cycle_counts_match_formula := by
   unfold NesSpec.instruction_cycle_counts_match_formula

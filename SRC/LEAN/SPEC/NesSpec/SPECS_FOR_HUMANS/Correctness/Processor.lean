@@ -810,14 +810,60 @@ def _root_.NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_struct_e
     (structDecode (UInt8.ofNat op.val)).isSome = (decodeFin op).official
 end Nes.Cpu.Proofs
 
+namespace Nes.Cpu.Proofs
+open Nes.Cpu
+/-- One part of `NesSpec.instruction_bytes_decode_as_documented`: The decoding table gives the halting instruction 'JAM' for exactly the 12 bytes $02, $12, $22, $32, $42, $52, $62, $72, $92, $B2, $D2 and $F2, written out here. -/
+def _root_.NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_jam_bytes : Prop :=
+  ∀ i : Fin 256, (decodeFin i).instr = .JAM ↔
+    i.val ∈ [0x02, 0x12, 0x22, 0x32, 0x42, 0x52, 0x62, 0x72, 0x92, 0xB2, 0xD2, 0xF2]
+end Nes.Cpu.Proofs
+
+namespace Nes.Cpu.Proofs
+open Nes.Cpu
+/-- One part of `NesSpec.instruction_bytes_decode_as_documented`: The cycle-by-cycle program of an instruction byte contains the step that stops the processor exactly when the byte decodes to 'JAM'. -/
+def _root_.NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_halt_uop : Prop :=
+  ∀ op : UInt8, MicroOp.jamHalt ∈ (uops op).toList ↔ (decode op).instr = .JAM
+end Nes.Cpu.Proofs
+
+namespace Nes.Cpu.Proofs
+open Nes.Cpu
+/-- One part of `NesSpec.instruction_bytes_decode_as_documented`: One cycle of the cycle-by-cycle processor keeps its position inside the program of the current instruction. -/
+def _root_.NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_pos_inv : Prop :=
+  ∀ (ms : MicroState) (v : UInt8),
+    ms.pos.toNat ≤ (uops ms.op).size →
+      (ms.complete v).pos.toNat ≤ (uops (ms.complete v).op).size
+end Nes.Cpu.Proofs
+
+namespace Nes.Cpu.Proofs
+open Nes.Cpu
+/-- One part of `NesSpec.instruction_bytes_decode_as_documented`: If one cycle stops a running cycle-by-cycle processor whose position is inside its program, the current instruction byte decodes to 'JAM'. -/
+def _root_.NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_halt_jam : Prop :=
+  ∀ (ms : MicroState) (v : UInt8), ms.cpu.halted = false →
+    ms.pos.toNat ≤ (uops ms.op).size → (ms.complete v).cpu.halted = true →
+      (decode ms.op).instr = .JAM
+end Nes.Cpu.Proofs
+
+namespace Nes.Cpu.Proofs
+open Nes.Cpu
+/-- One part of `NesSpec.instruction_bytes_decode_as_documented`: A cycle that runs the stopping step of a 'JAM' program stops the processor. -/
+def _root_.NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_halt_does : Prop :=
+  ∀ (ms : MicroState) (v : UInt8),
+    ms.pos ≠ 0 → ms.curOp = .jamHalt → (ms.complete v).cpu.halted = true
+end Nes.Cpu.Proofs
+
 /--PRIMARY SPEC
-Every one of the 256 instruction bytes decodes to an instruction; exactly 12 of them stop the processor, as on the real chip; for the official instructions the decoding table agrees with a second decoder that reads the bit pattern of the byte, which recognises exactly the official ones.
+Every one of the 256 instruction bytes decodes to an instruction in the emulator's own opcode table, which is the reference here (it follows the NESdev wiki, and its cycle counts were checked against the SingleStepTests nes6502 test data); for the official instructions the table agrees with a second decoder that reads the bit pattern of the byte, which recognises exactly the official ones. The table gives the stopping instruction 'JAM' for exactly the 12 bytes $02, $12, $22, $32, $42, $52, $62, $72, $92, $B2, $D2 and $F2, and only their cycle-by-cycle programs contain a step that stops the processor. In the cycle-by-cycle processor each cycle keeps the position inside the current program, a cycle that runs that step stops the processor, and if one cycle stops a running processor whose position is inside its program, the current byte is one of those 12.
 -/
 def NesSpec.instruction_bytes_decode_as_documented : Prop :=
   NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_total
   ∧ NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_jam
   ∧ NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_struct
   ∧ NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_struct_exact
+  ∧ NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_jam_bytes
+  ∧ NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_halt_uop
+  ∧ NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_pos_inv
+  ∧ NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_halt_jam
+  ∧ NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_halt_does
 
 namespace Nes.Cpu.Proofs
 open Nes.Cpu

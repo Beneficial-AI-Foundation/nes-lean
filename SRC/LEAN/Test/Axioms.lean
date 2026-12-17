@@ -41,6 +41,11 @@ def registry : List Name :=
   , `Nes.Cpu.Proofs.T_CPU_3_jam
   , `Nes.Cpu.Proofs.T_CPU_3_struct
   , `Nes.Cpu.Proofs.T_CPU_3_struct_exact
+  , `Nes.Cpu.Proofs.DecodeHalt.T_CPU_3_jam_bytes
+  , `Nes.Cpu.Proofs.DecodeHalt.T_CPU_3_halt_uop
+  , `Nes.Cpu.Proofs.DecodeHalt.T_CPU_3_pos_inv
+  , `Nes.Cpu.Proofs.DecodeHalt.T_CPU_3_halt_jam
+  , `Nes.Cpu.Proofs.DecodeHalt.T_CPU_3_halt_does
   , `Nes.Cpu.Proofs.T_CPU_4_cycles
   , `Nes.Cpu.Proofs.T_CPU_4_pageCross
   , `Nes.Cpu.Proofs.T_CPU_1_adc
