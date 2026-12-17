@@ -25,6 +25,7 @@ import SPEC.NesSpec.Model.System.Clock
 import SPEC.NesSpec.Model.System.Dma
 import SPEC.NesSpec.Model.System.Interrupts
 import SPEC.NesSpec.SECONDARY_SPECS.FrameRunner
+import SPEC.NesSpec.SECONDARY_SPECS.Interrupts
 
 -- Hypotheses are named as in the original theorems, even where the statement does not use the name.
 set_option linter.unusedVariables false
@@ -131,12 +132,32 @@ def _root_.NesSpec.Parts.pending_nmi_takes_over_interrupt_vector.T_CPU_7_entry_i
     entryVector .irq st lines = IntKind.vecIrq
 end Nes.Cpu.Proofs
 
+namespace Nes.Cpu.Proofs
+open Nes Nes.Cpu IntState MicroState Refinement
+/-- One part of `NesSpec.pending_nmi_takes_over_interrupt_vector`: T-CPU-7 (hijack, IRQ sequence). An IRQ sequence with the NMI line going active in its cycle `j ≥ 1` and staying active ends after 7 cycles at the address stored at `$FFFA` for `j ≤ 4` and at `$FFFE` for `j ≥ 5`, with the NMI still pending exactly when `5 ≤ j ≤ 7`. -/
+def _root_.NesSpec.Parts.pending_nmi_takes_over_interrupt_vector.T_CPU_7_hijack_irq : Prop :=
+  ∀ (c : Core) (irq : Nat → Bool) (m : Mem) (j : Nat) (hpos : c.ms.pos = 0) (hint : c.ms.intPending = true) (hsw : c.ms.suppressWrites = false) (hkind : c.kind = .irq) (hpend : c.ints.nmiPending = false) (hprev : c.ints.nmiPrev = false) (hpoll : c.ints.pollNmi = false) (hpirq : c.ints.pollIrq = false) (hrst : c.ints.resetPending = false) (hj : 1 ≤ j),
+    let s := c.ms.cpu
+    let m' := entryMem s m (s.p ||| 0x20)
+    let v : UInt16 := if j ≤ 4 then 0xFFFA else 0xFFFE
+    let r := runSched 7 (hjNmiFrom j irq) c m
+    r.2 = m' ∧ r.1.ms.pos = 0 ∧
+      r.1.ms.cpu = entryCpu s (UInt16.ofLoHi (m'.read v) (m'.read (v + 1))) ∧
+      r.1.ints.nmiPending = decide (5 ≤ j ∧ j ≤ 7) ∧
+      r.1.ms.intPending = false ∧ r.1.ints.resetPending = false
+end Nes.Cpu.Proofs
+
 /--PRIMARY SPEC
-In the processor's interrupt logic, a BRK or ordinary interrupt sequence that chooses its handler address while a non-maskable interrupt (NMI) is pending takes the NMI address at $FFFA and consumes the NMI, as documented for the real chip; with no NMI pending or arriving, an ordinary interrupt chooses $FFFE. In the processor core on flat memory, a BRK instruction whose NMI arrives after the address was chosen (cycle 5 or later) starts the handler at the address stored at $FFFE, and an NMI that arrived by cycle 7 is still pending afterwards. This later-arrival case is proved for BRK only; for an ordinary interrupt only the choice of address is proved.
+In the processor's interrupt logic, a BRK or ordinary interrupt sequence that chooses its handler address while a non-maskable interrupt (NMI) is pending takes the NMI address at $FFFA and consumes the NMI, as documented for the real chip; with no NMI pending or arriving, an ordinary interrupt chooses $FFFE. In the processor core on flat memory, a BRK instruction or an ordinary interrupt sequence takes 7 cycles and pushes the return address and status, and an NMI whose line goes active in cycles 1 to 4 of it and stays active (for BRK, also one already pending) takes over: the handler starts at the address stored at $FFFA. If the NMI arrives in cycles 5 to 7, too late for the address chosen in cycle 5, the original handler starts at the address stored at $FFFE and the NMI stays pending.
 -/
 def NesSpec.pending_nmi_takes_over_interrupt_vector : Prop :=
   NesSpec.Parts.pending_nmi_takes_over_interrupt_vector.T_CPU_7_hijack_decision
+  ∧ NesSpec.T_CPU_7_hijack
+  ∧ NesSpec.T_CPU_7_hijack_mid
   ∧ NesSpec.Parts.pending_nmi_takes_over_interrupt_vector.T_CPU_7_hijack_late
+  ∧ NesSpec.Parts.pending_nmi_takes_over_interrupt_vector.T_CPU_7_hijack_irq
+  ∧ NesSpec.T_CPU_7_brk
+  ∧ NesSpec.T_CPU_7_entry
   ∧ NesSpec.Parts.pending_nmi_takes_over_interrupt_vector.T_CPU_7_entry_irq
 
 namespace Nes.Cpu.Proofs

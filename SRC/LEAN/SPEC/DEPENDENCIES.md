@@ -84,7 +84,7 @@ A spec is PRIMARY when no other spec's proof uses it, SECONDARY otherwise.
   - uses: no other spec
   - used by: no other spec
 - `NesSpec.pending_nmi_takes_over_interrupt_vector` — NesSpec/SPECS_FOR_HUMANS/Correctness/Interrupts.lean
-  - uses: no other spec
+  - uses: `NesSpec.T_CPU_7_brk`, `NesSpec.T_CPU_7_entry`, `NesSpec.T_CPU_7_hijack`, `NesSpec.T_CPU_7_hijack_mid`
   - used by: no other spec
 - `NesSpec.program_proof_rules_are_sound` — NesSpec/SPECS_FOR_HUMANS/Correctness/ProgramReasoning.lean
   - uses: `NesSpec.Triple_loop`
@@ -145,16 +145,16 @@ A spec is PRIMARY when no other spec's proof uses it, SECONDARY otherwise.
   - used by: `NesSpec.T_CPU_7_nmi_latency`, `NesSpec.T_CPU_7_nmi_latency_edge`, `NesSpec.T_CPU_7_nmi_latency_mid`, `NesSpec.nmi_stays_pending_until_served`
 - `NesSpec.T_CPU_7_brk` — NesSpec/SECONDARY_SPECS/Interrupts.lean
   - uses: no other spec
-  - used by: `NesSpec.T_CPU_7_hijack`
+  - used by: `NesSpec.T_CPU_7_hijack`, `NesSpec.pending_nmi_takes_over_interrupt_vector`
 - `NesSpec.T_CPU_7_entry` — NesSpec/SECONDARY_SPECS/Interrupts.lean
   - uses: no other spec
-  - used by: `NesSpec.T_CPU_7_nmi_latency`, `NesSpec.T_CPU_7_nmi_latency_edge`, `NesSpec.T_CPU_7_nmi_latency_mid`, `NesSpec.nmi_stays_pending_until_served`
+  - used by: `NesSpec.T_CPU_7_nmi_latency`, `NesSpec.T_CPU_7_nmi_latency_edge`, `NesSpec.T_CPU_7_nmi_latency_mid`, `NesSpec.nmi_stays_pending_until_served`, `NesSpec.pending_nmi_takes_over_interrupt_vector`
 - `NesSpec.T_CPU_7_hijack` — NesSpec/SECONDARY_SPECS/Interrupts.lean
   - uses: `NesSpec.T_CPU_7_brk`
-  - used by: `NesSpec.T_CPU_7_nmi_latency`
+  - used by: `NesSpec.T_CPU_7_nmi_latency`, `NesSpec.pending_nmi_takes_over_interrupt_vector`
 - `NesSpec.T_CPU_7_hijack_mid` — NesSpec/SECONDARY_SPECS/Interrupts.lean
   - uses: `NesSpec.hj_quiet_run`, `NesSpec.runSched_add`
-  - used by: `NesSpec.T_CPU_7_nmi_latency_edge`
+  - used by: `NesSpec.T_CPU_7_nmi_latency_edge`, `NesSpec.pending_nmi_takes_over_interrupt_vector`
 - `NesSpec.T_CPU_7_irq_masked_core` — NesSpec/SECONDARY_SPECS/Interrupts.lean
   - uses: no other spec
   - used by: `NesSpec.masked_interrupt_requests_never_taken`

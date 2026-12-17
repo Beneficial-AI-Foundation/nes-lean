@@ -25,6 +25,7 @@ import SPEC.NesSpec.Model.System.Clock
 import SPEC.NesSpec.Model.System.Dma
 import SPEC.NesSpec.Model.System.Interrupts
 import SPEC.NesSpec.SECONDARY_SPECS.FrameRunner
+import SPEC.NesSpec.SECONDARY_SPECS.MemoryAddressing
 
 -- Hypotheses are named as in the original theorems, even where the statement does not use the name.
 set_option linter.unusedVariables false
@@ -810,14 +811,60 @@ def _root_.NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_struct_e
     (structDecode (UInt8.ofNat op.val)).isSome = (decodeFin op).official
 end Nes.Cpu.Proofs
 
+namespace Nes.Cpu.Proofs
+open Nes.Cpu
+/-- One part of `NesSpec.instruction_bytes_decode_as_documented`: The decoding table gives the halting instruction 'JAM' for exactly the 12 bytes $02, $12, $22, $32, $42, $52, $62, $72, $92, $B2, $D2 and $F2, written out here. -/
+def _root_.NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_jam_bytes : Prop :=
+  ∀ i : Fin 256, (decodeFin i).instr = .JAM ↔
+    i.val ∈ [0x02, 0x12, 0x22, 0x32, 0x42, 0x52, 0x62, 0x72, 0x92, 0xB2, 0xD2, 0xF2]
+end Nes.Cpu.Proofs
+
+namespace Nes.Cpu.Proofs
+open Nes.Cpu
+/-- One part of `NesSpec.instruction_bytes_decode_as_documented`: The cycle-by-cycle program of an instruction byte contains the step that stops the processor exactly when the byte decodes to 'JAM'. -/
+def _root_.NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_halt_uop : Prop :=
+  ∀ op : UInt8, MicroOp.jamHalt ∈ (uops op).toList ↔ (decode op).instr = .JAM
+end Nes.Cpu.Proofs
+
+namespace Nes.Cpu.Proofs
+open Nes.Cpu
+/-- One part of `NesSpec.instruction_bytes_decode_as_documented`: One cycle of the cycle-by-cycle processor keeps its position inside the program of the current instruction. -/
+def _root_.NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_pos_inv : Prop :=
+  ∀ (ms : MicroState) (v : UInt8),
+    ms.pos.toNat ≤ (uops ms.op).size →
+      (ms.complete v).pos.toNat ≤ (uops (ms.complete v).op).size
+end Nes.Cpu.Proofs
+
+namespace Nes.Cpu.Proofs
+open Nes.Cpu
+/-- One part of `NesSpec.instruction_bytes_decode_as_documented`: If one cycle stops a running cycle-by-cycle processor whose position is inside its program, the current instruction byte decodes to 'JAM'. -/
+def _root_.NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_halt_jam : Prop :=
+  ∀ (ms : MicroState) (v : UInt8), ms.cpu.halted = false →
+    ms.pos.toNat ≤ (uops ms.op).size → (ms.complete v).cpu.halted = true →
+      (decode ms.op).instr = .JAM
+end Nes.Cpu.Proofs
+
+namespace Nes.Cpu.Proofs
+open Nes.Cpu
+/-- One part of `NesSpec.instruction_bytes_decode_as_documented`: A cycle that runs the stopping step of a 'JAM' program stops the processor. -/
+def _root_.NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_halt_does : Prop :=
+  ∀ (ms : MicroState) (v : UInt8),
+    ms.pos ≠ 0 → ms.curOp = .jamHalt → (ms.complete v).cpu.halted = true
+end Nes.Cpu.Proofs
+
 /--PRIMARY SPEC
-Every one of the 256 instruction bytes decodes to an instruction; exactly 12 of them stop the processor, as on the real chip; for the official instructions the decoding table agrees with a second decoder that reads the bit pattern of the byte, which recognises exactly the official ones.
+Every one of the 256 instruction bytes decodes to an instruction in the emulator's own opcode table, which is the reference here (its cycle counts were checked against the SingleStepTests nes6502 test data); for the official instructions the table agrees with a second decoder that reads the bit pattern of the byte, which recognises exactly the official ones. The table gives the stopping instruction 'JAM' for exactly the 12 bytes $02, $12, $22, $32, $42, $52, $62, $72, $92, $B2, $D2 and $F2, and only their cycle-by-cycle programs contain a step that stops the processor. In the cycle-by-cycle processor each cycle keeps the position inside the current program, a cycle that runs that step stops the processor, and if one cycle stops a running processor whose position is inside its program, the current byte is one of those 12.
 -/
 def NesSpec.instruction_bytes_decode_as_documented : Prop :=
   NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_total
   ∧ NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_jam
   ∧ NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_struct
   ∧ NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_struct_exact
+  ∧ NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_jam_bytes
+  ∧ NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_halt_uop
+  ∧ NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_pos_inv
+  ∧ NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_halt_jam
+  ∧ NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_halt_does
 
 namespace Nes.Cpu.Proofs
 open Nes.Cpu
@@ -917,8 +964,79 @@ def _root_.NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_branch
     else (pc.toNat + off.toNat + 65280) % 65536
 end Nes.Cpu.Proofs
 
+namespace Nes.Cpu.Proofs
+open Nes Nes.Cpu
+/-- One part of `NesSpec.addresses_and_cycle_counts_as_documented`: The instruction-level address resolver computes the zero-page indexed modes and the (zero page,X) pointer mode from the operand byte after the opcode with the zero-page rules, and reports no page crossing for them. -/
+def _root_.NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_resolve_zp : Prop :=
+  ∀ (s : State) (m : Mem),
+    resolve s m .zpx = (zpIndexed (m.read (s.pc + 1)) s.x, false) ∧
+    resolve s m .zpy = (zpIndexed (m.read (s.pc + 1)) s.y, false) ∧
+    resolve s m .indx = (zpPtr m (m.read (s.pc + 1) + s.x), false)
+end Nes.Cpu.Proofs
+
+namespace Nes.Cpu.Proofs
+open Nes Nes.Cpu
+/-- One part of `NesSpec.addresses_and_cycle_counts_as_documented`: For a branch, the instruction-level address resolver gives the branch target counted from the next instruction, and reports a page crossing exactly when the target lies in a different 256-byte page than the next instruction. -/
+def _root_.NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_resolve_rel : Prop :=
+  ∀ (s : State) (m : Mem),
+    (resolve s m .rel).1 = branchTarget (s.pc + 2) (m.read (s.pc + 1)) ∧
+    ((resolve s m .rel).2 = true ↔
+      (resolve s m .rel).1.toNat / 256 ≠ (s.pc + 2).toNat / 256)
+end Nes.Cpu.Proofs
+
+namespace Nes.Cpu.Proofs
+open Nes Nes.Cpu
+/-- One part of `NesSpec.addresses_and_cycle_counts_as_documented`: One instruction-level step of a running processor on a branch instruction moves the program counter to the branch target when the branch condition holds, and to the next instruction (two bytes on) otherwise. -/
+def _root_.NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_step_branch_pc : Prop :=
+  ∀ (s : State) (m : Mem) (hh : s.halted = false) (hrel : (decode (m.read s.pc)).mode = .rel),
+    (step s m).1.pc = if branchCond s (decode (m.read s.pc)).instr
+      then branchTarget (s.pc + 2) (m.read (s.pc + 1)) else s.pc + 2
+end Nes.Cpu.Proofs
+
+namespace Nes.Cpu.Proofs
+open Nes Nes.Cpu
+/-- One part of `NesSpec.addresses_and_cycle_counts_as_documented`: In the cycle-level model, the zero-page indexing steps add X or Y within page 0, and the step that reads a pointer's high byte reads it from the next zero-page address, wrapping from 255 back to 0. -/
+def _root_.NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_micro_zp : Prop :=
+  (∀ (ms : MicroState) (v : UInt8),
+    (ms.exec .zpIndexX v).addr = zpIndexed (UInt16.lo ms.addr) ms.cpu.x ∧
+    (ms.exec .zpIndexY v).addr = zpIndexed (UInt16.lo ms.addr) ms.cpu.y) ∧
+  (∀ (ms : MicroState), ms.pos ≠ 0 → (ms.curOp = .ptrHi ∨ ms.curOp = .ptrHiY) →
+    ms.busOp = .read (zpIndexed (UInt16.lo ms.addr) 1))
+end Nes.Cpu.Proofs
+
+namespace Nes.Cpu.Proofs
+open Nes Nes.Cpu
+/-- One part of `NesSpec.addresses_and_cycle_counts_as_documented`: In the cycle-level model, the steps that finish an absolute,X, absolute,Y or (zero page),Y address compute the address and the page-crossing flag exactly as absolute indexed addressing does. -/
+def _root_.NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_micro_abs : Prop :=
+  ∀ (ms : MicroState) (v : UInt8),
+    ((ms.exec .fetchHiX v).addr, (ms.exec .fetchHiX v).crossed) =
+      absIndexed (UInt16.ofLoHi ms.data v) ms.cpu.x ∧
+    ((ms.exec .fetchHiY v).addr, (ms.exec .fetchHiY v).crossed) =
+      absIndexed (UInt16.ofLoHi ms.data v) ms.cpu.y ∧
+    ((ms.exec .ptrHiY v).addr, (ms.exec .ptrHiY v).crossed) =
+      absIndexed (UInt16.ofLoHi ms.data v) ms.cpu.y
+end Nes.Cpu.Proofs
+
+namespace Nes.Cpu.Proofs
+open Nes Nes.Cpu
+/-- One part of `NesSpec.addresses_and_cycle_counts_as_documented`: In the cycle-level model, every branch instruction runs three steps: the first reads the offset, moves the program counter on and computes the target and whether it is on another page; the second is skipped unless the branch is taken and sets the low byte of the program counter; the third is skipped unless the branch is taken to another page and sets the whole target. -/
+def _root_.NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_micro_branch : Prop :=
+  (∀ op : UInt8, (decode op).mode = .rel → uops op = #[.branchFetch, .branchTaken, .branchFixup]) ∧
+  (∀ (ms : MicroState) (v : UInt8),
+    (ms.exec .branchFetch v).cpu.pc = ms.cpu.pc + 1 ∧
+    (ms.exec .branchFetch v).addr = branchTarget (ms.exec .branchFetch v).cpu.pc v ∧
+    ((ms.exec .branchFetch v).crossed = true ↔
+      (ms.exec .branchFetch v).addr.toNat / 256 ≠ (ms.exec .branchFetch v).cpu.pc.toNat / 256)) ∧
+  (∀ (ms : MicroState),
+    ms.skips .branchTaken = !branchCond ms.cpu (decode ms.op).instr ∧
+    ms.skips .branchFixup = !(branchCond ms.cpu (decode ms.op).instr && ms.crossed)) ∧
+  (∀ (ms : MicroState) (v : UInt8),
+    (ms.exec .branchTaken v).cpu.pc = UInt16.ofLoHi (UInt16.lo ms.addr) (UInt16.hi ms.cpu.pc) ∧
+    (ms.exec .branchFixup v).cpu.pc = ms.addr)
+end Nes.Cpu.Proofs
+
 /--PRIMARY SPEC
-Addresses are computed as on the real chip: zero-page addresses and pointers wrap within the first 256 bytes, indexed addresses report page crossings correctly, branches jump forward or backward by their offset, and the program counter wraps from $FFFF to $0000. In the instruction-level model, executing an instruction takes the table's cycle count plus the documented extra cycles for page crossings and taken branches.
+Addresses are computed as on the real chip: zero-page addresses and pointers wrap within the first 256 bytes, indexed addresses report page crossings correctly, branches jump forward or backward by their offset, and the program counter wraps from $FFFF to $0000. The instruction-level model's address resolver uses these rules for every indexed mode and for branches, and one instruction step leaves a branch at its target when taken and at the next instruction otherwise; the cycle-level model's indexing, pointer and branch steps compute the same addresses and page-crossing flags. In the instruction-level model, executing an instruction takes the table's cycle count plus the documented extra cycles for page crossings and taken branches; in the cycle-level model a branch's second step is skipped unless the branch is taken, and its third unless it is taken to another page.
 -/
 def NesSpec.addresses_and_cycle_counts_as_documented : Prop :=
   NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_zp_page0
@@ -929,6 +1047,13 @@ def NesSpec.addresses_and_cycle_counts_as_documented : Prop :=
   ∧ NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_step_cycles_branch
   ∧ NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_pc_wrap
   ∧ NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_branchTarget
+  ∧ NesSpec.T_CPU_5_pageCross
+  ∧ NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_resolve_zp
+  ∧ NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_resolve_rel
+  ∧ NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_step_branch_pc
+  ∧ NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_micro_zp
+  ∧ NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_micro_abs
+  ∧ NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_micro_branch
 
 namespace Nes.Cpu.Proofs
 open Nes Nes.Cpu
@@ -951,9 +1076,25 @@ def _root_.NesSpec.Parts.stack_pull_returns_pushed_byte.T_CPU_6_pha_pla : Prop :
     r2.2.1 = m.write (stackAddr s.sp) s.a ∧ r1.2.2 + r2.2.2 = 7
 end Nes.Cpu.Proofs
 
+namespace Nes.Cpu.Proofs
+open Nes Nes.Cpu
+/-- One part of `NesSpec.stack_pull_returns_pushed_byte`: On the clocked core the console runs, with flat memory and the interrupt lines idle, PHA followed by PLA from an instruction boundary (no interrupt sequence requested, no RESET request, no NMI edge latched) takes 7 cycles and ends at the next boundary with no interrupt requested, the processor as after the two instructions (program counter past both, zero and negative flags set from the accumulator) and the accumulator written to the stack cell. This assumes the PLA instruction is not stored in that stack cell. -/
+def _root_.NesSpec.Parts.stack_pull_returns_pushed_byte.T_CPU_6_pha_pla_core : Prop :=
+  ∀ (c : Core) (m : Mem), c.ms.pos = 0 → c.ms.intPending = false → c.ms.cpu.halted = false →
+    m.read c.ms.cpu.pc = 0x48 → m.read (c.ms.cpu.pc + 1) = 0x68 →
+    c.ms.cpu.pc + 1 ≠ stackAddr c.ms.cpu.sp →
+    c.ints.resetPending = false → c.ints.nmiPending = false →
+    (Core.runCycles 7 c Core.idle m).1.ms.pos = 0 ∧
+    (Core.runCycles 7 c Core.idle m).1.ms.intPending = false ∧
+    (Core.runCycles 7 c Core.idle m).1.ms.cpu =
+      ({ c.ms.cpu with pc := c.ms.cpu.pc + 2 }).setZN c.ms.cpu.a ∧
+    (Core.runCycles 7 c Core.idle m).2 = m.write (stackAddr c.ms.cpu.sp) c.ms.cpu.a
+end Nes.Cpu.Proofs
+
 /--PRIMARY SPEC
-Pushing a byte on the stack and pulling it again gives back the byte and the processor state, and changes only that stack cell. PHA followed by PLA restores the processor apart from moving past both instructions and setting the zero and negative flags, in 7 cycles (provided the PLA instruction itself is not stored in the stack cell written).
+Pushing a byte on the stack and pulling it again gives back the byte and the processor state, and changes only that stack cell. PHA followed by PLA restores the processor apart from moving past both instructions and setting the zero and negative flags, in 7 cycles (provided the PLA instruction itself is not stored in the stack cell written). The clocked core the console runs does the same in 7 cycles on flat memory with the interrupt lines idle, from an instruction boundary with no interrupt pending, and ends at the next instruction boundary with no interrupt requested.
 -/
 def NesSpec.stack_pull_returns_pushed_byte : Prop :=
   NesSpec.Parts.stack_pull_returns_pushed_byte.T_CPU_6_pull_push
   ∧ NesSpec.Parts.stack_pull_returns_pushed_byte.T_CPU_6_pha_pla
+  ∧ NesSpec.Parts.stack_pull_returns_pushed_byte.T_CPU_6_pha_pla_core
