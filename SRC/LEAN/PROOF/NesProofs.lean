@@ -30,6 +30,7 @@ import PROOF.NesProofs.Cart.Banks
 import PROOF.NesProofs.Bus.RomImmutable
 import PROOF.NesProofs.Ppu.Data
 import PROOF.NesProofs.Ppu.Timing
+import PROOF.NesProofs.Ppu.TimingDot
 import PROOF.NesProofs.Ppu.Vblank
 import PROOF.NesProofs.Cart.MMC1
 import PROOF.NesProofs.Cart.MMC3

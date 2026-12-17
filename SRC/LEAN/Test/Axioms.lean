@@ -225,6 +225,10 @@ def registry : List Name :=
   , `Nes.Ppu.Proofs.T_PPU_1_vblank_clear
   , `Nes.Ppu.Proofs.T_PPU_1_cpu_cycles
   , `Nes.Ppu.Proofs.T_PPU_1_frame_rate
+  , `Nes.Ppu.Proofs.T_PPU_1_frame_dots_dot
+  , `Nes.Ppu.Proofs.T_PPU_1_odd_frame_dot
+  , `Nes.Ppu.Proofs.T_PPU_1_vblank_set_dot
+  , `Nes.Ppu.Proofs.T_PPU_1_vblank_clear_dot
   , `Nes.Ppu.Proofs.T_PPU_7_buffered
   , `Nes.Ppu.Proofs.T_PPU_7_palette
   , `Nes.Ppu.Proofs.T_PPU_7_increment
@@ -234,6 +238,9 @@ def registry : List Name :=
   , `Nes.Ppu.Proofs.T_PPU_5_toggle
   , `Nes.Ppu.Proofs.T_PPU_5_retrigger_cpuWrite
   , `Nes.Ppu.Proofs.T_PPU_5_suppress
+  , `Nes.Ppu.Proofs.T_PPU_5_nmi_at_vblank_dot
+  , `Nes.Ppu.Proofs.T_PPU_5_suppress_dot
+  , `Nes.Ppu.Proofs.T_PPU_5_enable_exact
   , `Nes.Cart.Cnrom.prgOffset_lt
   , `Nes.Cart.Cnrom.chrOffset_lt
   , `Nes.Cart.Cnrom.regWrite_bank_le
