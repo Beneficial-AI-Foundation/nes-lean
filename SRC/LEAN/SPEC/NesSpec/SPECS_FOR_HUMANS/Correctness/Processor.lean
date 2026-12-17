@@ -152,7 +152,7 @@ def _root_.NesSpec.Parts.cycle_model_matches_instruction_model.T_REF_1 : Prop :=
 end Nes.Cpu.Proofs.Refinement
 
 /--PRIMARY SPEC
-The emulator runs the processor cycle by cycle. Starting at an instruction boundary with no interrupt pending, for every instruction (loads, arithmetic, stores, read-modify-write, conditional branches, jumps, subroutine calls and returns, interrupts, stack operations, and the instructions that stop the chip), running it cycle by cycle gives exactly the same registers, memory and cycle count as the simpler instruction-level model. This holds for subroutine calls too, even when the call's pushes overwrite its own operand. It is stated for each kind of instruction and for every instruction at once.
+On flat memory (a plain 64 KB array, not the console's bus) with no interrupt requested, the cycle-by-cycle processor model runs any instruction of a running processor, from an instruction boundary, to exactly the same registers, memory and cycle count as the instruction-level model. This is stated for each kind of instruction (loads, arithmetic, stores, read-modify-write, conditional branches, jumps, subroutine calls and returns, BRK and RTI, stack operations, and the instructions that stop the chip) and for every instruction at once, including subroutine calls whose pushes overwrite their own operand. That the console's clocked processor core runs these same steps is not proved yet (Correctness README, open obligations).
 -/
 def NesSpec.cycle_model_matches_instruction_model : Prop :=
   NesSpec.Parts.cycle_model_matches_instruction_model.T_REF_1_read
@@ -545,7 +545,7 @@ def _root_.NesSpec.Parts.reference_test_cases.T_CPU_8_02_jam : Prop :=
 end Nes.Cpu.Proofs
 
 /--PRIMARY SPEC
-31 recorded test cases from the public SingleStepTests suite (one per instruction type: loads, stores, arithmetic, logic, compares, shifts, jumps, calls, stack operations, interrupts, flags, transfers, two unofficial instructions and a stopping instruction) give exactly the recorded registers, memory and cycle count in the emulator's processor model.
+31 recorded test cases from the public SingleStepTests suite (one per instruction type: loads, stores, arithmetic, logic, compares, shifts, jumps, calls, stack operations, interrupts, flags, transfers, two unofficial instructions and a stopping instruction) give exactly the recorded registers, listed memory bytes and cycle count in the instruction-level processor model, on flat memory holding the case's starting bytes, whatever the rest of memory holds. The cases are checked against that model only, not against the cycle-by-cycle core the console runs (see the Correctness README's open obligations).
 -/
 def NesSpec.reference_test_cases : Prop :=
   NesSpec.Parts.reference_test_cases.T_CPU_8_a9_lda_imm
@@ -692,7 +692,7 @@ def _root_.NesSpec.Parts.fast_arithmetic_matches_reference.T_REF_2_incdec : Prop
 end Nes.Cpu.Proofs
 
 /--PRIMARY SPEC
-The fast versions of compare, shifts, rotates, bit test, increment and decrement that the emulator runs give exactly the same results as their reference definitions, for every input. (Addition and subtraction with carry, and the zero and negative flag update, are covered by the separate spec fast_add_subtract_matches_reference.)
+The fast versions of compare, shifts, rotates, bit test, increment and decrement that the emulator runs give exactly the same results as their reference definitions, for every input. (Addition and subtraction with carry, and the zero and negative flag update, are covered by a separate spec on fast addition and subtraction.)
 -/
 def NesSpec.fast_arithmetic_matches_reference : Prop :=
   NesSpec.Parts.fast_arithmetic_matches_reference.T_REF_2_cmp
