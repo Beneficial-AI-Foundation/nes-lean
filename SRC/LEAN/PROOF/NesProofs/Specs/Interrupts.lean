@@ -1,6 +1,8 @@
 import PROOF.NesProofs.Cpu.Interrupts
 import PROOF.NesProofs.Cpu.InterruptsHijack
 import PROOF.NesProofs.Cpu.InterruptsLatency
+import PROOF.NesProofs.Cpu.InterruptsMasking
+import PROOF.NesProofs.Specs.SecondaryFrameRunner
 import SPEC.NesSpec.SPECS_FOR_HUMANS.Correctness.Interrupts
 
 /-! Proofs of the specs: each restates the theorem(s) that prove it. -/
@@ -11,7 +13,10 @@ theorem masked_interrupt_requests_never_taken : NesSpec.masked_interrupt_request
   unfold NesSpec.masked_interrupt_requests_never_taken
   exact ⟨@Nes.Cpu.Proofs.T_CPU_7_irq_masked,
     @Nes.Cpu.Proofs.T_CPU_7_irq_masked_run,
-    @Nes.Cpu.Proofs.T_CPU_7_irq_masked_opcode⟩
+    @Nes.Cpu.Proofs.T_CPU_7_irq_masked_opcode,
+    @Nes.Cpu.Proofs.T_CPU_7_irq_masked_any,
+    @Nes.Cpu.Proofs.T_CPU_7_irq_masked_console,
+    runFrame_steps⟩
 
 theorem pending_nmi_takes_over_interrupt_vector : NesSpec.pending_nmi_takes_over_interrupt_vector := by
   unfold NesSpec.pending_nmi_takes_over_interrupt_vector

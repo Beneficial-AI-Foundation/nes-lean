@@ -24,6 +24,7 @@ import SPEC.NesSpec.Model.Ppu.Timing
 import SPEC.NesSpec.Model.System.Clock
 import SPEC.NesSpec.Model.System.Dma
 import SPEC.NesSpec.Model.System.Interrupts
+import SPEC.NesSpec.SECONDARY_SPECS.FrameRunner
 
 -- Hypotheses are named as in the original theorems, even where the statement does not use the name.
 set_option linter.unusedVariables false
@@ -71,13 +72,32 @@ def _root_.NesSpec.Parts.masked_interrupt_requests_never_taken.T_CPU_7_irq_maske
     (runSched n ls c m).1.ms.cpu.i = true
 end Nes.Cpu.Proofs
 
+namespace Nes.Cpu.Proofs
+open Nes Nes.Cpu Nes.System Nes.System.Proofs
+/-- One part of `NesSpec.masked_interrupt_requests_never_taken`: T-CPU-7 (IRQ masked, any line schedule). Run k cycles of the core under any interrupt-line schedule and any bus-data stream, from a core with the IRQ poll latch clear, I set at the start and after every cycle, and no IRQ sequence running: the latch stays clear and no IRQ sequence is started. -/
+def _root_.NesSpec.Parts.masked_interrupt_requests_never_taken.T_CPU_7_irq_masked_any : Prop :=
+  ∀ (ls : Nat → IntLines) (vs : Nat → UInt8) (c : Core) (k : Nat) (hp : c.ints.pollIrq = false) (hIb : c.iBefore = true) (hk : c.kind ≠ .irq) (hI : ∀ j ≤ k, (coreRun ls vs c j).ms.cpu.i = true),
+    (coreRun ls vs c k).ints.pollIrq = false ∧ (coreRun ls vs c k).kind ≠ .irq
+end Nes.Cpu.Proofs
+
+namespace Nes.Cpu.Proofs
+open Nes Nes.Cpu Nes.System Nes.System.Proofs
+/-- One part of `NesSpec.masked_interrupt_requests_never_taken`: T-CPU-7 (IRQ masked, whole console). With the reset line off and no sprite-memory copy or sample fetch in the first k console cycles, a processor with the IRQ poll latch clear, I set at the start and after every cycle, and no IRQ sequence running still has the latch clear and no IRQ sequence after the k cycles. -/
+def _root_.NesSpec.Parts.masked_interrupt_requests_never_taken.T_CPU_7_irq_masked_console : Prop :=
+  ∀ (n : Nes.System.Nes) (k : Nat) (hrst : n.resetLine = false) (hdma : ∀ i, i < k → (Nes.runCycles i n).dma.active = false) (hdmc : ∀ i, i < k → (Nes.runCycles i n).dmcBusy = false) (hp : n.cpu.ints.pollIrq = false) (hIb : n.cpu.iBefore = true) (hk : n.cpu.kind ≠ .irq) (hI : ∀ j ≤ k, (Nes.runCycles j n).cpu.ms.cpu.i = true),
+    (Nes.runCycles k n).cpu.ints.pollIrq = false ∧ (Nes.runCycles k n).cpu.kind ≠ .irq
+end Nes.Cpu.Proofs
+
 /--PRIMARY SPEC
-While the interrupt-disable flag is set and no instruction clears it (CLI, PLP or RTI), an ordinary interrupt request is never taken, whatever the interrupt lines do.
+While the interrupt-disable flag is set and no instruction clears it (CLI, PLP or RTI), an ordinary interrupt request is never taken, with no request already latched and no ordinary interrupt sequence under way at the start, whatever the interrupt lines do. This holds for the processor on its own and for the processor inside the whole console while the reset line is off and no sprite-memory copy or sample fetch is in progress; the console runs each frame as such clock steps. A request already latched at the start is not covered.
 -/
 def NesSpec.masked_interrupt_requests_never_taken : Prop :=
   NesSpec.Parts.masked_interrupt_requests_never_taken.T_CPU_7_irq_masked
   ∧ NesSpec.Parts.masked_interrupt_requests_never_taken.T_CPU_7_irq_masked_run
   ∧ NesSpec.Parts.masked_interrupt_requests_never_taken.T_CPU_7_irq_masked_opcode
+  ∧ NesSpec.Parts.masked_interrupt_requests_never_taken.T_CPU_7_irq_masked_any
+  ∧ NesSpec.Parts.masked_interrupt_requests_never_taken.T_CPU_7_irq_masked_console
+  ∧ NesSpec.runFrame_steps
 
 namespace Nes.Cpu.Proofs
 open Nes Nes.Cpu IntState MicroState Refinement
