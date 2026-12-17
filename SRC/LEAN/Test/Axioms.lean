@@ -76,6 +76,12 @@ def registry : List Name :=
   , `Nes.Cpu.Proofs.T_CPU_5_jmp_ind_nobug
   , `Nes.Cpu.Proofs.T_CPU_5_pc_wrap
   , `Nes.Cpu.Proofs.T_CPU_5_branchTarget
+  , `Nes.Cpu.Proofs.T_CPU_5_resolve_zp
+  , `Nes.Cpu.Proofs.T_CPU_5_resolve_rel
+  , `Nes.Cpu.Proofs.T_CPU_5_step_branch_pc
+  , `Nes.Cpu.Proofs.T_CPU_5_micro_zp
+  , `Nes.Cpu.Proofs.T_CPU_5_micro_abs
+  , `Nes.Cpu.Proofs.T_CPU_5_micro_branch
   , `Nes.Cpu.Proofs.T_CPU_8_a9_lda_imm
   , `Nes.Cpu.Proofs.T_CPU_8_bd_lda_absx
   , `Nes.Cpu.Proofs.T_CPU_8_8d_sta_abs
