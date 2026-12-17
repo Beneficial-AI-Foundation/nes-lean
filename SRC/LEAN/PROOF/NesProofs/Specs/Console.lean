@@ -5,6 +5,7 @@ import PROOF.NesProofs.Input.ControllerBus
 import PROOF.NesProofs.Specs.SecondaryFrameRunner
 import PROOF.NesProofs.Specs.SecondaryInterruptWiring
 import PROOF.NesProofs.System.Clock
+import PROOF.NesProofs.System.ClockDots
 import PROOF.NesProofs.System.Determinism
 import PROOF.NesProofs.System.Dma
 import PROOF.NesProofs.System.DmaPause
@@ -21,7 +22,9 @@ theorem clocks_stay_in_step_and_count_frames : NesSpec.clocks_stay_in_step_and_c
   exact ⟨@Nes.System.Proofs.T_SYS_1_clock,
     @Nes.System.Proofs.T_SYS_1_powerOn,
     @Nes.System.Proofs.T_SYS_3_frames,
-    @Nes.System.Nes.runFrameAudio_fst⟩
+    @Nes.System.Nes.runFrameAudio_fst,
+    @Nes.System.Proofs.T_SYS_1_dots,
+    runFrame_steps⟩
 
 theorem save_then_load_restores_state : NesSpec.save_then_load_restores_state := by
   unfold NesSpec.save_then_load_restores_state

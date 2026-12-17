@@ -37,6 +37,7 @@ import PROOF.NesProofs.Ppu.Vblank
 import PROOF.NesProofs.Cart.MMC1
 import PROOF.NesProofs.Cart.MMC3
 import PROOF.NesProofs.System.Clock
+import PROOF.NesProofs.System.ClockDots
 import PROOF.NesProofs.System.Dma
 import PROOF.NesProofs.System.DmaPause
 import PROOF.NesProofs.System.SaveState

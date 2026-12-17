@@ -281,6 +281,7 @@ def registry : List Name :=
   , `Nes.Cart.Cart.run_ppuRead_chr
   , `Nes.System.Proofs.T_SYS_1_clock
   , `Nes.System.Proofs.T_SYS_1_powerOn
+  , `Nes.System.Proofs.T_SYS_1_dots
   , `Nes.System.Proofs.T_SYS_3_frame
   , `Nes.System.Proofs.T_SYS_3_frames
   , `Nes.System.Proofs.cart_bus
