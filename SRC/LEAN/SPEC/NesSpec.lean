@@ -48,6 +48,6 @@ import SPEC.NesSpec.SPECS_FOR_HUMANS.Correctness.Picture
 import SPEC.NesSpec.SPECS_FOR_HUMANS.Correctness.Processor
 import SPEC.NesSpec.SPECS_FOR_HUMANS.Correctness.ProgramReasoning
 import SPEC.NesSpec.SPECS_FOR_HUMANS.Correctness.Sound
-import SPEC.NesSpec.SPECS_FOR_HUMANS.Security.GameFiles
+import SPEC.NesSpec.SPECS_FOR_HUMANS.PrivacyAndSecurity.GameFiles
 import SPEC.NesSpec.SPECS_FOR_HUMANS.Stability.MemoryBounds
 import SPEC.NesSpec.SPECS_FOR_HUMANS.Stability.SoundLevels

@@ -1,7 +1,7 @@
 import PROOF.NesProofs.Bus.RomImmutable
 import PROOF.NesProofs.Cart.Ines
 import PROOF.NesProofs.System.CartridgeKept
-import SPEC.NesSpec.SPECS_FOR_HUMANS.Security.GameFiles
+import SPEC.NesSpec.SPECS_FOR_HUMANS.PrivacyAndSecurity.GameFiles
 
 /-! Proofs of the specs: each restates the theorem(s) that prove it. -/
 
