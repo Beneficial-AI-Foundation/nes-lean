@@ -24,6 +24,7 @@ import SPEC.NesSpec.Model.Ppu.Timing
 import SPEC.NesSpec.Model.System.Clock
 import SPEC.NesSpec.Model.System.Dma
 import SPEC.NesSpec.Model.System.Interrupts
+import SPEC.NesSpec.SECONDARY_SPECS.FrameRunner
 import SPEC.NesSpec.SECONDARY_SPECS.InterruptWiring
 
 -- Hypotheses are named as in the original theorems, even where the statement does not use the name.
@@ -253,13 +254,65 @@ def _root_.NesSpec.Parts.controller_reads_return_buttons_in_order.controller_str
     s.read port = (s, liveOf s port &&& 1)
 end Nes.Input.Proofs
 
+namespace Nes.System.Proofs.ControllerBus
+open Nes.System Nes.Input
+/-- One part of `NesSpec.controller_reads_return_buttons_in_order`: A console read of $4016 (or $4017) changes only the controllers, as one read of port 1 (or 2), and bit 0 of the byte read is that read's bit; a console write to $4016 is the controllers' write. -/
+def _root_.NesSpec.Parts.controller_reads_return_buttons_in_order.controllers_bus : Prop :=
+  ∀ (n : Nes),
+    ((n.cpuRead 0x4016).1 = { n with pads := (n.pads.read .p1).1 } ∧
+      (n.cpuRead 0x4016).2 &&& 1 = (n.pads.read .p1).2) ∧
+    ((n.cpuRead 0x4017).1 = { n with pads := (n.pads.read .p2).1 } ∧
+      (n.cpuRead 0x4017).2 &&& 1 = (n.pads.read .p2).2) ∧
+    (∀ v, n.cpuWrite 0x4016 v = { n with pads := n.pads.write4016 v })
+end Nes.System.Proofs.ControllerBus
+
+namespace Nes.System.Proofs.ControllerBus
+open Nes.System Nes.Input
+/-- One part of `NesSpec.controller_reads_return_buttons_in_order`: In a console clock step whose processor cycle reads $4016 (or $4017), with no sprite-memory copy and no sample fetch in progress, the controllers advance as one read of port 1 (or 2) and bit 0 of the byte the processor receives is that read's bit. -/
+def _root_.NesSpec.Parts.controller_reads_return_buttons_in_order.controllers_step : Prop :=
+  ∀ (n : Nes) (port : Port), n.dma.active = false → n.dmcBusy = false →
+    n.cpu.busOp = .read (match port with | .p1 => 0x4016 | .p2 => 0x4017) →
+    (Nes.stepCycle n).pads = (n.pads.read port).1 ∧
+      (cycleData n) &&& 1 = (n.pads.read port).2
+end Nes.System.Proofs.ControllerBus
+
+namespace Nes.System.Proofs.ControllerBus
+open Nes.System Nes.Input
+/-- One part of `NesSpec.controller_reads_return_buttons_in_order`: In a console clock step whose processor cycle writes a byte to $4016, with no sprite-memory copy and no sample fetch in progress, the controllers take that write. -/
+def _root_.NesSpec.Parts.controller_reads_return_buttons_in_order.controllers_step_write : Prop :=
+  ∀ (n : Nes) (v : UInt8), n.dma.active = false → n.dmcBusy = false →
+    n.cpu.busOp = .write 0x4016 v → (Nes.stepCycle n).pads = n.pads.write4016 v
+end Nes.System.Proofs.ControllerBus
+
+namespace Nes.System.Proofs.ControllerBus
+open Nes.System Nes.Input
+/-- One part of `NesSpec.controller_reads_return_buttons_in_order`: A write to $4016 with bit 0 clear while the latch is already released changes nothing. -/
+def _root_.NesSpec.Parts.controller_reads_return_buttons_in_order.controller_writes_idle : Prop :=
+  ∀ (s : State) (v : UInt8), s.strobe = false → v &&& 1 = 0 → s.write4016 v = s
+end Nes.System.Proofs.ControllerBus
+
+namespace Nes.System.Proofs.ControllerBus
+open Nes.System Nes.Input
+/-- One part of `NesSpec.controller_reads_return_buttons_in_order`: A write to $4016 with bit 0 clear while the latch is held releases it and loads both controllers' shift registers from their current buttons. -/
+def _root_.NesSpec.Parts.controller_reads_return_buttons_in_order.controller_writes_release : Prop :=
+  ∀ (s : State) (v : UInt8), s.strobe = true → v &&& 1 = 0 →
+    s.write4016 v =
+      { s with strobe := false, p1 := { shift := s.live1 }, p2 := { shift := s.live2 } }
+end Nes.System.Proofs.ControllerBus
+
 /--PRIMARY SPEC
-Controllers are read as on the real console: after the game latches them, eight reads return the eight buttons in the standard order and later reads return 1; while the latch is held, reads return the live A button and change nothing.
+Controllers are read as on the real console: after the game latches them, eight reads return the eight buttons in the standard order and later reads return 1; while the latch is held, reads return the live A button and change nothing; releasing a held latch loads both controllers' current buttons, and a write with bit 0 clear while the latch is released changes nothing. A console read of $4016 or $4017 is one read of controller 1 or 2, whose bit is bit 0 of the byte read, and a console write to $4016 is a controller write; the same holds inside a console clock step when no sprite-memory copy or sample fetch is in progress. The frame runner used by `nes run` and the players is a sequence of such clock steps.
 -/
 def NesSpec.controller_reads_return_buttons_in_order : Prop :=
   NesSpec.Parts.controller_reads_return_buttons_in_order.controller_reads_in_order
   ∧ NesSpec.Parts.controller_reads_return_buttons_in_order.controller_after_8
   ∧ NesSpec.Parts.controller_reads_return_buttons_in_order.controller_strobe_high
+  ∧ NesSpec.Parts.controller_reads_return_buttons_in_order.controllers_bus
+  ∧ NesSpec.Parts.controller_reads_return_buttons_in_order.controllers_step
+  ∧ NesSpec.Parts.controller_reads_return_buttons_in_order.controllers_step_write
+  ∧ NesSpec.Parts.controller_reads_return_buttons_in_order.controller_writes_idle
+  ∧ NesSpec.Parts.controller_reads_return_buttons_in_order.controller_writes_release
+  ∧ NesSpec.runFrame_steps
 
 namespace Nes.Bus.Proofs
 open Nes Nes.Bus

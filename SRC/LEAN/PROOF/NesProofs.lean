@@ -20,6 +20,7 @@ import PROOF.NesProofs.Cpu.InterruptsLatency
 import PROOF.NesProofs.Cpu.InterruptsMasking
 import PROOF.NesProofs.Cpu.NmiHeld
 import PROOF.NesProofs.Input.Controller
+import PROOF.NesProofs.Input.ControllerBus
 import PROOF.NesProofs.Ppu.Loopy
 import PROOF.NesProofs.Bus.Mirroring
 import PROOF.NesProofs.Cart.Ines

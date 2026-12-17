@@ -176,6 +176,11 @@ def registry : List Name :=
   , `Nes.Input.Proofs.controller_reads_in_order
   , `Nes.Input.Proofs.controller_after_8
   , `Nes.Input.Proofs.controller_strobe_high
+  , `Nes.System.Proofs.ControllerBus.controllers_bus
+  , `Nes.System.Proofs.ControllerBus.controllers_step
+  , `Nes.System.Proofs.ControllerBus.controllers_step_write
+  , `Nes.System.Proofs.ControllerBus.controller_writes_idle
+  , `Nes.System.Proofs.ControllerBus.controller_writes_release
   , `Nes.Ppu.Proofs.T_PPU_2_incX_32
   , `Nes.Ppu.Proofs.T_PPU_2_incY_29
   , `Nes.Ppu.Proofs.T_PPU_2_incY_31
