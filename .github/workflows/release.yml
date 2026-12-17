@@ -35,7 +35,7 @@ jobs:
           # macOS; the browser player is shipped separately via GitHub Pages.
           - os: ubuntu-latest
             target: linux-x86_64
-          - os: macos-14          # Apple silicon
+          - os: macos-15          # Apple silicon (macos-14 is no longer supported)
             target: macos-arm64
           - os: macos-15-intel    # Intel (the macos-13 image has been retired)
             target: macos-x86_64
