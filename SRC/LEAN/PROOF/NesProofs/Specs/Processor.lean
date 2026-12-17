@@ -15,6 +15,7 @@ import PROOF.NesProofs.Cpu.Refinement.SuffixStack
 import PROOF.NesProofs.Cpu.Stack
 import PROOF.NesProofs.Cpu.StackCore
 import PROOF.NesProofs.Specs.SecondaryFrameRunner
+import PROOF.NesProofs.Specs.SecondaryInterruptWiring
 import PROOF.NesProofs.Specs.SecondaryMemoryAddressing
 import PROOF.NesProofs.System.Interrupts
 import SPEC.NesSpec.SPECS_FOR_HUMANS.Correctness.Processor
@@ -42,7 +43,7 @@ theorem cycle_model_matches_instruction_model : NesSpec.cycle_model_matches_inst
     @Nes.Cpu.Proofs.Refinement.T_REF_1_branch,
     @Nes.Cpu.Proofs.Refinement.T_REF_1,
     @Nes.Cpu.Proofs.Refinement.core_runs_microStep,
-    @Nes.System.Proofs.T_SYS_4_cpu_projection,
+    T_SYS_4_cpu_projection,
     runFrame_steps⟩
 
 theorem recorded_processor_tests_pass : NesSpec.recorded_processor_tests_pass := by

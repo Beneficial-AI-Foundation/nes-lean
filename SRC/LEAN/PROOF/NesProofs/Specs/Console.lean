@@ -1,6 +1,7 @@
 import CODE.Nes.System.Nes
 import PROOF.NesProofs.Bus.Mirroring
 import PROOF.NesProofs.Input.Controller
+import PROOF.NesProofs.Specs.SecondaryInterruptWiring
 import PROOF.NesProofs.System.Clock
 import PROOF.NesProofs.System.Determinism
 import PROOF.NesProofs.System.Dma
@@ -40,7 +41,7 @@ theorem interrupt_lines_wired_as_on_console : NesSpec.interrupt_lines_wired_as_o
   exact ⟨@Nes.System.Proofs.T_SYS_4_apuIrq,
     @Nes.System.Proofs.T_SYS_4_irq_wiring,
     @Nes.System.Proofs.T_SYS_4_dots,
-    @Nes.System.Proofs.T_SYS_4_cpu_projection,
+    T_SYS_4_cpu_projection,
     @Nes.System.Proofs.T_SYS_4_nmi⟩
 
 theorem controller_reads_return_buttons_in_order : NesSpec.controller_reads_return_buttons_in_order := by
