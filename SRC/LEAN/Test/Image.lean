@@ -7,7 +7,8 @@ import CODE.Nes.Frontend.Image
   FNV-1a 64("") = `0xcbf29ce484222325`, FNV-1a 64("a") = `0xaf63dc4c8601ec8c`.
 * Structural PNG check in Lean: signature, chunk sequence IHDR/IDAT/IEND, every chunk CRC, and
   the stored-deflate payload reassembled equals the filtered scanlines (with Adler-32).
-* Sizes of `toRgb` / `ppm`, palette sanity (`$30` white, `$0F` black, emphasis attenuation).
+* Sizes of `toRgb` / `ppm`, palette sanity (`$30` white, `$0F` black, emphasis attenuation) and
+  four hues (`$16` red, `$2A` green, `$01` and `$12` blue).
 * A synthetic 256×240 gradient frame is written as PNG and PPM under `.lake/test-out/`; if
   `python3` exists the PNG is decoded with `zlib` + `struct` and compared to the RGB bytes.
 -/
@@ -108,6 +109,12 @@ def run : IO UInt32 := do
     check "palette index masked" (rgbOf 0x70 0 == rgbOf 0x30 0)
     check "emphasis red" (rgbOf 0x30 1 == (255, 190, 190))
     check "emphasis all" (rgbOf 0x30 7 == (190, 190, 190))
+    -- Hues as on the 2C02 (NESdev wiki, "PPU palettes"): $16 red, $2A green, $01 and $12 blue.
+    -- A table sampled one colour phase off drew $16 brown (151, 74, 0) and $2A teal.
+    check "palette $16 red" (rgbOf 0x16 0 == (176, 48, 42))
+    check "palette $2A green" (rgbOf 0x2A 0 == (97, 224, 43))
+    check "palette $01 blue" (rgbOf 0x01 0 == (0, 44, 123))
+    check "palette $12 blue" (rgbOf 0x12 0 == (62, 67, 248))
     -- Stored-block boundaries: 0, exactly one full block, one byte over.
     for n in [0, 65535, 65536, 140000] do
       let raw := ByteArray.mk ((Array.range n).map (fun i : Nat => i.toUInt8))
