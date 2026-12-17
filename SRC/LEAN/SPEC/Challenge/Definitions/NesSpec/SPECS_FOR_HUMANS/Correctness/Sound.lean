@@ -37,16 +37,16 @@ it, so every name in it means exactly what it means there; the spec itself is `N
 
 namespace Nes.Apu.Proofs
 open Nes.Apu Nes.Apu.Dmc
-/-- One part of `NesSpec.sample_channel`: The sound sample channel's read address wraps from $FFFF to $8000. -/
-def _root_.NesSpec.Parts.sample_channel.T_APU_3_wrap : Prop :=
+/-- One part of `NesSpec.sample_channel_reads_its_length_then_stops`: The sound sample channel's read address wraps from $FFFF to $8000. -/
+def _root_.NesSpec.Parts.sample_channel_reads_its_length_then_stops.T_APU_3_wrap : Prop :=
   ∀ (d : Dmc) (b : UInt8) (ha : d.curAddr = 0xFFFF) (hr : d.bytesRemaining ≠ 0) (hl : d.loop = false ∨ d.bytesRemaining ≠ 1),
     (dmaComplete d b).curAddr = 0x8000
 end Nes.Apu.Proofs
 
 namespace Nes.Apu.Proofs
 open Nes.Apu Nes.Apu.Dmc
-/-- One part of `NesSpec.sample_channel`: When the sample channel is started (not looping, nothing playing), it reads exactly length x 16 + 1 bytes before stopping, where length is the value in its length register. -/
-def _root_.NesSpec.Parts.sample_channel.T_APU_3_length : Prop :=
+/-- One part of `NesSpec.sample_channel_reads_its_length_then_stops`: When the sample channel is started (not looping, nothing playing), it reads exactly length x 16 + 1 bytes before stopping, where length is the value in its length register. -/
+def _root_.NesSpec.Parts.sample_channel_reads_its_length_then_stops.T_APU_3_length : Prop :=
   ∀ (d : Dmc) (b : UInt8) (hl : d.loop = false) (h0 : d.bytesRemaining = 0) (k : Nat),
     let s := setEnabled d true
     (k < d.lenReg.toNat * 16 + 1 → (fetchN b k s).bytesRemaining ≠ 0) ∧
@@ -55,8 +55,8 @@ end Nes.Apu.Proofs
 
 namespace Nes.Apu.Proofs
 open Nes.Apu Nes.Apu.Dmc
-/-- One part of `NesSpec.sample_channel`: When a looping sample reads its last byte, it restarts from the start address with the full length, without raising an interrupt. -/
-def _root_.NesSpec.Parts.sample_channel.T_APU_3_loop : Prop :=
+/-- One part of `NesSpec.sample_channel_reads_its_length_then_stops`: When a looping sample reads its last byte, it restarts from the start address with the full length, without raising an interrupt. -/
+def _root_.NesSpec.Parts.sample_channel_reads_its_length_then_stops.T_APU_3_loop : Prop :=
   ∀ (d : Dmc) (b : UInt8) (hl : d.loop = true) (h1 : d.bytesRemaining = 1),
     (dmaComplete d b).curAddr = d.startAddr ∧
     (dmaComplete d b).bytesRemaining = d.startLen ∧
@@ -65,16 +65,16 @@ end Nes.Apu.Proofs
 
 namespace Nes.Apu.Proofs
 open Nes.Apu Nes.Apu.Dmc
-/-- One part of `NesSpec.sample_channel`: When a non-looping sample reads its last byte, the channel stops and raises its interrupt flag if interrupts are enabled for it. -/
-def _root_.NesSpec.Parts.sample_channel.T_APU_3_irq : Prop :=
+/-- One part of `NesSpec.sample_channel_reads_its_length_then_stops`: When a non-looping sample reads its last byte, the channel stops and raises its interrupt flag if interrupts are enabled for it. -/
+def _root_.NesSpec.Parts.sample_channel_reads_its_length_then_stops.T_APU_3_irq : Prop :=
   ∀ (d : Dmc) (b : UInt8) (hl : d.loop = false) (h1 : d.bytesRemaining = 1) (hi : d.irqFlag = false),
     (dmaComplete d b).irqFlag = d.irqEnable ∧ (dmaComplete d b).bytesRemaining = 0
 end Nes.Apu.Proofs
 
 namespace Nes.Apu.Proofs
 open Nes.Apu Nes.Apu.Dmc
-/-- One part of `NesSpec.sample_channel`: A sample-channel memory fetch pauses the processor for 4 cycles in general, 3 cycles when it lands on a 'get' cycle or during a processor write (but 4 when both), and 2 cycles when it coincides with a sprite-memory copy. -/
-def _root_.NesSpec.Parts.sample_channel.T_APU_3_stall : Prop :=
+/-- One part of `NesSpec.sample_channel_reads_its_length_then_stops`: A sample-channel memory fetch pauses the processor for 4 cycles in general, 3 cycles when it lands on a 'get' cycle or during a processor write (but 4 when both), and 2 cycles when it coincides with a sprite-memory copy. -/
+def _root_.NesSpec.Parts.sample_channel_reads_its_length_then_stops.T_APU_3_stall : Prop :=
   dmaStall true false false = 3 ∧ dmaStall false false false = 4 ∧
     dmaStall false true false = 3 ∧ dmaStall true true false = 4 ∧
     (∀ g w, dmaStall g w true = 2)
@@ -83,17 +83,17 @@ end Nes.Apu.Proofs
 /--PRIMARY SPEC
 The sound chip's sample channel, started while idle with looping off, reads exactly 16 × its length setting + 1 bytes and then stops, raising its interrupt if that is enabled; a looping sample restarts from its start address instead, and the read address wraps from $FFFF to $8000. The function that gives the processor pause per fetched byte returns 4 cycles, 3 on a 'get' cycle or during a processor write (4 if both), and 2 during a sprite-memory copy, as documented for the real chip. The console always calls it as if no processor write or sprite-memory copy were in progress, so its 2-cycle and processor-write cases are never used.
 -/
-def NesSpec.sample_channel : Prop :=
-  NesSpec.Parts.sample_channel.T_APU_3_wrap
-  ∧ NesSpec.Parts.sample_channel.T_APU_3_length
-  ∧ NesSpec.Parts.sample_channel.T_APU_3_loop
-  ∧ NesSpec.Parts.sample_channel.T_APU_3_irq
-  ∧ NesSpec.Parts.sample_channel.T_APU_3_stall
+def NesSpec.sample_channel_reads_its_length_then_stops : Prop :=
+  NesSpec.Parts.sample_channel_reads_its_length_then_stops.T_APU_3_wrap
+  ∧ NesSpec.Parts.sample_channel_reads_its_length_then_stops.T_APU_3_length
+  ∧ NesSpec.Parts.sample_channel_reads_its_length_then_stops.T_APU_3_loop
+  ∧ NesSpec.Parts.sample_channel_reads_its_length_then_stops.T_APU_3_irq
+  ∧ NesSpec.Parts.sample_channel_reads_its_length_then_stops.T_APU_3_stall
 
 namespace Nes.Apu.Proofs
 open Nes.Apu Nes.Apu.FrameCounter
-/-- One part of `NesSpec.frame_sequencer`: In 4-step mode the sound frame sequencer clocks the envelopes at cycles 7457 and 22371, the envelopes and lengths at 14913 and 29829, nothing else, and is back at its start after 29830 cycles (apart from the interrupt flag). -/
-def _root_.NesSpec.Parts.frame_sequencer.T_APU_1_four_step : Prop :=
+/-- One part of `NesSpec.frame_sequencer_clocks_on_documented_cycles`: In 4-step mode the sound frame sequencer clocks the envelopes at cycles 7457 and 22371, the envelopes and lengths at 14913 and 29829, nothing else, and is back at its start after 29830 cycles (apart from the interrupt flag). -/
+def _root_.NesSpec.Parts.frame_sequencer_clocks_on_documented_cycles.T_APU_1_four_step : Prop :=
   ∀ (s : FrameCounter) (h0 : s.cycle = 0) (hr : s.resetIn = 0) (hm : s.mode5 = false),
     (∀ k, 1 ≤ k → k ≤ 29830 → (tick (ticks (k - 1) s)).2 = ev4 k) ∧
     (∀ k, 0 < k → k < 29830 → (ticks k s).cycle ≠ 0) ∧
@@ -102,8 +102,8 @@ end Nes.Apu.Proofs
 
 namespace Nes.Apu.Proofs
 open Nes.Apu Nes.Apu.FrameCounter
-/-- One part of `NesSpec.frame_sequencer`: In 5-step mode the sound frame sequencer clocks the envelopes at cycles 7457 and 22371, the envelopes and lengths at 14913 and 37281 (nothing at 29829), and is back exactly at its start after 37282 cycles. -/
-def _root_.NesSpec.Parts.frame_sequencer.T_APU_1_five_step : Prop :=
+/-- One part of `NesSpec.frame_sequencer_clocks_on_documented_cycles`: In 5-step mode the sound frame sequencer clocks the envelopes at cycles 7457 and 22371, the envelopes and lengths at 14913 and 37281 (nothing at 29829), and is back exactly at its start after 37282 cycles. -/
+def _root_.NesSpec.Parts.frame_sequencer_clocks_on_documented_cycles.T_APU_1_five_step : Prop :=
   ∀ (s : FrameCounter) (h0 : s.cycle = 0) (hr : s.resetIn = 0) (hm : s.mode5 = true),
     (∀ k, 1 ≤ k → k ≤ 37282 → (tick (ticks (k - 1) s)).2 = ev5 k) ∧
     (tick (ticks 29828 s)).2 = 0 ∧
@@ -113,8 +113,8 @@ end Nes.Apu.Proofs
 
 namespace Nes.Apu.Proofs
 open Nes.Apu Nes.Apu.FrameCounter
-/-- One part of `NesSpec.frame_sequencer`: The sound frame sequencer's interrupt flag is set from cycle 29828 of the 4-step sequence on, unless inhibited; it never changes in 5-step mode; and it is cleared by writing $4017 with bit 6 set or by reading $4015. -/
-def _root_.NesSpec.Parts.frame_sequencer.T_APU_1_irq : Prop :=
+/-- One part of `NesSpec.frame_sequencer_clocks_on_documented_cycles`: The sound frame sequencer's interrupt flag is set from cycle 29828 of the 4-step sequence on, unless inhibited; it never changes in 5-step mode; and it is cleared by writing $4017 with bit 6 set or by reading $4015. -/
+def _root_.NesSpec.Parts.frame_sequencer_clocks_on_documented_cycles.T_APU_1_irq : Prop :=
   (∀ s : FrameCounter, s.cycle = 0 → s.resetIn = 0 → s.mode5 = false →
       ∀ k, k ≤ 29830 → (ticks k s).irq = (s.irq || (!s.inhibit && decide (29828 ≤ k)))) ∧
     (∀ s : FrameCounter, s.cycle = 0 → s.resetIn = 0 → s.mode5 = true →
@@ -128,8 +128,8 @@ end Nes.Apu.Proofs
 
 namespace Nes.Apu.Proofs
 open Nes.Apu Nes.Apu.FrameCounter
-/-- One part of `NesSpec.frame_sequencer`: After a write to $4017 the frame sequencer restarts in the written mode after 3 or 4 cycles; that cycle clocks envelopes and lengths exactly when 5-step mode was selected. -/
-def _root_.NesSpec.Parts.frame_sequencer.T_APU_1_immediate : Prop :=
+/-- One part of `NesSpec.frame_sequencer_clocks_on_documented_cycles`: After a write to $4017 the frame sequencer restarts in the written mode after 3 or 4 cycles; that cycle clocks envelopes and lengths exactly when 5-step mode was selected. -/
+def _root_.NesSpec.Parts.frame_sequencer_clocks_on_documented_cycles.T_APU_1_immediate : Prop :=
   ∀ (fc : FrameCounter) (v : UInt8) (odd : Bool),
     let w := write4017 fc v odd
     let d := if odd then 3 else 2
@@ -141,31 +141,31 @@ end Nes.Apu.Proofs
 /--PRIMARY SPEC
 The sound frame sequencer clocks the sound units at the documented cycles in both its 4-step and 5-step modes, repeats exactly, raises and clears its interrupt as documented, and restarts promptly when the mode register is written.
 -/
-def NesSpec.frame_sequencer : Prop :=
-  NesSpec.Parts.frame_sequencer.T_APU_1_four_step
-  ∧ NesSpec.Parts.frame_sequencer.T_APU_1_five_step
-  ∧ NesSpec.Parts.frame_sequencer.T_APU_1_irq
-  ∧ NesSpec.Parts.frame_sequencer.T_APU_1_immediate
+def NesSpec.frame_sequencer_clocks_on_documented_cycles : Prop :=
+  NesSpec.Parts.frame_sequencer_clocks_on_documented_cycles.T_APU_1_four_step
+  ∧ NesSpec.Parts.frame_sequencer_clocks_on_documented_cycles.T_APU_1_five_step
+  ∧ NesSpec.Parts.frame_sequencer_clocks_on_documented_cycles.T_APU_1_irq
+  ∧ NesSpec.Parts.frame_sequencer_clocks_on_documented_cycles.T_APU_1_immediate
 
 namespace Nes.Apu.Proofs
 open Nes.Apu
-/-- One part of `NesSpec.tone_and_noise_channels`: The 32 note-length values the sound chip loads equal the documented length table. -/
-def _root_.NesSpec.Parts.tone_and_noise_channels.lengthTable_values : Prop :=
+/-- One part of `NesSpec.tone_and_noise_units_behave_as_documented`: The 32 note-length values the sound chip loads equal the documented length table. -/
+def _root_.NesSpec.Parts.tone_and_noise_units_behave_as_documented.lengthTable_values : Prop :=
   (List.range 32).map (fun i => lengthLoad i.toUInt8) = lengthTableDoc
 end Nes.Apu.Proofs
 
 namespace Nes.Apu.Proofs
 open Nes.Apu
-/-- One part of `NesSpec.tone_and_noise_channels`: A halted length counter does not count down. -/
-def _root_.NesSpec.Parts.tone_and_noise_channels.length_halt : Prop :=
+/-- One part of `NesSpec.tone_and_noise_units_behave_as_documented`: A halted length counter does not count down. -/
+def _root_.NesSpec.Parts.tone_and_noise_units_behave_as_documented.length_halt : Prop :=
   ∀ (l : Length) (h : l.halt = true),
     l.halfFrame = l
 end Nes.Apu.Proofs
 
 namespace Nes.Apu.Proofs
 open Nes.Apu
-/-- One part of `NesSpec.tone_and_noise_channels`: A volume envelope counts down from 15 to 0 in 15 steps, one step at a time; at 0 it restarts at 15 when looping and stays at 0 otherwise. -/
-def _root_.NesSpec.Parts.tone_and_noise_channels.envelope_decay : Prop :=
+/-- One part of `NesSpec.tone_and_noise_units_behave_as_documented`: A volume envelope counts down from 15 to 0 in 15 steps, one step at a time; at 0 it restarts at 15 when looping and stays at 0 otherwise. -/
+def _root_.NesSpec.Parts.tone_and_noise_units_behave_as_documented.envelope_decay : Prop :=
   (∀ l : Bool, Nat.repeat (Envelope.nextDecay · l) 15 15 = 0) ∧
     Envelope.nextDecay 0 true = 15 ∧ Envelope.nextDecay 0 false = 0 ∧
     (∀ d : Fin 16, d.val ≠ 0 → ∀ l, Envelope.nextDecay d.val.toUInt8 l = d.val.toUInt8 - 1)
@@ -173,105 +173,105 @@ end Nes.Apu.Proofs
 
 namespace Nes.Apu.Proofs
 open Nes.Apu
-/-- One part of `NesSpec.tone_and_noise_channels`: A tone channel's sweep unit silences the channel exactly when its period is below 8 or its target period is above $7FF. -/
-def _root_.NesSpec.Parts.tone_and_noise_channels.sweep_mute : Prop :=
+/-- One part of `NesSpec.tone_and_noise_units_behave_as_documented`: A tone channel's sweep unit silences the channel exactly when its period is below 8 or its target period is above $7FF. -/
+def _root_.NesSpec.Parts.tone_and_noise_units_behave_as_documented.sweep_mute : Prop :=
   ∀ (s : Sweep) (ones : Bool) (p : UInt16),
     s.muted ones p = true ↔ p < 8 ∨ s.target ones p > 0x7FF
 end Nes.Apu.Proofs
 
 namespace Nes.Apu.Proofs
 open Nes.Apu
-/-- One part of `NesSpec.tone_and_noise_channels`: When sweeping down, the first tone channel subtracts the shifted period and one more (ones' complement), as on the real chip. -/
-def _root_.NesSpec.Parts.tone_and_noise_channels.pulse1_negate_ones_complement : Prop :=
+/-- One part of `NesSpec.tone_and_noise_units_behave_as_documented`: When sweeping down, the first tone channel subtracts the shifted period and one more (ones' complement), as on the real chip. -/
+def _root_.NesSpec.Parts.tone_and_noise_units_behave_as_documented.pulse1_negate_ones_complement : Prop :=
   ∀ (s : Sweep) (p : UInt16) (hn : s.negate = true) (hc : (p >>> s.shift.toUInt16).toNat < p.toNat),
     s.target true p = p - (p >>> s.shift.toUInt16) - 1
 end Nes.Apu.Proofs
 
 namespace Nes.Apu.Proofs
 open Nes.Apu
-/-- One part of `NesSpec.tone_and_noise_channels`: When sweeping down, the second tone channel subtracts exactly the shifted period (two's complement), as on the real chip. -/
-def _root_.NesSpec.Parts.tone_and_noise_channels.pulse2_negate_twos_complement : Prop :=
+/-- One part of `NesSpec.tone_and_noise_units_behave_as_documented`: When sweeping down, the second tone channel subtracts exactly the shifted period (two's complement), as on the real chip. -/
+def _root_.NesSpec.Parts.tone_and_noise_units_behave_as_documented.pulse2_negate_twos_complement : Prop :=
   ∀ (s : Sweep) (p : UInt16) (hn : s.negate = true) (hc : (p >>> s.shift.toUInt16).toNat < p.toNat),
     s.target false p = p - (p >>> s.shift.toUInt16)
 end Nes.Apu.Proofs
 
 namespace Nes.Apu.Proofs
 open Nes.Apu
-/-- One part of `NesSpec.tone_and_noise_channels`: The noise channel's random-number generator in long mode repeats only after 32767 steps. -/
-def _root_.NesSpec.Parts.tone_and_noise_channels.noise_lfsr_period : Prop :=
+/-- One part of `NesSpec.tone_and_noise_units_behave_as_documented`: The noise channel's random-number generator in long mode repeats only after 32767 steps. -/
+def _root_.NesSpec.Parts.tone_and_noise_units_behave_as_documented.noise_lfsr_period : Prop :=
   lfsrFirstReturn 40000 0 1 = 32767
 end Nes.Apu.Proofs
 
 /--PRIMARY SPEC
 The note lengths the sound chip loads are the documented 32-entry table, a halted length counter does not count down, and a volume envelope counts down from 15 to 0 one step at a time, then restarts at 15 when looping or stays at 0. A tone channel's sweep unit silences it exactly when its period is below 8 or its target period is above $7FF, and when sweeping down (with a nonzero shift and period) the first tone channel subtracts one more than the second, as documented for the real chip. In the noise generator's long mode, started from 1, the sequence first returns to 1 after exactly 32767 steps; the short mode is not covered.
 -/
-def NesSpec.tone_and_noise_channels : Prop :=
-  NesSpec.Parts.tone_and_noise_channels.lengthTable_values
-  ∧ NesSpec.Parts.tone_and_noise_channels.length_halt
-  ∧ NesSpec.Parts.tone_and_noise_channels.envelope_decay
-  ∧ NesSpec.Parts.tone_and_noise_channels.sweep_mute
-  ∧ NesSpec.Parts.tone_and_noise_channels.pulse1_negate_ones_complement
-  ∧ NesSpec.Parts.tone_and_noise_channels.pulse2_negate_twos_complement
-  ∧ NesSpec.Parts.tone_and_noise_channels.noise_lfsr_period
+def NesSpec.tone_and_noise_units_behave_as_documented : Prop :=
+  NesSpec.Parts.tone_and_noise_units_behave_as_documented.lengthTable_values
+  ∧ NesSpec.Parts.tone_and_noise_units_behave_as_documented.length_halt
+  ∧ NesSpec.Parts.tone_and_noise_units_behave_as_documented.envelope_decay
+  ∧ NesSpec.Parts.tone_and_noise_units_behave_as_documented.sweep_mute
+  ∧ NesSpec.Parts.tone_and_noise_units_behave_as_documented.pulse1_negate_ones_complement
+  ∧ NesSpec.Parts.tone_and_noise_units_behave_as_documented.pulse2_negate_twos_complement
+  ∧ NesSpec.Parts.tone_and_noise_units_behave_as_documented.noise_lfsr_period
 
 namespace Nes.Apu.Proofs
 open Nes.Apu
-/-- One part of `NesSpec.mixing`: The exact mixing formula never decreases when the first tone channel's level increases. -/
-def _root_.NesSpec.Parts.mixing.T_APU_2_mono_p1 : Prop :=
+/-- One part of `NesSpec.mixing_levels_follow_documented_formula`: The exact mixing formula never decreases when the first tone channel's level increases. -/
+def _root_.NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_mono_p1 : Prop :=
   ∀ {p1 p1' : Nat} (p2 t n d : Nat) (h : p1 ≤ p1'),
     mix p1 p2 t n d ≤ mix p1' p2 t n d
 end Nes.Apu.Proofs
 
 namespace Nes.Apu.Proofs
 open Nes.Apu
-/-- One part of `NesSpec.mixing`: The exact mixing formula never decreases when the second tone channel's level increases. -/
-def _root_.NesSpec.Parts.mixing.T_APU_2_mono_p2 : Prop :=
+/-- One part of `NesSpec.mixing_levels_follow_documented_formula`: The exact mixing formula never decreases when the second tone channel's level increases. -/
+def _root_.NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_mono_p2 : Prop :=
   ∀ {p2 p2' : Nat} (p1 t n d : Nat) (h : p2 ≤ p2'),
     mix p1 p2 t n d ≤ mix p1 p2' t n d
 end Nes.Apu.Proofs
 
 namespace Nes.Apu.Proofs
 open Nes.Apu
-/-- One part of `NesSpec.mixing`: The exact mixing formula never decreases when the triangle channel's level increases. -/
-def _root_.NesSpec.Parts.mixing.T_APU_2_mono_t : Prop :=
+/-- One part of `NesSpec.mixing_levels_follow_documented_formula`: The exact mixing formula never decreases when the triangle channel's level increases. -/
+def _root_.NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_mono_t : Prop :=
   ∀ {t t' : Nat} (p1 p2 n d : Nat) (h : t ≤ t'),
     mix p1 p2 t n d ≤ mix p1 p2 t' n d
 end Nes.Apu.Proofs
 
 namespace Nes.Apu.Proofs
 open Nes.Apu
-/-- One part of `NesSpec.mixing`: The exact mixing formula never decreases when the noise channel's level increases. -/
-def _root_.NesSpec.Parts.mixing.T_APU_2_mono_n : Prop :=
+/-- One part of `NesSpec.mixing_levels_follow_documented_formula`: The exact mixing formula never decreases when the noise channel's level increases. -/
+def _root_.NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_mono_n : Prop :=
   ∀ {n n' : Nat} (p1 p2 t d : Nat) (h : n ≤ n'),
     mix p1 p2 t n d ≤ mix p1 p2 t n' d
 end Nes.Apu.Proofs
 
 namespace Nes.Apu.Proofs
 open Nes.Apu
-/-- One part of `NesSpec.mixing`: The exact mixing formula never decreases when the sample channel's level increases. -/
-def _root_.NesSpec.Parts.mixing.T_APU_2_mono_d : Prop :=
+/-- One part of `NesSpec.mixing_levels_follow_documented_formula`: The exact mixing formula never decreases when the sample channel's level increases. -/
+def _root_.NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_mono_d : Prop :=
   ∀ {d d' : Nat} (p1 p2 t n : Nat) (h : d ≤ d'),
     mix p1 p2 t n d ≤ mix p1 p2 t n d'
 end Nes.Apu.Proofs
 
 namespace Nes.Apu.Proofs
 open Nes.Apu
-/-- One part of `NesSpec.mixing`: Each entry of the emulator's table for the two tone channels is the documented mixing formula, scaled to 16 bits and rounded. -/
-def _root_.NesSpec.Parts.mixing.T_APU_2_pulseTable : Prop :=
+/-- One part of `NesSpec.mixing_levels_follow_documented_formula`: Each entry of the emulator's table for the two tone channels is the documented mixing formula, scaled to 16 bits and rounded. -/
+def _root_.NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_pulseTable : Prop :=
   ∀ i < 31, pulseLevels.getD i 0 = roundFrac (65535 * (9588 * i)) (812800 + 10000 * i)
 end Nes.Apu.Proofs
 
 namespace Nes.Apu.Proofs
 open Nes.Apu
-/-- One part of `NesSpec.mixing`: Each entry of the emulator's table for the triangle, noise and sample channels is the documented mixing formula, scaled to 16 bits and rounded. -/
-def _root_.NesSpec.Parts.mixing.T_APU_2_tndTable : Prop :=
+/-- One part of `NesSpec.mixing_levels_follow_documented_formula`: Each entry of the emulator's table for the triangle, noise and sample channels is the documented mixing formula, scaled to 16 bits and rounded. -/
+def _root_.NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_tndTable : Prop :=
   ∀ k < 203, tndLevels.getD k 0 = roundFrac (65535 * (16367 * k)) (2432900 + 10000 * k)
 end Nes.Apu.Proofs
 
 namespace Nes.Apu.Proofs
 open Nes.Apu
-/-- One part of `NesSpec.mixing`: The emulator's tone-channel mixing table is within half a 16-bit step of the exact mixing formula. -/
-def _root_.NesSpec.Parts.mixing.T_APU_2_pulseTable_err : Prop :=
+/-- One part of `NesSpec.mixing_levels_follow_documented_formula`: The emulator's tone-channel mixing table is within half a 16-bit step of the exact mixing formula. -/
+def _root_.NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_pulseTable_err : Prop :=
   ∀ i < 31,
     pulseOut i ≤ frac (pulseLevels.getD i 0) 65535 + frac 1 131070 ∧
       frac (pulseLevels.getD i 0) 65535 ≤ pulseOut i + frac 1 131070
@@ -279,8 +279,8 @@ end Nes.Apu.Proofs
 
 namespace Nes.Apu.Proofs
 open Nes.Apu
-/-- One part of `NesSpec.mixing`: The emulator's triangle/noise/sample mixing table is within 0.013 of the exact mixing formula, for all channel levels. -/
-def _root_.NesSpec.Parts.mixing.T_APU_2_tndTable_err : Prop :=
+/-- One part of `NesSpec.mixing_levels_follow_documented_formula`: The emulator's triangle/noise/sample mixing table is within 0.013 of the exact mixing formula, for all channel levels. -/
+def _root_.NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_tndTable_err : Prop :=
   ∀ {t n d : Nat} (ht : t < 16) (hn : n < 16) (hd : d < 128),
     tndOut t n d ≤ frac (tndLevels.getD (3 * t + 2 * n + d) 0) 65535 + frac 13 1000 ∧
     frac (tndLevels.getD (3 * t + 2 * n + d) 0) 65535 ≤ tndOut t n d + frac 13 1000
@@ -289,29 +289,29 @@ end Nes.Apu.Proofs
 /--PRIMARY SPEC
 The exact documented mixing formula never gets quieter when any channel's level goes up. The two documented lists of 16-bit mixing levels are that formula scaled to 16 bits and rounded: the 31 levels for the two tone channels are within half a 16-bit step of the exact formula, and the 203 levels for the triangle, noise and sample channels are within 0.013 of it for every combination of their levels.
 -/
-def NesSpec.mixing : Prop :=
-  NesSpec.Parts.mixing.T_APU_2_mono_p1
-  ∧ NesSpec.Parts.mixing.T_APU_2_mono_p2
-  ∧ NesSpec.Parts.mixing.T_APU_2_mono_t
-  ∧ NesSpec.Parts.mixing.T_APU_2_mono_n
-  ∧ NesSpec.Parts.mixing.T_APU_2_mono_d
-  ∧ NesSpec.Parts.mixing.T_APU_2_pulseTable
-  ∧ NesSpec.Parts.mixing.T_APU_2_tndTable
-  ∧ NesSpec.Parts.mixing.T_APU_2_pulseTable_err
-  ∧ NesSpec.Parts.mixing.T_APU_2_tndTable_err
+def NesSpec.mixing_levels_follow_documented_formula : Prop :=
+  NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_mono_p1
+  ∧ NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_mono_p2
+  ∧ NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_mono_t
+  ∧ NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_mono_n
+  ∧ NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_mono_d
+  ∧ NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_pulseTable
+  ∧ NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_tndTable
+  ∧ NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_pulseTable_err
+  ∧ NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_tndTable_err
 
 namespace Nes.Apu.Proofs
 open Nes.Apu
 /--PRIMARY SPEC
 The two lookup tables the running emulator reads when it mixes hold exactly the documented lists of 16-bit mixing levels, in order: 31 levels for the two tone channels and 203 for the triangle, noise and sample channels.
 -/
-def _root_.NesSpec.runtime_tables : Prop :=
+def _root_.NesSpec.emulator_mixing_tables_hold_documented_levels : Prop :=
   pulseTable.toList.map UInt16.toNat = pulseLevels ∧ tndTable.toList.map UInt16.toNat = tndLevels
 
 /--PRIMARY SPEC
 The emulator's mixing function never overflows: for any five channel levels, its 16-bit output is the tone-channel mixing level picked by the sum of the two tone levels plus the other channels' mixing level picked by 3 × triangle + 2 × noise + sample, capped at 65535. Each channel level is first taken modulo 16 (modulo 128 for the sample channel), and the mixing levels are those of the documented lists.
 -/
-def _root_.NesSpec.sample_formula : Prop := ∀ p1 p2 t n d : UInt8,
+def _root_.NesSpec.mixing_function_never_overflows : Prop := ∀ p1 p2 t n d : UInt8,
   (Nes.Apu.mixSample p1 p2 t n d).toNat = min 65535
     (Nes.Apu.pulseLevels.getD ((p1 &&& 15).toNat + (p2 &&& 15).toNat) 0 +
       Nes.Apu.tndLevels.getD (3 * (t &&& 15).toNat + 2 * (n &&& 15).toNat + (d &&& 127).toNat) 0)
@@ -319,6 +319,6 @@ def _root_.NesSpec.sample_formula : Prop := ∀ p1 p2 t n d : UInt8,
 /--PRIMARY SPEC
 The sound chip's output sample is the emulator's mixing function applied to the current outputs of its five channels: the two tone channels, the triangle, the noise and the sample channel, in that order.
 -/
-def _root_.NesSpec.sample_wiring : Prop := ∀ a : Nes.Apu.Apu,
+def _root_.NesSpec.output_sample_mixes_all_five_channels : Prop := ∀ a : Nes.Apu.Apu,
   a.sample = Nes.Apu.mixSample a.p1.output a.p2.output a.tri.output a.noise.output a.dmc.output
 end Nes.Apu.Proofs

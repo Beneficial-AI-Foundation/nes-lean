@@ -12,45 +12,45 @@ import SPEC.NesSpec.SPECS_FOR_HUMANS.Correctness.Console
 
 namespace NesProofs
 
-theorem clocks_and_frames : NesSpec.clocks_and_frames := by
-  unfold NesSpec.clocks_and_frames
+theorem clocks_stay_in_step_and_count_frames : NesSpec.clocks_stay_in_step_and_count_frames := by
+  unfold NesSpec.clocks_stay_in_step_and_count_frames
   exact ⟨@Nes.System.Proofs.T_SYS_1_clock,
     @Nes.System.Proofs.T_SYS_1_powerOn,
     @Nes.System.Proofs.T_SYS_3_frames,
     @Nes.System.Nes.runFrameAudio_fst⟩
 
-theorem save_states : NesSpec.save_states := by
-  unfold NesSpec.save_states
+theorem save_then_load_restores_state : NesSpec.save_then_load_restores_state := by
+  unfold NesSpec.save_then_load_restores_state
   exact ⟨@Nes.System.Proofs.SaveState.T_REF_3_roundtrip,
     @Nes.System.Proofs.SaveState.T_REF_3_injective⟩
 
-theorem replay : NesSpec.replay := by
-  unfold NesSpec.replay
+theorem runs_are_determined_by_inputs : NesSpec.runs_are_determined_by_inputs := by
+  unfold NesSpec.runs_are_determined_by_inputs
   exact ⟨@Nes.System.Proofs.Determinism.T_REF_4_prefix,
     @Nes.System.Proofs.Determinism.T_REF_4_split,
     @Nes.System.Proofs.Determinism.T_REF_4_script_state,
     @Nes.System.Proofs.Determinism.T_REF_4_hashes,
     @Nes.System.Proofs.Determinism.T_REF_4_replay⟩
 
-theorem sprite_memory_copy : NesSpec.sprite_memory_copy :=
+theorem sprite_copy_finishes_in_513_or_514_cycles : NesSpec.sprite_copy_finishes_in_513_or_514_cycles :=
   @Nes.System.Proofs.T_SYS_2_oam_dma
 
-theorem interrupt_wiring : NesSpec.interrupt_wiring := by
-  unfold NesSpec.interrupt_wiring
+theorem interrupt_lines_wired_as_on_console : NesSpec.interrupt_lines_wired_as_on_console := by
+  unfold NesSpec.interrupt_lines_wired_as_on_console
   exact ⟨@Nes.System.Proofs.T_SYS_4_apuIrq,
     @Nes.System.Proofs.T_SYS_4_irq_wiring,
     @Nes.System.Proofs.T_SYS_4_dots,
     @Nes.System.Proofs.T_SYS_4_cpu_projection,
     @Nes.System.Proofs.T_SYS_4_nmi⟩
 
-theorem controllers : NesSpec.controllers := by
-  unfold NesSpec.controllers
+theorem controller_reads_return_buttons_in_order : NesSpec.controller_reads_return_buttons_in_order := by
+  unfold NesSpec.controller_reads_return_buttons_in_order
   exact ⟨@Nes.Input.Proofs.controller_reads_in_order,
     @Nes.Input.Proofs.controller_after_8,
     @Nes.Input.Proofs.controller_strobe_high⟩
 
-theorem mirrored_addresses : NesSpec.mirrored_addresses := by
-  unfold NesSpec.mirrored_addresses
+theorem memory_map_mirrors_as_on_console : NesSpec.memory_map_mirrors_as_on_console := by
+  unfold NesSpec.memory_map_mirrors_as_on_console
   exact ⟨@Nes.Bus.Proofs.T_BUS_1_ram,
     @Nes.Bus.Proofs.T_BUS_1_ppuReg,
     @Nes.Bus.Proofs.T_BUS_1_ppu_wrap,
