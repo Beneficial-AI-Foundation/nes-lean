@@ -2,6 +2,7 @@ import PROOF.NesProofs.Apu.Dmc
 import PROOF.NesProofs.Apu.FrameCounter
 import PROOF.NesProofs.Apu.Mixer
 import PROOF.NesProofs.Apu.MixSample
+import PROOF.NesProofs.Apu.MixSampleOrder
 import PROOF.NesProofs.Apu.Units
 import SPEC.NesSpec.SPECS_FOR_HUMANS.Correctness.Sound
 
@@ -44,7 +45,12 @@ theorem mixing_levels_follow_documented_formula : NesSpec.mixing_levels_follow_d
     @Nes.Apu.Proofs.T_APU_2_pulseTable,
     @Nes.Apu.Proofs.T_APU_2_tndTable,
     @Nes.Apu.Proofs.T_APU_2_pulseTable_err,
-    @Nes.Apu.Proofs.T_APU_2_tndTable_err⟩
+    @Nes.Apu.Proofs.T_APU_2_tndTable_err,
+    @Nes.Apu.Proofs.mixSample_runtime_tables,
+    @Nes.Apu.Proofs.mixSample_formula,
+    @Nes.Apu.Proofs.mixSample_monotone,
+    @Nes.Apu.Proofs.mixSample_wiring,
+    @Nes.Apu.Proofs.mixSample_error⟩
 
 theorem emulator_mixing_tables_hold_documented_levels : NesSpec.emulator_mixing_tables_hold_documented_levels :=
   @Nes.Apu.Proofs.mixSample_runtime_tables

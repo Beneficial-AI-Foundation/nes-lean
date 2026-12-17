@@ -52,6 +52,7 @@ import PROOF.NesProofs.Apu.FrameCounter
 import PROOF.NesProofs.Apu.Units
 import PROOF.NesProofs.Apu.Mixer
 import PROOF.NesProofs.Apu.MixSample
+import PROOF.NesProofs.Apu.MixSampleOrder
 import SPEC.NesSpec.Model.PpuDeclarative
 import PROOF.NesProofs.Ppu.Sprite0
 import PROOF.NesProofs.Ppu.Shifter

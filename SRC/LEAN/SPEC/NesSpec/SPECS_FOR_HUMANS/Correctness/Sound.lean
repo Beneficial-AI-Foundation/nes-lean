@@ -286,20 +286,6 @@ def _root_.NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_tndTabl
     frac (tndLevels.getD (3 * t + 2 * n + d) 0) 65535 ≤ tndOut t n d + frac 13 1000
 end Nes.Apu.Proofs
 
-/--PRIMARY SPEC
-The exact documented mixing formula never gets quieter when any channel's level goes up. The two documented lists of 16-bit mixing levels are that formula scaled to 16 bits and rounded: the 31 levels for the two tone channels are within half a 16-bit step of the exact formula, and the 203 levels for the triangle, noise and sample channels are within 0.013 of it for every combination of their levels.
--/
-def NesSpec.mixing_levels_follow_documented_formula : Prop :=
-  NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_mono_p1
-  ∧ NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_mono_p2
-  ∧ NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_mono_t
-  ∧ NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_mono_n
-  ∧ NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_mono_d
-  ∧ NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_pulseTable
-  ∧ NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_tndTable
-  ∧ NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_pulseTable_err
-  ∧ NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_tndTable_err
-
 namespace Nes.Apu.Proofs
 open Nes.Apu
 /--PRIMARY SPEC
@@ -322,3 +308,49 @@ The sound chip's output sample is the emulator's mixing function applied to the 
 def _root_.NesSpec.output_sample_mixes_all_five_channels : Prop := ∀ a : Nes.Apu.Apu,
   a.sample = Nes.Apu.mixSample a.p1.output a.p2.output a.tri.output a.noise.output a.dmc.output
 end Nes.Apu.Proofs
+
+namespace Nes.Apu.Proofs
+open Nes.Apu
+/-- One part of `NesSpec.mixing_levels_follow_documented_formula`: The emulator's 16-bit mixer output never decreases when one channel's level goes up within its hardware range (0 to 15, 0 to 127 for the sample channel). -/
+def _root_.NesSpec.Parts.mixing_levels_follow_documented_formula.sample_monotone : Prop :=
+  (∀ p1 p1' p2 t n d : UInt8, p1 ≤ p1' → p1' < 16 →
+    mixSample p1 p2 t n d ≤ mixSample p1' p2 t n d) ∧
+  (∀ p1 p2 p2' t n d : UInt8, p2 ≤ p2' → p2' < 16 →
+    mixSample p1 p2 t n d ≤ mixSample p1 p2' t n d) ∧
+  (∀ p1 p2 t t' n d : UInt8, t ≤ t' → t' < 16 →
+    mixSample p1 p2 t n d ≤ mixSample p1 p2 t' n d) ∧
+  (∀ p1 p2 t n n' d : UInt8, n ≤ n' → n' < 16 →
+    mixSample p1 p2 t n d ≤ mixSample p1 p2 t n' d) ∧
+  (∀ p1 p2 t n d d' : UInt8, d ≤ d' → d' < 128 →
+    mixSample p1 p2 t n d ≤ mixSample p1 p2 t n d')
+end Nes.Apu.Proofs
+
+namespace Nes.Apu.Proofs
+open Nes.Apu
+/-- One part of `NesSpec.mixing_levels_follow_documented_formula`: For channel levels in their hardware ranges, the emulator's 16-bit mixer output, read as a fraction of 65535, is within 0.013 plus half a 16-bit step of the exact mixing formula. -/
+def _root_.NesSpec.Parts.mixing_levels_follow_documented_formula.sample_error : Prop :=
+  ∀ p1 p2 t n d : UInt8, p1 < 16 → p2 < 16 → t < 16 → n < 16 → d < 128 →
+    mix p1.toNat p2.toNat t.toNat n.toNat d.toNat ≤
+      frac (mixSample p1 p2 t n d).toNat 65535 + frac 1 131070 + frac 13 1000 ∧
+    frac (mixSample p1 p2 t n d).toNat 65535 ≤
+      mix p1.toNat p2.toNat t.toNat n.toNat d.toNat + frac 1 131070 + frac 13 1000
+end Nes.Apu.Proofs
+
+/--PRIMARY SPEC
+The exact documented mixing formula never gets quieter when any channel's level goes up, and the two documented lists of 16-bit mixing levels are that formula scaled to 16 bits and rounded: the 31 tone-channel levels are within half a 16-bit step of it, and the 203 levels for the triangle, noise and sample channels within 0.013 for every combination of their levels. The sound chip's output sample is the emulator's mixing function applied to its five channels' current outputs; that function reads tables holding exactly those lists, adds the tone level picked by the sum of the two tone levels to the other level picked by 3 × triangle + 2 × noise + sample (each level taken modulo 16, the sample's modulo 128), and caps the sum at 65535, so it never overflows. With every level in its hardware range (0 to 15, 0 to 127 for the sample channel), turning one channel up never makes the output sample quieter, and the output sample, read as a fraction of 65535, is within 0.013 plus half a 16-bit step of the exact formula.
+-/
+def NesSpec.mixing_levels_follow_documented_formula : Prop :=
+  NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_mono_p1
+  ∧ NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_mono_p2
+  ∧ NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_mono_t
+  ∧ NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_mono_n
+  ∧ NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_mono_d
+  ∧ NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_pulseTable
+  ∧ NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_tndTable
+  ∧ NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_pulseTable_err
+  ∧ NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_tndTable_err
+  ∧ NesSpec.emulator_mixing_tables_hold_documented_levels
+  ∧ NesSpec.mixing_function_never_overflows
+  ∧ NesSpec.Parts.mixing_levels_follow_documented_formula.sample_monotone
+  ∧ NesSpec.output_sample_mixes_all_five_channels
+  ∧ NesSpec.Parts.mixing_levels_follow_documented_formula.sample_error

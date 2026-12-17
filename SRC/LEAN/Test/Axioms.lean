@@ -346,6 +346,8 @@ def registry : List Name :=
   , `Nes.Apu.Proofs.mixSample_runtime_tables
   , `Nes.Apu.Proofs.mixSample_formula
   , `Nes.Apu.Proofs.mixSample_wiring
+  , `Nes.Apu.Proofs.mixSample_monotone
+  , `Nes.Apu.Proofs.mixSample_error
   , `Nes.System.Nes.runFrameAudio_fst
   , `Nes.Ppu.Proofs.T_PPU_7_settled
   , `Nes.Ppu.Proofs.T_PPU_7_back_to_back
