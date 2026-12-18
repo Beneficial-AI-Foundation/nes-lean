@@ -15,10 +15,13 @@ the input script.
 * `T_REF_4_script_prefix`: for scripts as lists, `take k s₁ = take k s₂` implies the first `k`
   recorded observations agree (`runScript`, e.g. the frame hashes of `runScriptHashes`), and
   `T_REF_4_script_state`: the state after the first `k` frames agrees;
+* `T_REF_4_inputs_applied`: frame `k` of `runFrames` is `runFrame` after the controllers are
+  set from `input k`;
 * `runScript_eq_runFrames`: `runScript` is `runFrames` with `input i = script[i]`.
 
-TAS-replay reproducibility is the corollary: replaying a recorded script prefix reproduces the
-recorded frame hashes.
+TAS-replay reproducibility is the corollary: replaying a script prefix reproduces the frame
+hashes of the first run. `T_REF_4_replay` and `T_REF_4_script_state` are kept as theorems but are
+no longer parts of a spec (decision D1: both are trivial).
 -/
 
 namespace Nes.System.Proofs.Determinism
@@ -55,6 +58,15 @@ theorem T_REF_4_split (s : Nat → UInt8 × UInt8) (k m : Nat) (n : Nes) :
     n.runFrames (k + m) s = Nes.runFrames.go s k m (n.runFrames k s) := by
   unfold Nes.runFrames
   rw [runFrames_go_add s k m 0 n, Nat.zero_add]
+
+/-- T-REF-4 (inputs reach each frame): frame `k` of a run is one `runFrame` from the state after
+the first `k` frames, with both controllers set from `input k` first. -/
+theorem T_REF_4_inputs_applied (k : Nat) (input : Nat → UInt8 × UInt8) (n : Nes) :
+    Nes.runFrames (k + 1) input n =
+      ({ (Nes.runFrames k input n) with
+          pads := (Nes.runFrames k input n).pads.setButtons (input k).1 (input k).2 }).runFrame := by
+  rw [T_REF_4_split input k 1 n]
+  simp only [Nes.runFrames.go]
 
 /-- T-REF-4 (list scripts): the first `k` observations depend only on the first `k` entries. -/
 theorem T_REF_4_script_prefix {α : Type} (obs : Nes → α) :
