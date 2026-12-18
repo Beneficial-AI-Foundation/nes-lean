@@ -41,6 +41,11 @@ def registry : List Name :=
   , `Nes.Cpu.Proofs.T_CPU_3_jam
   , `Nes.Cpu.Proofs.T_CPU_3_struct
   , `Nes.Cpu.Proofs.T_CPU_3_struct_exact
+  , `Nes.Cpu.Proofs.DecodeHalt.T_CPU_3_jam_bytes
+  , `Nes.Cpu.Proofs.DecodeHalt.T_CPU_3_halt_uop
+  , `Nes.Cpu.Proofs.DecodeHalt.T_CPU_3_pos_inv
+  , `Nes.Cpu.Proofs.DecodeHalt.T_CPU_3_halt_jam
+  , `Nes.Cpu.Proofs.DecodeHalt.T_CPU_3_halt_does
   , `Nes.Cpu.Proofs.T_CPU_4_cycles
   , `Nes.Cpu.Proofs.T_CPU_4_pageCross
   , `Nes.Cpu.Proofs.T_CPU_1_adc
@@ -50,6 +55,8 @@ def registry : List Name :=
   , `Nes.Cpu.Proofs.T_CPU_2_rol_ror
   , `Nes.Cpu.Proofs.T_CPU_2_asl
   , `Nes.Cpu.Proofs.T_CPU_2_lsr
+  , `Nes.Cpu.Proofs.T_CPU_2_rol
+  , `Nes.Cpu.Proofs.T_CPU_2_ror
   , `Nes.Cpu.Proofs.T_REF_2_adc
   , `Nes.Cpu.Proofs.T_REF_2_sbc
   , `Nes.Cpu.Proofs.T_REF_2_cmp
@@ -74,6 +81,12 @@ def registry : List Name :=
   , `Nes.Cpu.Proofs.T_CPU_5_jmp_ind_nobug
   , `Nes.Cpu.Proofs.T_CPU_5_pc_wrap
   , `Nes.Cpu.Proofs.T_CPU_5_branchTarget
+  , `Nes.Cpu.Proofs.T_CPU_5_resolve_zp
+  , `Nes.Cpu.Proofs.T_CPU_5_resolve_rel
+  , `Nes.Cpu.Proofs.T_CPU_5_step_branch_pc
+  , `Nes.Cpu.Proofs.T_CPU_5_micro_zp
+  , `Nes.Cpu.Proofs.T_CPU_5_micro_abs
+  , `Nes.Cpu.Proofs.T_CPU_5_micro_branch
   , `Nes.Cpu.Proofs.T_CPU_8_a9_lda_imm
   , `Nes.Cpu.Proofs.T_CPU_8_bd_lda_absx
   , `Nes.Cpu.Proofs.T_CPU_8_8d_sta_abs
@@ -111,6 +124,7 @@ def registry : List Name :=
   , `Nes.Cpu.Proofs.T_CPU_6_php_plp
   , `Nes.Cpu.Proofs.T_CPU_6_jsr_rts
   , `Nes.Cpu.Proofs.T_CPU_6_jsr_rts_direct
+  , `Nes.Cpu.Proofs.T_CPU_6_pha_pla_core
   , `Nes.Cpu.Proofs.Refinement.prefix_spec
   , `Nes.Cpu.Proofs.Refinement.T_REF_1_of_classes
   , `Nes.Cpu.Proofs.Refinement.T_REF_1_read
@@ -121,6 +135,7 @@ def registry : List Name :=
   , `Nes.Cpu.Proofs.Refinement.all_classes_refine
   , `Nes.Cpu.Proofs.Refinement.T_REF_1_rmw
   , `Nes.Cpu.Proofs.Refinement.T_REF_1_branch
+  , `Nes.Cpu.Proofs.Refinement.core_runs_microStep
   , `Nes.Cpu.Proofs.Refinement.T_REF_1_jsr
   , `Nes.Cpu.Proofs.Refinement.T_REF_1_rts
   , `Nes.Cpu.Proofs.Refinement.T_REF_1_rti
@@ -145,13 +160,19 @@ def registry : List Name :=
   , `Nes.Cpu.Proofs.runSched_add
   , `Nes.Cpu.Proofs.T_CPU_7_hijack_mid
   , `Nes.Cpu.Proofs.T_CPU_7_hijack_late
+  , `Nes.Cpu.Proofs.T_CPU_7_hijack_irq
   , `Nes.Cpu.Proofs.hj_quiet_run
   , `Nes.Cpu.Proofs.T_CPU_7_irq_masked_opcode
+  , `Nes.Cpu.Proofs.T_CPU_7_irq_masked_any
+  , `Nes.Cpu.Proofs.T_CPU_7_irq_masked_console
   , `Nes.Cpu.Proofs.T_CPU_7_nmi_taken
   , `Nes.Cpu.Proofs.T_CPU_7_nmi_latency
   , `Nes.Cpu.Proofs.T_CPU_7_nmi_latency_edge
   , `Nes.Cpu.Proofs.T_CPU_7_nmi_latency_edge_irq
   , `Nes.Cpu.Proofs.T_CPU_7_nmi_latency_mid
+  , `Nes.Cpu.Proofs.T_CPU_7_nmi_held
+  , `Nes.Cpu.Proofs.T_CPU_7_nmi_held_run
+  , `Nes.Cpu.Proofs.T_CPU_7_nmi_held_console
   , `Nes.Input.Proofs.controller_reads_in_order
   , `Nes.Input.Proofs.controller_after_8
   , `Nes.Input.Proofs.controller_strobe_high
