@@ -77,6 +77,9 @@ this routine stores nothing. So the NMI is modelled honestly by its *effect at t
 * `hb_measure` (functional, `Triple`): from `nmiwait2` with counter `c` and `nmis ≠ A`, the
   routine reaches `$C5BE` with `A = hb_classify ⌊(c+1)/256⌋`. With the source's iteration counts
   (`$A93` NTSC, `$BCE` PAL, `$C98` Dendy) this is 0 / 1 / 2 (`hb_classify_ntsc` etc.).
+* `hb_region_ntsc`, `hb_region_pal`, `hb_region_dendy`: `hb_measure` at those three counts,
+  stated as `hb_region` (`SPEC.NesSpec.Model.Hoare.Examples.Homebrew`): the routine's bytes,
+  run from `$C5AC`, leave 0, 1 or 2 in `A` at `$C5BE`.
 
 Not covered: the `nmiwait1` synchronisation loop and the initial `ldx/ldy/lda` (their meaning
 is "wait for an NMI", unexpressible without interrupts), the `rts` (the stack frame is the
@@ -89,19 +92,7 @@ namespace Nes.Hoare.Examples
 
 open Nes Nes.Cpu Nes.Cpu.Proofs Nes.Hoare
 
-/-- `getTVSystem` (paldetect.s, © 2011 Damian Yerrick, all-permissive), assembled at `$C5A0`
-with `nmis = $13`; byte-identical to `spritecans.nes` at file offset `$5B0`. -/
-def hb_code : List UInt8 :=
-  [0xA2, 0x00, 0xA0, 0x00, 0xA5, 0x13, 0xC5, 0x13, 0xF0, 0xFC, 0xA5, 0x13,
-   0xE8, 0xD0, 0x01, 0xC8, 0xC5, 0x13, 0xF0, 0xF8,
-   0x98, 0x38, 0xE9, 0x0A, 0xC9, 0x03, 0x90, 0x02, 0xA9, 0x03, 0x60]
-
-/-- Running CPU with the routine in memory. -/
-def hb_inv (s : State) (m : Mem) : Prop := s.halted = false ∧ codeAt m 0xC5A0 hb_code
-
-/-- The 16-bit iteration counter `Y:X`. -/
-def hb_cnt (s : State) : Nat := s.y.toNat * 256 + s.x.toNat
-
+-- `hb_code`, `hb_inv`, `hb_cnt` and `hb_region` are in `SPEC.NesSpec.Model.Hoare.Examples.Homebrew`.
 
 theorem hb_classify_ntsc : hb_classify (UInt8.ofNat (0xA93 / 256)) = 0 := by decide
 theorem hb_classify_pal : hb_classify (UInt8.ofNat (0xBCE / 256)) = 1 := by decide
@@ -268,5 +259,30 @@ theorem hb_measure (c : Nat) (hc : c + 1 < 65536) :
   refine ⟨n, h1, hi', by rw [ha', hyeq], ?_⟩
   unfold hb_cnt at hcnt ⊢; rw [hx', hy']; exact hcnt
 
+/-! ## The three regions, on the routine's bytes -/
+
+private theorem hb_region_of (cnt : Nat) (r : UInt8) (h1 : 1 ≤ cnt) (hc : cnt < 65536)
+    (hr : hb_classify (UInt8.ofNat (cnt / 256)) = r) : hb_region cnt r := by
+  unfold hb_region
+  refine (hb_measure (cnt - 1) (by omega)).conseq (fun _ _ h => h) ?_
+  intro s m ⟨hi, ha, hcnt⟩
+  have e : cnt - 1 + 1 = cnt := by omega
+  rw [e] at ha hcnt
+  exact ⟨hi, ha.trans hr, hcnt⟩
+
+/-- **NTSC**: one below the NTSC loop count `$A93`, the routine's bytes reach the `rts` with
+`A = 0`. -/
+theorem hb_region_ntsc : hb_region 0xA93 0 :=
+  hb_region_of 0xA93 0 (by decide) (by decide) (by decide)
+
+/-- **PAL**: one below the PAL loop count `$BCE`, the routine's bytes reach the `rts` with
+`A = 1`. -/
+theorem hb_region_pal : hb_region 0xBCE 1 :=
+  hb_region_of 0xBCE 1 (by decide) (by decide) (by decide)
+
+/-- **Dendy**: one below the Dendy loop count `$C98`, the routine's bytes reach the `rts` with
+`A = 2`. -/
+theorem hb_region_dendy : hb_region 0xC98 2 :=
+  hb_region_of 0xC98 2 (by decide) (by decide) (by decide)
 
 end Nes.Hoare.Examples

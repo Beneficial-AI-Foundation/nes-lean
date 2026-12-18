@@ -45,14 +45,14 @@ end Nes.Apu.Proofs
 
 namespace Nes.Apu.Proofs
 open Nes.Apu
-/-- One part of `NesSpec.sound_levels_in_range`: For all channel levels in their ranges (tone, triangle and noise 0-15, sample 0-127), the mixed sound output lies between 0 and 1. -/
+/-- One part of `NesSpec.sound_levels_in_range`: For all channel levels in their ranges (tone, triangle and noise 0-15, sample 0-127), the exact documented mixing formula lies between 0 and 1. -/
 def _root_.NesSpec.Parts.sound_levels_in_range.T_APU_2_bounds : Prop :=
   ∀ {p1 p2 t n d : Nat} (h1 : p1 ≤ 15) (h2 : p2 ≤ 15) (ht : t ≤ 15) (hn : n ≤ 15) (hd : d ≤ 127),
     0 ≤ mix p1 p2 t n d ∧ mix p1 p2 t n d ≤ 1
 end Nes.Apu.Proofs
 
 /--PRIMARY SPEC
-The sound output never goes out of range: the sample channel's level is always between 0 and 127, and for all channel levels in their ranges the mixed output lies between 0 and 1.
+The sound chip's sample channel always outputs a level between 0 and 127. For all channel levels in their ranges (0 to 15 for the tone, triangle and noise channels, 0 to 127 for the sample channel), the exact documented mixing formula lies between 0 and 1. That bound is about the exact formula, a reference the emulator does not run: the emulator mixes with 16-bit lookup tables instead.
 -/
 def NesSpec.sound_levels_in_range : Prop :=
   NesSpec.Parts.sound_levels_in_range.dmc_output_bounds

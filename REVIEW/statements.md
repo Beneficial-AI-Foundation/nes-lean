@@ -14,7 +14,10 @@ How to read this file:
   `SRC/LEAN/PROOF`.
 - Three statements were left unproved by the reviewer: `core_runs_microStep`, `sample_error`
   and `valid_files_load`. Two depend on theorems proved only with `bv_decide`:
-  `sprite_selection` (`T_PPU_3_ppuDot`) and `example_programs` (`hb_measure`).
+  `sprite_search_picks_first_eight_on_line` (`T_PPU_3_ppuDot`) and
+  `example_programs_are_correct` (`hb_measure`).
+- Spec names changed in task R.8 (decision D12): each block title gives the current name and
+  "(was `<old>`)". The blocks themselves keep the reviewer's names, as copied.
 - The `NesReview.*` namespaces are the reviewer's. In this repository a new conjunct of a
   PRIMARY spec is `NesSpec.Parts.<primary>.<part>`, and a statement shared by several
   primaries is a SECONDARY spec (see `CLAUDE.md`).
@@ -77,7 +80,7 @@ end NesReview.S05
 Written: in the second sentence, say "running it cycle by cycle, in the cycle model and in the clocked core the console runs (flat memory, interrupt lines idle)", and replace the JSR sentence with "This holds for subroutine calls too, even when the call's pushes overwrite its own operand."
 Status: `core_runs_microStep` is left as `sorry`; evaluation on all 256 opcodes from 3 states found 0 failures (shard-01). The other conjuncts are proved. It kills M-core. Joining `coreRun` on the console's bus data to flat memory still needs a data-agreement lemma [A]. The same-named proof must change.
 
-**`instruction_decoding`** (CHANGE LEAN SPEC)
+**`instruction_bytes_decode_as_documented`** (was `instruction_decoding`) (CHANGE LEAN SPEC)
 ```lean
 namespace NesReview.S09
 open Nes Nes.Cpu
@@ -97,7 +100,7 @@ end NesReview.S09
 ```
 Status: the parts are proved with the standard axioms (`decide +kernel`, case analysis; shard-02). They kill M09e. `MicroState.complete` is what `Core.complete` calls every cycle; that hop is by code reading. The English is unchanged; the same-named proof must change.
 
-**`addressing_and_cycles`** (CHANGE LEAN SPEC)
+**`addresses_and_cycle_counts_as_documented`** (was `addressing_and_cycles`) (CHANGE LEAN SPEC)
 ```lean
 namespace NesReview.S11
 open Nes Nes.Cpu
@@ -143,7 +146,7 @@ end NesReview.S11
 ```
 Status: all parts are proved with the standard axioms (shard-02). They kill M1, M2, M3, M5 and M6 and three cycle-level mutants. The whole branch sequence equal to `step` is not covered (gap). The same-named proof must change.
 
-**`stack_push_pull`** (CHANGE LEAN SPEC)
+**`stack_pull_returns_pushed_byte`** (was `stack_push_pull`) (CHANGE LEAN SPEC)
 ```lean
 namespace NesReview.S12
 open Nes Nes.Cpu
@@ -164,7 +167,7 @@ end NesReview.S12
 Written: add "(… in 7 cycles, when no interrupt is pending or arrives meanwhile)".
 Status: proved with the standard axioms (shard-03); kills M12d. It is stated on flat memory, so transfer to the console needs a data-agreement hypothesis [A]. The same-named proof must change.
 
-**`nmi_hijack`** (CHANGE LEAN SPEC)
+**`pending_nmi_takes_over_interrupt_vector`** (was `nmi_hijack`) (CHANGE LEAN SPEC)
 ```lean
 namespace NesReview.S14
 open Nes Nes.Cpu Nes.Cpu.Proofs
@@ -192,7 +195,7 @@ end NesReview.S14
 ```
 Status: proved with the standard axioms (shard-03, from the repo lemma `lat_irq_from` and existing secondaries); kills M14a, M14c and M14d. It is stated on flat memory [A for the console]. The same-named proof must change.
 
-**`frame_timing`** (CHANGE LEAN SPEC)
+**`frames_have_console_timing`** (was `frame_timing`) (CHANGE LEAN SPEC)
 ```lean
 namespace NesReview.S26
 open Nes.Ppu Nes.Ppu.State
@@ -227,7 +230,7 @@ end NesReview.S26
 Written: "Frames of the picture chip have the real console's timing: 89342 picture dots (one fewer on odd frames when rendering is on), which at three dots per processor cycle is 29780 2/3 processor cycles, about 60.0988 frames per second (both computed from the dot count, not measured); the end-of-frame flag is set at line 241 and cleared, with the sprite flags, at line 261." Scope: the picture chip alone; three dots per cycle comes from the `clocks_and_frames` replacement.
 Status: the four `_dot` parts are proved with the standard axioms by simulation against the repo's `tick` theorems (shard-05). They kill DM1 and DM2. The same-named proof must change.
 
-**`frame_end_interrupt`** (CHANGE LEAN SPEC)
+**`frame_end_interrupt_fires_as_on_chip`** (was `frame_end_interrupt`) (CHANGE LEAN SPEC)
 ```lean
 namespace NesReview.S28
 open Nes.Ppu Nes.Ppu.State
@@ -249,7 +252,7 @@ end NesReview.S28
 Written: "The picture chip's end-of-frame interrupt behaves as on the real chip: it fires when the end-of-frame period starts if the game enabled it; enabling it while the end-of-frame flag is still set fires it at once; it is off whenever that flag is clear or the interrupt is disabled; and reading the status register one dot before the period suppresses it for that frame."
 Status: proved with the standard axioms (shard-05). Kills DM2 (`nmi_at_vblank_dot`, `suppress_dot`) and the mid-frame NMI (`enable_exact`). The hop from `Nes.cpuWrite` to the picture chip's `cpuWrite` is by code reading. The same-named proof must change.
 
-**`controllers`** (CHANGE LEAN SPEC)
+**`controller_reads_return_buttons_in_order`** (was `controllers`) (CHANGE LEAN SPEC)
 ```lean
 namespace NesReview.S21
 open Nes.System Nes.System.Proofs Nes.Input
@@ -274,7 +277,7 @@ end NesReview.S21
 ```
 Status: proved with the standard axioms (shard-04, and `runFrame_steps` here); kills the bus mutants B1–B3. The English is unchanged; the same-named proof must change.
 
-**`frame_sequencer`** (CHANGE LEAN SPEC)
+**`frame_sequencer_clocks_on_documented_cycles`** (was `frame_sequencer`) (CHANGE LEAN SPEC)
 ```lean
 namespace NesReview.S31
 open Nes.Apu Nes.Apu.FrameCounter
@@ -332,7 +335,7 @@ end NesReview.S04
 Written: add "…and the mixer the emulator runs, for any channel levels, outputs the sum of the two table entries its levels select, capped at full scale: it saturates, never wraps."
 Status: proved with the standard axioms (shard-01). It kills the wrapping mixer and a dropped sample channel. It stops at `Apu.sample`; the downsampler and the WAV/PCM output are gaps. The same-named proof must change.
 
-**`mixing`** (CHANGE LEAN SPEC)
+**`mixing_levels_follow_documented_formula`** (was `mixing`) (CHANGE LEAN SPEC)
 ```lean
 namespace NesReview.S33
 open Nes.Apu
@@ -357,7 +360,7 @@ end NesReview.S33
 Written: "Mixing the channels follows the documented formula: the emulator's output sample is the saturated sum of its two mixing tables, turning any channel up (within its hardware range) never makes that sample quieter, the tables match the exact formula to within half a 16-bit step for the tone channels and 0.013 for the others, and each output sample is within 0.013 + half a step of the exact formula."
 Status: all conjuncts but `sample_error` are proved with the standard axioms (shard-06). `sample_error` is left as `sorry`; exhaustive evaluation over all 31 × 32768 inputs found 0 violations (worst error 0.012964). `sample_monotone` kills the wrapping mixer. The same-named proof must change.
 
-**`mirrored_addresses`** (CHANGE LEAN SPEC)
+**`memory_map_mirrors_as_on_console`** (was `mirrored_addresses`) (CHANGE LEAN SPEC)
 ```lean
 namespace NesReview.S22
 open Nes Nes.Bus Nes.System
@@ -414,7 +417,7 @@ end NesReview.S22
 Written: "The console's memory map repeats exactly where the real one does, on the processor's and the picture chip's buses: the 2 KB work memory every 2 KB, the picture chip's 8 registers every 8 bytes, the video address space every 16 KB, the palette every 32 bytes (only $3F10/$3F14/$3F18/$3F1C share the cells of $3F00/$3F04/$3F08/$3F0C), $3000-$3EFF repeats $2000-$2EFF, and the background screens according to the cartridge's horizontal, vertical or single-screen mirroring setting. Four-screen cartridges are not supported: their background screens are mapped as with vertical mirroring."
 Status: proved with the standard axioms (shard-04); kills M2–M6. The bus functions are one hop below `stepCycle` (code reading). The same-named proof must add eight conjuncts.
 
-**`mmc1_chip`** (CHANGE LEAN SPEC)
+**`mmc1_loads_registers_one_bit_per_write`** (was `mmc1_chip`) (CHANGE LEAN SPEC)
 ```lean
 namespace NesReview.S24
 open Nes.Cart Nes.Cart.Mmc1
@@ -443,7 +446,7 @@ end NesReview.S24
 Written: "The MMC1 cartridge chip loads its registers as on the real chip: five writes deliver five data bits, lowest first, into the register chosen by the last write, and change no other register; a write with bit 7 set resets the loading and selects program-bank mode 3, keeping the other control bits; a write on the processor cycle right after another one is ignored (only the first write of a read-modify-write instruction counts)."
 Status: proved with the standard axioms (shard-05; `T_CART_3_timed` is the in-repo `regWriteAt_eq_regWrite`/`regWriteAt_consecutive`). It kills M1 (timing), and the frame conditions kill M2 and M3. The same-named proof must change.
 
-**`mmc3_chip`** (CHANGE LEAN SPEC)
+**`mmc3_line_counter_follows_sharp_revision`** (was `mmc3_chip`) (CHANGE LEAN SPEC)
 ```lean
 namespace NesReview.S25
 open Nes.Cart Nes.Cart.Mmc3
@@ -467,7 +470,7 @@ end NesReview.S25
 Written: "The MMC3 cartridge chip's scanline counter behaves as on the real chip: it counts rising edges of picture-chip address line A12 (ignoring an edge after fewer than 10 dots of A12 low), on each counted edge reloads from its latch if it is 0 or a reload was requested and otherwise decrements, raises its interrupt when it reaches 0 with interrupts enabled, and its control registers set the latch, request a reload, enable it, and disable-and-acknowledge it as documented."
 Status: proved with the standard axioms (shard-05). It kills M1, and the enable and latch parts kill M2 and M3. The same-named proof must change.
 
-**`sprite_selection`** (CHANGE LEAN SPEC)
+**`sprite_search_picks_first_eight_on_line`** (was `sprite_selection`) (CHANGE LEAN SPEC)
 ```lean
 namespace NesReview.S29
 open Nes.Ppu Nes.Ppu.Proofs
@@ -488,7 +491,7 @@ end NesReview.S29
 Written: "On each visible line with rendering enabled the picture chip selects the first eight sprites (in sprite-memory order) that cover the line, copies them to its line buffer, and sets the sprite-overflow flag exactly as the real chip's documented (buggy) search does; the sprite-0 hit flag is cleared at the start of each frame."
 Status: it follows from the in-repo `T_PPU_3_ppuDot`, which is proved only with `bv_decide` (axioms `_native.bv_decide.ax_*`), so this replacement trusts the compiler until it is re-proved. It kills SM1. `run` must move from PROOF to SPEC. The same-named proof must change.
 
-**`sample_channel`** (CHANGE LEAN SPEC)
+**`sample_channel_reads_its_length_then_stops`** (was `sample_channel`) (CHANGE LEAN SPEC)
 ```lean
 namespace NesReview.S30
 open Nes Nes.System Nes.Apu
@@ -518,7 +521,7 @@ end NesReview.S30
 Written: "The sample (DMC) channel reads its sample as on the real chip: it reads exactly the programmed number of bytes, wraps its address from $FFFF to $8000, and restarts or stops (with an optional interrupt) at the end. Outside sprite-memory copies, each fetch freezes the processor for 3 cycles when it starts on a get cycle and 4 when it starts on a put cycle; a processor write is never interrupted (the fetch waits for the next read), and at the end of the pause the channel's sample buffer is full and the DMA unit is idle again."
 Status: proved with the standard axioms (shard-06). It kills stalls that never start or never end; the overlap with a sprite copy is a gap. The same-named proof must change.
 
-**`tone_and_noise_channels`** (CHANGE LEAN SPEC)
+**`tone_and_noise_units_behave_as_documented`** (was `tone_and_noise_channels`) (CHANGE LEAN SPEC)
 ```lean
 namespace NesReview.S32
 open Nes.Apu Nes.Apu.Proofs
@@ -544,7 +547,7 @@ end NesReview.S32
 Written: "The tone and noise channels' building blocks work as documented: note lengths come from the documented table (indexed by bits 7–3 of the length write) and halted lengths do not count down while others count down by one; a started volume envelope begins at 15 and counts down, then loops or stops; a channel whose sweep unit finds its note out of range is silent; the first tone channel sweeps down in ones' complement and the second in two's complement, as on the real chip; and the noise generator, in its long mode, repeats only after 32767 steps."
 Status: proved with the standard axioms (shard-06; `length_dec` and the envelope start are also in-repo). It kills O1–O3, O5 and T1, and O4 with "in long mode". The same-named proof must change.
 
-**`nmi_latency`** (CHANGE LEAN SPEC)
+**`nmi_stays_pending_until_served`** (was `nmi_latency`) (CHANGE LEAN SPEC)
 ```lean
 namespace NesReview.S15
 open Nes Nes.Cpu Nes.Cpu.Proofs Nes.System Nes.System.Proofs
@@ -568,7 +571,7 @@ end NesReview.S15
 ```
 Status: proved with the standard axioms (shard-03; the console form via `T_SYS_4_cpu_projection`); kills M15a. The console form assumes the reset line off and no DMA. The same-named proof must change.
 
-**`interrupt_masking`** (CHANGE LEAN SPEC)
+**`masked_interrupt_requests_never_taken`** (was `interrupt_masking`) (CHANGE LEAN SPEC)
 ```lean
 namespace NesReview.S13
 open Nes Nes.Cpu Nes.Cpu.Proofs Nes.System Nes.System.Proofs
@@ -590,7 +593,7 @@ end NesReview.S13
 ```
 Status: proved with the standard axioms (shard-03); kills M13c (evaluated). The English is unchanged; the same-named proof must add three conjuncts.
 
-**`clocks_and_frames`** (CHANGE LEAN SPEC)
+**`clocks_stay_in_step_and_count_frames`** (was `clocks_and_frames`) (CHANGE LEAN SPEC)
 ```lean
 namespace NesReview.S16
 open Nes.System Nes.Ppu.Proofs
@@ -607,7 +610,7 @@ end NesReview.S16
 Written: "The console's clocks start in step, and from a state whose picture-chip counters are in range they stay in step (three picture dots per processor cycle); …" (rest unchanged).
 Status: `T_SYS_1_dots` is proved from the repo's `stepCycle_pos` (shard-03); kills M16a. The frames clause stays on `runFrames`, which is `setButtons` then `runFrame` per frame, as `nes run` does. Shard-03's bridge to a pure mirror of the CLI loop is optional: it reaches the shipped loop only once `runRom` calls the mirror. The same-named proof must change.
 
-**`sprite_memory_copy`** (CHANGE LEAN SPEC)
+**`sprite_copy_finishes_in_513_or_514_cycles`** (was `sprite_memory_copy`) (CHANGE LEAN SPEC)
 ```lean
 namespace NesReview.S19
 open Nes.System Nes.System.Proofs
@@ -649,7 +652,7 @@ end NesReview.S03
 ```
 Status: proved with the standard axioms (shard-01). It kills M2, M3 stays killed, and the six `Fin.isLt` parts are dropped. It stops at `Nes.cpuRead`/`ppuPeek`, one hop below `stepCycle` (code reading; `T_SYS_4_step_cpu` and `runFrame_steps` would carry it, as in `cartridge_reads`). The English is unchanged; the same-named proof must change.
 
-**`cartridge_reads`** (CHANGE LEAN SPEC)
+**`cartridge_reads_return_original_bytes`** (was `cartridge_reads`) (CHANGE LEAN SPEC)
 ```lean
 namespace NesReview.S23
 def cartridge_reads : Prop := NesSpec.cartridge_reads ∧ NesReview.cart_bus ∧
@@ -659,7 +662,7 @@ end NesReview.S23
 Written: "…on CNROM cartridges whose graphics data is a power-of-two number of 8 KB banks, the selected 8 KB graphics bank is read directly."
 Status: proved with the standard axioms (shard-05, shard-01, the repo's `T_SYS_4_step_cpu`, and `runFrame_steps`); kills CM1. `T_SYS_4_step_cpu` says the CPU completes each cycle with `cycleData`, whose read case is the bus read stated here (by its Model definition). The same-named proof must add three conjuncts.
 
-**`video_memory_reads`** (CHANGE LEAN SPEC)
+**`video_memory_reads_behave_as_on_chip`** (was `video_memory_reads`) (CHANGE LEAN SPEC)
 ```lean
 namespace NesReview.S27
 open Nes.System
@@ -711,7 +714,7 @@ end NesReview.S01
 Written: "A file of at least 4 bytes that does not start with the NES file signature ('NES' followed by byte $1A) is rejected by the header parser and by the loader that `nes run` and the players use, so it is never loaded as a game."
 Status: proved with the standard axioms (shard-01); kills M2. `Play.load` begins with `Cart.load` (code reading). The same-named proof must change (one `simp` line).
 
-**`replay`** (CHANGE LEAN SPEC)
+**`runs_are_determined_by_inputs`** (was `replay`) (CHANGE LEAN SPEC)
 ```lean
 namespace NesReview.S18
 open Nes.System
@@ -724,7 +727,7 @@ end NesReview.S18
 ```
 Status: proved (existing parts and the in-repo `runScript_eq_runFrames`, standard axioms). It drops the trivial `T_REF_4_replay` and `T_REF_4_script_state`. M18b (inputs never applied) survives until `T_REF_4_inputs_applied` is added; the CLI's own script-to-buttons step stays unstated. The same-named proof must change.
 
-**`example_programs`** (CHANGE LEAN SPEC)
+**`example_programs_are_correct`** (was `example_programs`) (CHANGE LEAN SPEC)
 ```lean
 namespace NesReview.S35
 open Nes Nes.Cpu Nes.Hoare Nes.Hoare.Examples
@@ -739,7 +742,7 @@ end NesReview.S35
 Written: "Example 6502 programs are proved correct on the processor model: a load-and-store program writes 5 to address $10, and the homebrew routine getTVSystem, entered at its counting loop just after the NMI with the count one below the NTSC, PAL or Dendy count, reaches its return with 0, 1 or 2 in A (the NMI wait itself is not modelled: the processor model has no interrupts)."
 Status: proved from the in-repo `hb_measure`, but only with `bv_decide` axioms (`State.flags_setC`/`flags_setZN._native.bv_decide.ax_*`), so it trusts the compiler; to count, re-prove those two CODE lemmas without `bv_decide`. It kills H3. The same-named proof must change.
 
-**`interrupt_wiring`** (CHANGE WRITTEN SPEC)
+**`interrupt_lines_wired_as_on_console`** (was `interrupt_wiring`) (CHANGE WRITTEN SPEC)
 ```lean
 namespace NesReview.S20
 def interrupt_wiring : Prop := NesSpec.interrupt_wiring ∧ NesReview.runFrame_steps
@@ -748,15 +751,15 @@ end NesReview.S20
 Written: "The interrupt lines are wired as on the console. In every cycle, the processor's interrupt request is on exactly when the cartridge or the sound chip (its frame sequencer or its sample channel) requests an interrupt, and its non-maskable interrupt is the picture chip's end-of-frame signal; both are taken from the console as it stands after that cycle's three picture dots and bus access. While the reset line is off and no sprite-memory copy or sample fetch is in progress, the processor inside the console takes exactly the steps of the stand-alone processor core, fed with those lines and the bytes on the console's bus. Suppose also that the processor starts an instruction with its interrupt detectors idle, the end-of-frame signal rises during the j-th cycle of that instruction and stays on, the interrupt request stays constant, every byte the processor reads equals what the stand-alone processor would read from a flat memory image updated by its own writes, and no stopping (JAM) instruction is fetched. Then, within 8 − (j − 1) + 15 cycles after cycle j − 1, the processor starts the handler whose address is stored at $FFFA, with interrupts masked."
 Status: proved (the repo's proof and `runFrame_steps`, standard axioms). Shard-04 matched the written text against the five existing conjuncts in both directions. Under rule v2 the `runFrame_steps` conjunct is optional: the written text is the change, and the same-named proof may stay.
 
-**`save_states`** (CHANGE WRITTEN SPEC)
+**`save_then_load_restores_state`** (was `save_states`) (CHANGE WRITTEN SPEC)
 Written: "The save-state library functions are exact: `Nes.serialize` records every mutable part of the console (everything except the game image), and `Nes.deserialize`, given the same game image, rebuilds exactly the saved state. Two different states of the same game never give the same save data. The `nes` command and the players do not offer saving or loading, so this guarantees the library, not a feature of the shipped program."
 Status: written only; the Lean and the same-named proof stay.
 
-**`reference_test_cases`** (ACCEPT WITH MINOR CHANGES)
+**`recorded_processor_tests_pass`** (was `reference_test_cases`) (ACCEPT WITH MINOR CHANGES)
 Written: "31 recorded test cases from the public SingleStepTests suite (nes6502 v1, first case of each file except a taken, page-crossing BNE), covering loads, stores, arithmetic, logic, compares, shifts, increments and decrements, a branch, jumps, calls and returns, stack operations, BRK and RTI, flag and transfer instructions, two unofficial instructions and a stopping instruction, give exactly the recorded registers, the recorded memory cells and the recorded cycle count in the emulator's instruction-level processor model (`Cpu.step`), for every memory that holds the case's initial cells. Memory cells the case does not record are not checked."
 Status: written only; the same-named proof is unaffected.
 
-**`instruction_timing_table`** (ACCEPT WITH MINOR CHANGES)
+**`instruction_cycle_counts_match_formula`** (was `instruction_timing_table`) (ACCEPT WITH MINOR CHANGES)
 Written: "For all 256 instruction bytes, the cycle count in the opcode table matches the documented formula (for the 12 stopping instructions, the 3 cycles the SingleStepTests data records), and the table marks the extra cycle for crossing a 256-byte page exactly on the reading instructions with an indexed address (absolute,X; absolute,Y; (zero page),Y)."
 Status: written only; the same-named proof is unaffected.
 

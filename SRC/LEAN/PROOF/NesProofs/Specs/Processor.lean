@@ -34,8 +34,8 @@ theorem cycle_model_matches_instruction_model : NesSpec.cycle_model_matches_inst
     @Nes.Cpu.Proofs.Refinement.T_REF_1_branch,
     @Nes.Cpu.Proofs.Refinement.T_REF_1⟩
 
-theorem reference_test_cases : NesSpec.reference_test_cases := by
-  unfold NesSpec.reference_test_cases
+theorem recorded_processor_tests_pass : NesSpec.recorded_processor_tests_pass := by
+  unfold NesSpec.recorded_processor_tests_pass
   exact ⟨@Nes.Cpu.Proofs.T_CPU_8_a9_lda_imm,
     @Nes.Cpu.Proofs.T_CPU_8_bd_lda_absx,
     @Nes.Cpu.Proofs.T_CPU_8_8d_sta_abs,
@@ -88,20 +88,20 @@ theorem fast_arithmetic_matches_reference : NesSpec.fast_arithmetic_matches_refe
 theorem fast_add_subtract_matches_reference : NesSpec.fast_add_subtract_matches_reference :=
   @Nes.Cpu.Proofs.AluStd.fast_add_subtract
 
-theorem instruction_decoding : NesSpec.instruction_decoding := by
-  unfold NesSpec.instruction_decoding
+theorem instruction_bytes_decode_as_documented : NesSpec.instruction_bytes_decode_as_documented := by
+  unfold NesSpec.instruction_bytes_decode_as_documented
   exact ⟨@Nes.Cpu.Proofs.T_CPU_3_total,
     @Nes.Cpu.Proofs.T_CPU_3_jam,
     @Nes.Cpu.Proofs.T_CPU_3_struct,
     @Nes.Cpu.Proofs.T_CPU_3_struct_exact⟩
 
-theorem instruction_timing_table : NesSpec.instruction_timing_table := by
-  unfold NesSpec.instruction_timing_table
+theorem instruction_cycle_counts_match_formula : NesSpec.instruction_cycle_counts_match_formula := by
+  unfold NesSpec.instruction_cycle_counts_match_formula
   exact ⟨@Nes.Cpu.Proofs.T_CPU_4_cycles,
     @Nes.Cpu.Proofs.T_CPU_4_pageCross⟩
 
-theorem addressing_and_cycles : NesSpec.addressing_and_cycles := by
-  unfold NesSpec.addressing_and_cycles
+theorem addresses_and_cycle_counts_as_documented : NesSpec.addresses_and_cycle_counts_as_documented := by
+  unfold NesSpec.addresses_and_cycle_counts_as_documented
   exact ⟨@Nes.Cpu.Proofs.T_CPU_5_zp_page0,
     @Nes.Cpu.Proofs.T_CPU_5_zpPtr,
     @Nes.Cpu.Proofs.T_CPU_5_pageCross_unwrapped,
@@ -111,8 +111,8 @@ theorem addressing_and_cycles : NesSpec.addressing_and_cycles := by
     @Nes.Cpu.Proofs.T_CPU_5_pc_wrap,
     @Nes.Cpu.Proofs.T_CPU_5_branchTarget⟩
 
-theorem stack_push_pull : NesSpec.stack_push_pull := by
-  unfold NesSpec.stack_push_pull
+theorem stack_pull_returns_pushed_byte : NesSpec.stack_pull_returns_pushed_byte := by
+  unfold NesSpec.stack_pull_returns_pushed_byte
   exact ⟨@Nes.Cpu.Proofs.T_CPU_6_pull_push,
     @Nes.Cpu.Proofs.T_CPU_6_pha_pla⟩
 

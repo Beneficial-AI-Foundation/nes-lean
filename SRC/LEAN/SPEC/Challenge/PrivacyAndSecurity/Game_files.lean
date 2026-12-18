@@ -1,4 +1,4 @@
-import Challenge.Definitions.NesSpec.SPECS_FOR_HUMANS.Security.GameFiles
+import Challenge.Definitions.NesSpec.SPECS_FOR_HUMANS.PrivacyAndSecurity.GameFiles
 
 namespace NesProofs
 

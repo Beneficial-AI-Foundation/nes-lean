@@ -37,21 +37,21 @@ it, so every name in it means exactly what it means there; the spec itself is `N
 
 namespace Nes.Cpu.Proofs
 open Nes Nes.Cpu IntState MicroState Refinement
-/-- One part of `NesSpec.interrupt_masking`: T-CPU-7 (IRQ masked, decision layer). Starting from a state whose IRQ poll latch is
+/-- One part of `NesSpec.masked_interrupt_requests_never_taken`: T-CPU-7 (IRQ masked, decision layer). Starting from a state whose IRQ poll latch is
 clear (any state just after `ack`, or after a poll that saw I = 1), any sequence of cycles whose
 polls see I = 1 never selects IRQ at a boundary, whatever the lines do. -/
-def _root_.NesSpec.Parts.interrupt_masking.T_CPU_7_irq_masked : Prop :=
+def _root_.NesSpec.Parts.masked_interrupt_requests_never_taken.T_CPU_7_irq_masked : Prop :=
   ∀ (st : IntState) (xs : List (IntLines × Bool)) (h : st.pollIrq = false),
     (sampleMasked st xs).atBoundary ≠ .irq
 end Nes.Cpu.Proofs
 
 namespace Nes.Cpu.Proofs
 open Nes Nes.Cpu IntState MicroState Refinement
-/-- One part of `NesSpec.interrupt_masking`: T-CPU-7 (IRQ masked, core layer). Run `n` cycles from a core whose IRQ poll latch is
+/-- One part of `NesSpec.masked_interrupt_requests_never_taken`: T-CPU-7 (IRQ masked, core layer). Run `n` cycles from a core whose IRQ poll latch is
 clear, with I set at the start and after every cycle (no CLI/PLP/RTI clearing it), and no IRQ
 sequence running: the IRQ poll latch stays clear and no IRQ sequence is ever started, whatever
 the (constant) lines and memory. -/
-def _root_.NesSpec.Parts.interrupt_masking.T_CPU_7_irq_masked_run : Prop :=
+def _root_.NesSpec.Parts.masked_interrupt_requests_never_taken.T_CPU_7_irq_masked_run : Prop :=
   ∀ (n : Nat) (c : Core) (lines : IntLines) (m : Mem) (hp : c.ints.pollIrq = false) (hIb : c.iBefore = true) (hk : c.kind ≠ .irq) (hI : ∀ j ≤ n, (Core.runCycles j c lines m).1.ms.cpu.i = true),
     (Core.runCycles n c lines m).1.ints.pollIrq = false ∧
     (Core.runCycles n c lines m).1.kind ≠ .irq
@@ -59,13 +59,13 @@ end Nes.Cpu.Proofs
 
 namespace Nes.Cpu.Proofs
 open Nes Nes.Cpu IntState MicroState Refinement
-/-- One part of `NesSpec.interrupt_masking`: T-CPU-7 (IRQ masked, derived from the opcode). From a boundary that fetches an opcode
+/-- One part of `NesSpec.masked_interrupt_requests_never_taken`: T-CPU-7 (IRQ masked, derived from the opcode). From a boundary that fetches an opcode
 (no interrupt sequence pending, not halted) with I = 1 and the IRQ poll latch clear, if the
 opcode is not CLI (`$58`), PLP (`$28`) or RTI (`$40`), then for *any* line schedule (IRQ, NMI
 and RESET arbitrary) every cycle of the instruction — up to and including the cycle that reaches
 the next boundary — keeps I = 1 and the IRQ poll latch clear, and no IRQ sequence is requested
 (`kind ≠ .irq`). SEI keeps I = 1; BRK sets it; nothing else touches it. -/
-def _root_.NesSpec.Parts.interrupt_masking.T_CPU_7_irq_masked_opcode : Prop :=
+def _root_.NesSpec.Parts.masked_interrupt_requests_never_taken.T_CPU_7_irq_masked_opcode : Prop :=
   ∀ (c : Core) (ls : Nat → IntLines) (m : Mem) (hpos : c.ms.pos = 0) (hint : c.ms.intPending = false) (hh : c.ms.cpu.halted = false) (hI : c.ms.cpu.i = true) (hp : c.ints.pollIrq = false) (hop : m.read c.ms.cpu.pc ≠ 0x58 ∧ m.read c.ms.cpu.pc ≠ 0x28 ∧ m.read c.ms.cpu.pc ≠ 0x40) (n : Nat) (hn : 1 ≤ n) (hin : ∀ k, 1 ≤ k → k < n → (runSched k ls c m).1.ms.pos ≠ 0),
     (runSched n ls c m).1.ints.pollIrq = false ∧ (runSched n ls c m).1.kind ≠ .irq ∧
     (runSched n ls c m).1.ms.cpu.i = true
@@ -74,26 +74,26 @@ end Nes.Cpu.Proofs
 /--PRIMARY SPEC
 While the interrupt-disable flag is set and no instruction clears it (CLI, PLP or RTI), an ordinary interrupt request is never taken, whatever the interrupt lines do.
 -/
-def NesSpec.interrupt_masking : Prop :=
-  NesSpec.Parts.interrupt_masking.T_CPU_7_irq_masked
-  ∧ NesSpec.Parts.interrupt_masking.T_CPU_7_irq_masked_run
-  ∧ NesSpec.Parts.interrupt_masking.T_CPU_7_irq_masked_opcode
+def NesSpec.masked_interrupt_requests_never_taken : Prop :=
+  NesSpec.Parts.masked_interrupt_requests_never_taken.T_CPU_7_irq_masked
+  ∧ NesSpec.Parts.masked_interrupt_requests_never_taken.T_CPU_7_irq_masked_run
+  ∧ NesSpec.Parts.masked_interrupt_requests_never_taken.T_CPU_7_irq_masked_opcode
 
 namespace Nes.Cpu.Proofs
 open Nes Nes.Cpu IntState MicroState Refinement
-/-- One part of `NesSpec.nmi_hijack`: T-CPU-7 (hijack, decision layer). A BRK or IRQ sequence whose vector is chosen while an
+/-- One part of `NesSpec.pending_nmi_takes_over_interrupt_vector`: T-CPU-7 (hijack, decision layer). A BRK or IRQ sequence whose vector is chosen while an
 NMI is pending fetches the NMI vector `$FFFA` and consumes the NMI. -/
-def _root_.NesSpec.Parts.nmi_hijack.T_CPU_7_hijack_decision : Prop :=
+def _root_.NesSpec.Parts.pending_nmi_takes_over_interrupt_vector.T_CPU_7_hijack_decision : Prop :=
   ∀ (st : IntState) (k : IntKind) (hk : k = .brk ∨ k = .irq) (h : st.nmiPending = true),
     st.vectorFetch k = (IntKind.vecNmi, { st with nmiPending := false })
 end Nes.Cpu.Proofs
 
 namespace Nes.Cpu.Proofs
 open Nes Nes.Cpu IntState MicroState Refinement
-/-- One part of `NesSpec.nmi_hijack`: T-CPU-7 (NMI too late to hijack). The same BRK with the NMI edge in cycle `j ≥ 5`
+/-- One part of `NesSpec.pending_nmi_takes_over_interrupt_vector`: T-CPU-7 (NMI too late to hijack). The same BRK with the NMI edge in cycle `j ≥ 5`
 (after the vector was chosen in cycle 5): it fetches `$FFFE`, and for `j ≤ 7` the NMI is still
 pending after the 7 cycles (it is taken after the handler's first instruction). -/
-def _root_.NesSpec.Parts.nmi_hijack.T_CPU_7_hijack_late : Prop :=
+def _root_.NesSpec.Parts.pending_nmi_takes_over_interrupt_vector.T_CPU_7_hijack_late : Prop :=
   ∀ (c : Core) (irq : Nat → Bool) (m : Mem) (j : Nat) (hpos : c.ms.pos = 0) (hint : c.ms.intPending = false) (hh : c.ms.cpu.halted = false) (hop : m.read c.ms.cpu.pc = 0) (hpend : c.ints.nmiPending = false) (hprev : c.ints.nmiPrev = false) (hpoll : c.ints.pollNmi = false) (hj : 5 ≤ j),
     let s := c.ms.cpu
     let m' := entryMem { s with pc := s.pc + 2 } m (s.p ||| 0x30)
@@ -105,26 +105,26 @@ end Nes.Cpu.Proofs
 
 namespace Nes.Cpu.Proofs
 open Nes Nes.Cpu IntState MicroState Refinement
-/-- One part of `NesSpec.nmi_hijack`: An IRQ sequence with no NMI pending and no NMI edge in its first cycle loads `$FFFE`. -/
-def _root_.NesSpec.Parts.nmi_hijack.T_CPU_7_entry_irq : Prop :=
+/-- One part of `NesSpec.pending_nmi_takes_over_interrupt_vector`: An IRQ sequence with no NMI pending and no NMI edge in its first cycle loads `$FFFE`. -/
+def _root_.NesSpec.Parts.pending_nmi_takes_over_interrupt_vector.T_CPU_7_entry_irq : Prop :=
   ∀ (st : IntState) (lines : IntLines) (h : st.nmiPending = false) (hl : st.nmiPrev = true ∨ lines.nmi = false),
     entryVector .irq st lines = IntKind.vecIrq
 end Nes.Cpu.Proofs
 
 /--PRIMARY SPEC
-When a non-maskable interrupt arrives while a BRK or an ordinary interrupt is starting, the processor behaves like the real chip: if it arrives before the address is fetched it takes over (the NMI handler runs and the NMI is consumed); if it arrives later the original handler starts and the NMI stays pending; with no NMI the ordinary interrupt handler at $FFFE runs.
+In the processor's interrupt logic, a BRK or ordinary interrupt sequence that chooses its handler address while a non-maskable interrupt (NMI) is pending takes the NMI address at $FFFA and consumes the NMI, as documented for the real chip; with no NMI pending or arriving, an ordinary interrupt chooses $FFFE. In the processor core on flat memory, a BRK instruction whose NMI arrives after the address was chosen (cycle 5 or later) starts the handler at the address stored at $FFFE, and an NMI that arrived by cycle 7 is still pending afterwards. This later-arrival case is proved for BRK only; for an ordinary interrupt only the choice of address is proved.
 -/
-def NesSpec.nmi_hijack : Prop :=
-  NesSpec.Parts.nmi_hijack.T_CPU_7_hijack_decision
-  ∧ NesSpec.Parts.nmi_hijack.T_CPU_7_hijack_late
-  ∧ NesSpec.Parts.nmi_hijack.T_CPU_7_entry_irq
+def NesSpec.pending_nmi_takes_over_interrupt_vector : Prop :=
+  NesSpec.Parts.pending_nmi_takes_over_interrupt_vector.T_CPU_7_hijack_decision
+  ∧ NesSpec.Parts.pending_nmi_takes_over_interrupt_vector.T_CPU_7_hijack_late
+  ∧ NesSpec.Parts.pending_nmi_takes_over_interrupt_vector.T_CPU_7_entry_irq
 
 namespace Nes.Cpu.Proofs
 open Nes Nes.Cpu IntState MicroState Refinement
-/-- One part of `NesSpec.nmi_latency`: T-CPU-7 (NMI latency, decision layer). An NMI edge sampled in some cycle sets
+/-- One part of `NesSpec.nmi_stays_pending_until_served`: T-CPU-7 (NMI latency, decision layer). An NMI edge sampled in some cycle sets
 `nmiPending`; it survives any further cycles (only `vectorFetch` clears it), so the next poll
 cycle latches `pollNmi`, and the following boundary selects `.nmi` (or `.reset`). -/
-def _root_.NesSpec.Parts.nmi_latency.T_CPU_7_nmi_latch : Prop :=
+def _root_.NesSpec.Parts.nmi_stays_pending_until_served.T_CPU_7_nmi_latch : Prop :=
   ∀ (st : IntState) (l : IntLines) (i p : Bool) (xs : List (IntLines × Bool × Bool)) (l' : IntLines) (i' : Bool) (h : st.nmiPrev = false) (hl : l.nmi = true),
     let st' := (sampleAll (st.sampleCycle l i p) xs).sampleCycle l' i' true
     st'.pollNmi = true ∧ (st'.atBoundary = .nmi ∨ st'.atBoundary = .reset)
@@ -132,7 +132,7 @@ end Nes.Cpu.Proofs
 
 namespace Nes.Cpu.Proofs
 open Nes Nes.Cpu IntState MicroState Refinement
-/-- One part of `NesSpec.nmi_latency`: T-CPU-7 (NMI latency, edge inside an IRQ sequence). From a boundary at which an IRQ
+/-- One part of `NesSpec.nmi_stays_pending_until_served`: T-CPU-7 (NMI latency, edge inside an IRQ sequence). From a boundary at which an IRQ
 sequence was requested (pushes on, no RESET, not halted, NMI line low with no edge latched,
 poll latches clear as after `ack`), with the NMI line asserted (held) from the sequence's
 1-based cycle `j ∈ [1, 7]` on and IRQ constant: an edge in cycles 1–4 hijacks the sequence
@@ -140,7 +140,7 @@ poll latches clear as after `ack`), with the NMI line asserted (held) from the s
 handler's first instruction runs and then the NMI is taken. Either way, `d` cycles after the
 edge, `d ≤ (7 - (j - 1)) + maxCycles + 7`, the core is at a boundary with I set and
 `PC = mem16[$FFFA]` (provided no JAM opcode is fetched at the end of the sequence). -/
-def _root_.NesSpec.Parts.nmi_latency.T_CPU_7_nmi_latency_edge_irq : Prop :=
+def _root_.NesSpec.Parts.nmi_stays_pending_until_served.T_CPU_7_nmi_latency_edge_irq : Prop :=
   ∀ (c : Core) (irq : Bool) (m : Mem) (j : Nat) (hpos : c.ms.pos = 0) (hint : c.ms.intPending = true) (hsw : c.ms.suppressWrites = false) (hkind : c.kind = .irq) (hh : c.ms.cpu.halted = false) (hrst : c.ints.resetPending = false) (hprev : c.ints.nmiPrev = false) (hpend : c.ints.nmiPending = false) (hpoll : c.ints.pollNmi = false) (hpirq : c.ints.pollIrq = false) (hj : 1 ≤ j) (hj7 : j ≤ 7) (hjam : (runSched 7 (hjNmiFrom j fun _ => irq) c m).1.ms.intPending = false →
       classify (decode ((runSched 7 (hjNmiFrom j fun _ => irq) c m).2.read
         (runSched 7 (hjNmiFrom j fun _ => irq) c m).1.ms.cpu.pc)) ≠ .jam),
@@ -153,8 +153,8 @@ def _root_.NesSpec.Parts.nmi_latency.T_CPU_7_nmi_latency_edge_irq : Prop :=
 end Nes.Cpu.Proofs
 
 /--PRIMARY SPEC
-A non-maskable interrupt is never lost: once the signal's edge is seen it stays pending until it is served, and an NMI arriving during an ordinary interrupt sequence starts the NMI handler (from the address stored at $FFFA, with interrupts masked) within a bounded number of cycles.
+In the processor's interrupt logic, once the edge of a non-maskable interrupt (NMI) is seen, any number of further cycles without an interrupt entry leave it pending, so the next polling cycle selects the NMI (or a reset) for the following instruction boundary. In the processor core on flat memory, an NMI that arrives during an ordinary interrupt sequence and stays asserted, with the ordinary interrupt line held steady, starts the NMI handler (at the address stored at $FFFA, with interrupts masked) within 22 cycles of its arrival, provided the ordinary handler's first instruction is not one that stops the processor. NMIs arriving at other times are not covered by this bound.
 -/
-def NesSpec.nmi_latency : Prop :=
-  NesSpec.Parts.nmi_latency.T_CPU_7_nmi_latch
-  ∧ NesSpec.Parts.nmi_latency.T_CPU_7_nmi_latency_edge_irq
+def NesSpec.nmi_stays_pending_until_served : Prop :=
+  NesSpec.Parts.nmi_stays_pending_until_served.T_CPU_7_nmi_latch
+  ∧ NesSpec.Parts.nmi_stays_pending_until_served.T_CPU_7_nmi_latency_edge_irq

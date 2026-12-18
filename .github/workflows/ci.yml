@@ -19,6 +19,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The root `lean-toolchain` is a copy of the Lake project's (VeriApps guideline: the
+      # toolchain file at the repository root); the two must name the same toolchain.
+      - name: Root lean-toolchain matches SRC/LEAN/lean-toolchain
+        run: |
+          if ! diff lean-toolchain SRC/LEAN/lean-toolchain; then
+            echo "::error::lean-toolchain and SRC/LEAN/lean-toolchain differ"
+            exit 1
+          fi
+
       # Invariants first: cheap, and fail fast before the Lean build.
       # grep exits 1 on "no match" (= success here); exit 0 means a hit (= failure).
       # The VeriApps Challenge (SPEC/Challenge.lean, SPEC/Challenge/) states its claims

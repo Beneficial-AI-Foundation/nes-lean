@@ -5,28 +5,31 @@ A spec is PRIMARY when no other spec's proof uses it, SECONDARY otherwise.
 
 ## PRIMARY
 
-- `NesSpec.addressing_and_cycles` — NesSpec/SPECS_FOR_HUMANS/Correctness/Processor.lean
+- `NesSpec.addresses_and_cycle_counts_as_documented` — NesSpec/SPECS_FOR_HUMANS/Correctness/Processor.lean
   - uses: `NesSpec.T_CPU_5_pageCross`
   - used by: no other spec
 - `NesSpec.arithmetic_is_correct` — NesSpec/SPECS_FOR_HUMANS/Correctness/Processor.lean
   - uses: no other spec
   - used by: no other spec
-- `NesSpec.cartridge_reads` — NesSpec/SPECS_FOR_HUMANS/Correctness/Cartridges.lean
+- `NesSpec.cartridge_reads_return_original_bytes` — NesSpec/SPECS_FOR_HUMANS/Correctness/Cartridges.lean
   - uses: `NesSpec.T_SYS_4_step_cpu`, `NesSpec.cart_bus`, `NesSpec.runFrame_steps`, `NesSpec.run_rom`
   - used by: no other spec
 - `NesSpec.cartridge_reads_stay_in_bounds` — NesSpec/SPECS_FOR_HUMANS/Stability/MemoryBounds.lean
   - uses: `NesSpec.cart_bus`
   - used by: no other spec
-- `NesSpec.clocks_and_frames` — NesSpec/SPECS_FOR_HUMANS/Correctness/Console.lean
+- `NesSpec.clocks_stay_in_step_and_count_frames` — NesSpec/SPECS_FOR_HUMANS/Correctness/Console.lean
   - uses: `NesSpec.T_SYS_3_frame`
   - used by: no other spec
-- `NesSpec.controllers` — NesSpec/SPECS_FOR_HUMANS/Correctness/Console.lean
+- `NesSpec.controller_reads_return_buttons_in_order` — NesSpec/SPECS_FOR_HUMANS/Correctness/Console.lean
   - uses: no other spec
   - used by: no other spec
 - `NesSpec.cycle_model_matches_instruction_model` — NesSpec/SPECS_FOR_HUMANS/Correctness/Processor.lean
   - uses: `NesSpec.prefix_spec`
   - used by: no other spec
-- `NesSpec.example_programs` — NesSpec/SPECS_FOR_HUMANS/Correctness/ProgramReasoning.lean
+- `NesSpec.emulator_mixing_tables_hold_documented_levels` — NesSpec/SPECS_FOR_HUMANS/Correctness/Sound.lean
+  - uses: no other spec
+  - used by: no other spec
+- `NesSpec.example_programs_are_correct` — NesSpec/SPECS_FOR_HUMANS/Correctness/ProgramReasoning.lean
   - uses: `NesSpec.Triple_seq`
   - used by: no other spec
 - `NesSpec.fast_add_subtract_matches_reference` — NesSpec/SPECS_FOR_HUMANS/Correctness/Processor.lean
@@ -35,94 +38,91 @@ A spec is PRIMARY when no other spec's proof uses it, SECONDARY otherwise.
 - `NesSpec.fast_arithmetic_matches_reference` — NesSpec/SPECS_FOR_HUMANS/Correctness/Processor.lean
   - uses: no other spec
   - used by: no other spec
-- `NesSpec.frame_end_interrupt` — NesSpec/SPECS_FOR_HUMANS/Correctness/Picture.lean
+- `NesSpec.frame_end_interrupt_fires_as_on_chip` — NesSpec/SPECS_FOR_HUMANS/Correctness/Picture.lean
   - uses: `NesSpec.T_PPU_5_retrigger`
   - used by: no other spec
-- `NesSpec.frame_sequencer` — NesSpec/SPECS_FOR_HUMANS/Correctness/Sound.lean
+- `NesSpec.frame_sequencer_clocks_on_documented_cycles` — NesSpec/SPECS_FOR_HUMANS/Correctness/Sound.lean
   - uses: no other spec
   - used by: no other spec
-- `NesSpec.frame_timing` — NesSpec/SPECS_FOR_HUMANS/Correctness/Picture.lean
+- `NesSpec.frames_have_console_timing` — NesSpec/SPECS_FOR_HUMANS/Correctness/Picture.lean
   - uses: no other spec
   - used by: no other spec
-- `NesSpec.game_cannot_change_its_cartridge` — NesSpec/SPECS_FOR_HUMANS/Security/GameFiles.lean
+- `NesSpec.game_cannot_change_its_cartridge` — NesSpec/SPECS_FOR_HUMANS/PrivacyAndSecurity/GameFiles.lean
   - uses: `NesSpec.run_rom`
   - used by: no other spec
-- `NesSpec.instruction_decoding` — NesSpec/SPECS_FOR_HUMANS/Correctness/Processor.lean
+- `NesSpec.instruction_bytes_decode_as_documented` — NesSpec/SPECS_FOR_HUMANS/Correctness/Processor.lean
   - uses: no other spec
   - used by: no other spec
-- `NesSpec.instruction_timing_table` — NesSpec/SPECS_FOR_HUMANS/Correctness/Processor.lean
+- `NesSpec.instruction_cycle_counts_match_formula` — NesSpec/SPECS_FOR_HUMANS/Correctness/Processor.lean
   - uses: no other spec
   - used by: no other spec
-- `NesSpec.interrupt_masking` — NesSpec/SPECS_FOR_HUMANS/Correctness/Interrupts.lean
-  - uses: `NesSpec.T_CPU_7_irq_masked_core`, `NesSpec.runSched_add`
-  - used by: no other spec
-- `NesSpec.interrupt_wiring` — NesSpec/SPECS_FOR_HUMANS/Correctness/Console.lean
+- `NesSpec.interrupt_lines_wired_as_on_console` — NesSpec/SPECS_FOR_HUMANS/Correctness/Console.lean
   - uses: `NesSpec.T_CPU_7_nmi_latency_edge`, `NesSpec.T_SYS_4_cpu_projection_mem`, `NesSpec.T_SYS_4_step_cpu`
   - used by: no other spec
-- `NesSpec.mirrored_addresses` — NesSpec/SPECS_FOR_HUMANS/Correctness/Console.lean
+- `NesSpec.masked_interrupt_requests_never_taken` — NesSpec/SPECS_FOR_HUMANS/Correctness/Interrupts.lean
+  - uses: `NesSpec.T_CPU_7_irq_masked_core`, `NesSpec.runSched_add`
+  - used by: no other spec
+- `NesSpec.memory_map_mirrors_as_on_console` — NesSpec/SPECS_FOR_HUMANS/Correctness/Console.lean
   - uses: no other spec
   - used by: no other spec
-- `NesSpec.mixing` — NesSpec/SPECS_FOR_HUMANS/Correctness/Sound.lean
+- `NesSpec.mixing_function_never_overflows` — NesSpec/SPECS_FOR_HUMANS/Correctness/Sound.lean
   - uses: no other spec
   - used by: no other spec
-- `NesSpec.mmc1_chip` — NesSpec/SPECS_FOR_HUMANS/Correctness/Cartridges.lean
+- `NesSpec.mixing_levels_follow_documented_formula` — NesSpec/SPECS_FOR_HUMANS/Correctness/Sound.lean
+  - uses: no other spec
+  - used by: no other spec
+- `NesSpec.mmc1_loads_registers_one_bit_per_write` — NesSpec/SPECS_FOR_HUMANS/Correctness/Cartridges.lean
   - uses: `NesSpec.T_CART_3_commit_serial`, `NesSpec.T_CART_3_reset_serial`
   - used by: no other spec
-- `NesSpec.mmc3_chip` — NesSpec/SPECS_FOR_HUMANS/Correctness/Cartridges.lean
+- `NesSpec.mmc3_line_counter_follows_sharp_revision` — NesSpec/SPECS_FOR_HUMANS/Correctness/Cartridges.lean
   - uses: no other spec
   - used by: no other spec
-- `NesSpec.nmi_hijack` — NesSpec/SPECS_FOR_HUMANS/Correctness/Interrupts.lean
-  - uses: no other spec
-  - used by: no other spec
-- `NesSpec.nmi_latency` — NesSpec/SPECS_FOR_HUMANS/Correctness/Interrupts.lean
+- `NesSpec.nmi_stays_pending_until_served` — NesSpec/SPECS_FOR_HUMANS/Correctness/Interrupts.lean
   - uses: `NesSpec.T_CPU_7_B_only_pushed`, `NesSpec.T_CPU_7_entry`, `NesSpec.T_CPU_7_nmi_latency`, `NesSpec.runSched_add`, `NesSpec.runSched_const`
   - used by: no other spec
-- `NesSpec.program_reasoning_rules` — NesSpec/SPECS_FOR_HUMANS/Correctness/ProgramReasoning.lean
+- `NesSpec.output_sample_mixes_all_five_channels` — NesSpec/SPECS_FOR_HUMANS/Correctness/Sound.lean
+  - uses: no other spec
+  - used by: no other spec
+- `NesSpec.pending_nmi_takes_over_interrupt_vector` — NesSpec/SPECS_FOR_HUMANS/Correctness/Interrupts.lean
+  - uses: no other spec
+  - used by: no other spec
+- `NesSpec.program_proof_rules_are_sound` — NesSpec/SPECS_FOR_HUMANS/Correctness/ProgramReasoning.lean
   - uses: `NesSpec.Triple_loop`
   - used by: no other spec
-- `NesSpec.reference_test_cases` — NesSpec/SPECS_FOR_HUMANS/Correctness/Processor.lean
+- `NesSpec.recorded_processor_tests_pass` — NesSpec/SPECS_FOR_HUMANS/Correctness/Processor.lean
   - uses: no other spec
   - used by: no other spec
-- `NesSpec.rejects_non_nes_files` — NesSpec/SPECS_FOR_HUMANS/Security/GameFiles.lean
+- `NesSpec.rejects_non_nes_files` — NesSpec/SPECS_FOR_HUMANS/PrivacyAndSecurity/GameFiles.lean
   - uses: no other spec
   - used by: no other spec
-- `NesSpec.replay` — NesSpec/SPECS_FOR_HUMANS/Correctness/Console.lean
+- `NesSpec.runs_are_determined_by_inputs` — NesSpec/SPECS_FOR_HUMANS/Correctness/Console.lean
   - uses: `NesSpec.T_REF_4_script_prefix`
   - used by: no other spec
-- `NesSpec.runtime_tables` — NesSpec/SPECS_FOR_HUMANS/Correctness/Sound.lean
+- `NesSpec.sample_channel_reads_its_length_then_stops` — NesSpec/SPECS_FOR_HUMANS/Correctness/Sound.lean
   - uses: no other spec
   - used by: no other spec
-- `NesSpec.sample_channel` — NesSpec/SPECS_FOR_HUMANS/Correctness/Sound.lean
-  - uses: no other spec
-  - used by: no other spec
-- `NesSpec.sample_formula` — NesSpec/SPECS_FOR_HUMANS/Correctness/Sound.lean
-  - uses: no other spec
-  - used by: no other spec
-- `NesSpec.sample_wiring` — NesSpec/SPECS_FOR_HUMANS/Correctness/Sound.lean
-  - uses: no other spec
-  - used by: no other spec
-- `NesSpec.save_states` — NesSpec/SPECS_FOR_HUMANS/Correctness/Console.lean
+- `NesSpec.save_then_load_restores_state` — NesSpec/SPECS_FOR_HUMANS/Correctness/Console.lean
   - uses: `NesSpec.T_REF_3_roundtrip`
   - used by: no other spec
 - `NesSpec.sound_levels_in_range` — NesSpec/SPECS_FOR_HUMANS/Stability/SoundLevels.lean
   - uses: `NesSpec.T_APU_2_max`
   - used by: no other spec
-- `NesSpec.sprite_memory_copy` — NesSpec/SPECS_FOR_HUMANS/Correctness/Console.lean
+- `NesSpec.sprite_copy_finishes_in_513_or_514_cycles` — NesSpec/SPECS_FOR_HUMANS/Correctness/Console.lean
   - uses: `NesSpec.T_SYS_2_machine`
   - used by: no other spec
-- `NesSpec.sprite_selection` — NesSpec/SPECS_FOR_HUMANS/Correctness/Picture.lean
+- `NesSpec.sprite_search_picks_first_eight_on_line` — NesSpec/SPECS_FOR_HUMANS/Correctness/Picture.lean
   - uses: `NesSpec.clear_phase`
   - used by: no other spec
-- `NesSpec.stack_push_pull` — NesSpec/SPECS_FOR_HUMANS/Correctness/Processor.lean
+- `NesSpec.stack_pull_returns_pushed_byte` — NesSpec/SPECS_FOR_HUMANS/Correctness/Processor.lean
   - uses: no other spec
   - used by: no other spec
-- `NesSpec.tone_and_noise_channels` — NesSpec/SPECS_FOR_HUMANS/Correctness/Sound.lean
+- `NesSpec.tone_and_noise_units_behave_as_documented` — NesSpec/SPECS_FOR_HUMANS/Correctness/Sound.lean
   - uses: no other spec
   - used by: no other spec
 - `NesSpec.valid_files_load` — NesSpec/SPECS_FOR_HUMANS/Correctness/Cartridges.lean
   - uses: no other spec
   - used by: no other spec
-- `NesSpec.video_memory_reads` — NesSpec/SPECS_FOR_HUMANS/Correctness/Picture.lean
+- `NesSpec.video_memory_reads_behave_as_on_chip` — NesSpec/SPECS_FOR_HUMANS/Correctness/Picture.lean
   - uses: no other spec
   - used by: no other spec
 
@@ -133,22 +133,22 @@ A spec is PRIMARY when no other spec's proof uses it, SECONDARY otherwise.
   - used by: `NesSpec.sound_levels_in_range`
 - `NesSpec.T_CART_3_commit_serial` — NesSpec/SECONDARY_SPECS/MMC1Chip.lean
   - uses: no other spec
-  - used by: `NesSpec.mmc1_chip`
+  - used by: `NesSpec.mmc1_loads_registers_one_bit_per_write`
 - `NesSpec.T_CART_3_reset_serial` — NesSpec/SECONDARY_SPECS/MMC1Chip.lean
   - uses: no other spec
-  - used by: `NesSpec.mmc1_chip`
+  - used by: `NesSpec.mmc1_loads_registers_one_bit_per_write`
 - `NesSpec.T_CPU_5_pageCross` — NesSpec/SECONDARY_SPECS/MemoryAddressing.lean
   - uses: no other spec
-  - used by: `NesSpec.addressing_and_cycles`
+  - used by: `NesSpec.addresses_and_cycle_counts_as_documented`
 - `NesSpec.T_CPU_7_B_only_pushed` — NesSpec/SECONDARY_SPECS/Interrupts.lean
   - uses: no other spec
-  - used by: `NesSpec.T_CPU_7_nmi_latency`, `NesSpec.T_CPU_7_nmi_latency_edge`, `NesSpec.T_CPU_7_nmi_latency_mid`, `NesSpec.nmi_latency`
+  - used by: `NesSpec.T_CPU_7_nmi_latency`, `NesSpec.T_CPU_7_nmi_latency_edge`, `NesSpec.T_CPU_7_nmi_latency_mid`, `NesSpec.nmi_stays_pending_until_served`
 - `NesSpec.T_CPU_7_brk` — NesSpec/SECONDARY_SPECS/Interrupts.lean
   - uses: no other spec
   - used by: `NesSpec.T_CPU_7_hijack`
 - `NesSpec.T_CPU_7_entry` — NesSpec/SECONDARY_SPECS/Interrupts.lean
   - uses: no other spec
-  - used by: `NesSpec.T_CPU_7_nmi_latency`, `NesSpec.T_CPU_7_nmi_latency_edge`, `NesSpec.T_CPU_7_nmi_latency_mid`, `NesSpec.nmi_latency`
+  - used by: `NesSpec.T_CPU_7_nmi_latency`, `NesSpec.T_CPU_7_nmi_latency_edge`, `NesSpec.T_CPU_7_nmi_latency_mid`, `NesSpec.nmi_stays_pending_until_served`
 - `NesSpec.T_CPU_7_hijack` — NesSpec/SECONDARY_SPECS/Interrupts.lean
   - uses: `NesSpec.T_CPU_7_brk`
   - used by: `NesSpec.T_CPU_7_nmi_latency`
@@ -157,13 +157,13 @@ A spec is PRIMARY when no other spec's proof uses it, SECONDARY otherwise.
   - used by: `NesSpec.T_CPU_7_nmi_latency_edge`
 - `NesSpec.T_CPU_7_irq_masked_core` — NesSpec/SECONDARY_SPECS/Interrupts.lean
   - uses: no other spec
-  - used by: `NesSpec.interrupt_masking`
+  - used by: `NesSpec.masked_interrupt_requests_never_taken`
 - `NesSpec.T_CPU_7_nmi_latency` — NesSpec/SECONDARY_SPECS/Interrupts.lean
   - uses: `NesSpec.T_CPU_7_B_only_pushed`, `NesSpec.T_CPU_7_entry`, `NesSpec.T_CPU_7_hijack`, `NesSpec.T_CPU_7_nmi_taken`
-  - used by: `NesSpec.T_CPU_7_nmi_latency_edge`, `NesSpec.T_CPU_7_nmi_latency_mid`, `NesSpec.nmi_latency`
+  - used by: `NesSpec.T_CPU_7_nmi_latency_edge`, `NesSpec.T_CPU_7_nmi_latency_mid`, `NesSpec.nmi_stays_pending_until_served`
 - `NesSpec.T_CPU_7_nmi_latency_edge` — NesSpec/SECONDARY_SPECS/Interrupts.lean
   - uses: `NesSpec.T_CPU_7_B_only_pushed`, `NesSpec.T_CPU_7_entry`, `NesSpec.T_CPU_7_hijack_mid`, `NesSpec.T_CPU_7_nmi_latency`, `NesSpec.T_CPU_7_nmi_latency_mid`, `NesSpec.runSched_add`, `NesSpec.runSched_const`
-  - used by: `NesSpec.interrupt_wiring`
+  - used by: `NesSpec.interrupt_lines_wired_as_on_console`
 - `NesSpec.T_CPU_7_nmi_latency_mid` — NesSpec/SECONDARY_SPECS/Interrupts.lean
   - uses: `NesSpec.T_CPU_7_B_only_pushed`, `NesSpec.T_CPU_7_entry`, `NesSpec.T_CPU_7_nmi_latency`
   - used by: `NesSpec.T_CPU_7_nmi_latency_edge`
@@ -172,37 +172,37 @@ A spec is PRIMARY when no other spec's proof uses it, SECONDARY otherwise.
   - used by: `NesSpec.T_CPU_7_nmi_latency`
 - `NesSpec.T_PPU_5_retrigger` — NesSpec/SECONDARY_SPECS/FrameEndSignal.lean
   - uses: no other spec
-  - used by: `NesSpec.frame_end_interrupt`
+  - used by: `NesSpec.frame_end_interrupt_fires_as_on_chip`
 - `NesSpec.T_REF_3_roundtrip` — NesSpec/SECONDARY_SPECS/SaveStates.lean
   - uses: no other spec
-  - used by: `NesSpec.save_states`
+  - used by: `NesSpec.save_then_load_restores_state`
 - `NesSpec.T_REF_4_script_prefix` — NesSpec/SECONDARY_SPECS/Replay.lean
   - uses: no other spec
-  - used by: `NesSpec.replay`
+  - used by: `NesSpec.runs_are_determined_by_inputs`
 - `NesSpec.T_SYS_2_machine` — NesSpec/SECONDARY_SPECS/SpriteCopy.lean
   - uses: no other spec
-  - used by: `NesSpec.sprite_memory_copy`
+  - used by: `NesSpec.sprite_copy_finishes_in_513_or_514_cycles`
 - `NesSpec.T_SYS_3_frame` — NesSpec/SECONDARY_SPECS/ClockAndFrames.lean
   - uses: no other spec
-  - used by: `NesSpec.clocks_and_frames`
+  - used by: `NesSpec.clocks_stay_in_step_and_count_frames`
 - `NesSpec.T_SYS_4_cpu_projection_mem` — NesSpec/SECONDARY_SPECS/InterruptWiring.lean
   - uses: `NesSpec.T_SYS_4_step_cpu`, `NesSpec.runSched_add`
-  - used by: `NesSpec.interrupt_wiring`
+  - used by: `NesSpec.interrupt_lines_wired_as_on_console`
 - `NesSpec.T_SYS_4_step_cpu` — NesSpec/SECONDARY_SPECS/InterruptWiring.lean
   - uses: no other spec
-  - used by: `NesSpec.T_SYS_4_cpu_projection_mem`, `NesSpec.cartridge_reads`, `NesSpec.interrupt_wiring`
+  - used by: `NesSpec.T_SYS_4_cpu_projection_mem`, `NesSpec.cartridge_reads_return_original_bytes`, `NesSpec.interrupt_lines_wired_as_on_console`
 - `NesSpec.Triple_loop` — NesSpec/SECONDARY_SPECS/ProgramReasoning.lean
   - uses: no other spec
-  - used by: `NesSpec.program_reasoning_rules`
+  - used by: `NesSpec.program_proof_rules_are_sound`
 - `NesSpec.Triple_seq` — NesSpec/SECONDARY_SPECS/ProgramReasoning.lean
   - uses: no other spec
-  - used by: `NesSpec.example_programs`
+  - used by: `NesSpec.example_programs_are_correct`
 - `NesSpec.cart_bus` — NesSpec/SECONDARY_SPECS/CartridgeBus.lean
   - uses: no other spec
-  - used by: `NesSpec.cartridge_reads`, `NesSpec.cartridge_reads_stay_in_bounds`
+  - used by: `NesSpec.cartridge_reads_return_original_bytes`, `NesSpec.cartridge_reads_stay_in_bounds`
 - `NesSpec.clear_phase` — NesSpec/SECONDARY_SPECS/Sprites.lean
   - uses: no other spec
-  - used by: `NesSpec.sprite_selection`
+  - used by: `NesSpec.sprite_search_picks_first_eight_on_line`
 - `NesSpec.hj_quiet_run` — NesSpec/SECONDARY_SPECS/Interrupts.lean
   - uses: no other spec
   - used by: `NesSpec.T_CPU_7_hijack_mid`
@@ -211,14 +211,14 @@ A spec is PRIMARY when no other spec's proof uses it, SECONDARY otherwise.
   - used by: `NesSpec.cycle_model_matches_instruction_model`
 - `NesSpec.runFrame_steps` — NesSpec/SECONDARY_SPECS/FrameRunner.lean
   - uses: no other spec
-  - used by: `NesSpec.cartridge_reads`
+  - used by: `NesSpec.cartridge_reads_return_original_bytes`
 - `NesSpec.runSched_add` — NesSpec/SECONDARY_SPECS/Interrupts.lean
   - uses: no other spec
-  - used by: `NesSpec.T_CPU_7_hijack_mid`, `NesSpec.T_CPU_7_nmi_latency_edge`, `NesSpec.T_SYS_4_cpu_projection_mem`, `NesSpec.interrupt_masking`, `NesSpec.nmi_latency`
+  - used by: `NesSpec.T_CPU_7_hijack_mid`, `NesSpec.T_CPU_7_nmi_latency_edge`, `NesSpec.T_SYS_4_cpu_projection_mem`, `NesSpec.masked_interrupt_requests_never_taken`, `NesSpec.nmi_stays_pending_until_served`
 - `NesSpec.runSched_const` — NesSpec/SECONDARY_SPECS/Interrupts.lean
   - uses: no other spec
-  - used by: `NesSpec.T_CPU_7_nmi_latency_edge`, `NesSpec.nmi_latency`
+  - used by: `NesSpec.T_CPU_7_nmi_latency_edge`, `NesSpec.nmi_stays_pending_until_served`
 - `NesSpec.run_rom` — NesSpec/SECONDARY_SPECS/ReadOnlyCartridge.lean
   - uses: no other spec
-  - used by: `NesSpec.cartridge_reads`, `NesSpec.game_cannot_change_its_cartridge`
+  - used by: `NesSpec.cartridge_reads_return_original_bytes`, `NesSpec.game_cannot_change_its_cartridge`
 

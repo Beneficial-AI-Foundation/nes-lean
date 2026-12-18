@@ -3,6 +3,48 @@
 A formally verified NES emulator in Lean 4. The emulator is a pure state machine; the
 product is the native binary Lean's C backend produces from it.
 
+## What is verified
+
+```mermaid
+flowchart LR
+  subgraph verified["Verified side: checked Lean proofs"]
+    engine["Lean engine, SRC/LEAN/CODE/Nes<br/>Nes.stepCycle (one processor cycle of the console)<br/>and what it calls: processor, picture chip, sound chip,<br/>bus, cartridges; the cartridge loader"]
+    specs["Specs, SRC/LEAN/SPEC<br/>40 user-facing specs in specs.csv:<br/>Privacy & Security 2, Stability 2, Correctness 36<br/>plus the helper specs their proofs use"]
+    specs -- "state facts about" --> engine
+  end
+  subgraph trusted["Not verified: trusted"]
+    cli["SRC/LEAN/CODE/Main.lean<br/>the nes command line: options, reads the game file,<br/>writes the frame, hash and audio files"]
+    players["Players: nes-play (SDL3, C)<br/>and the browser player (WebAssembly, JavaScript)"]
+    tools["Lean compiler, C backend and runtime;<br/>C compiler; Emscripten"]
+    os["Operating system, hardware, browser"]
+  end
+  cli -- "calls" --> engine
+  players -- "call" --> engine
+```
+
+The proofs are about the Lean definitions of the engine. The rest of the picture is trusted:
+the code that reads and writes files, opens windows and plays sound, the compilers that turn
+the Lean into a binary, and the system that runs it. Each guarantee is one of three kinds:
+
+- **Proved.** A spec in `SRC/LEAN/SPEC` with a proof in `SRC/LEAN/PROOF` that Lean checks and
+  that uses only the three standard axioms (`propext`, `Classical.choice`, `Quot.sound`).
+  [`specs.csv`](specs.csv) lists the 40 user-facing ones in plain English. Theorems whose
+  proofs use `bv_decide` add an axiom of their own and are not counted.
+- **True by construction.** Facts that follow from how the engine is written, not from a spec.
+  The engine is made of pure Lean functions, with no `IO` in their types, so what it computes
+  depends only on its inputs and it cannot open a file or a network connection itself. Lean
+  accepts a function that is not `partial` only with a termination argument, so every engine
+  function terminates. The repository forbids `IO`, `partial`, `unsafe` and `panic!` under
+  `CODE/Nes` (checked by review, not by CI).
+- **Not covered.** Everything else, including the command line, the players, and the parts of
+  the engine no spec talks about (for example the PNG encoder). Each category README lists its
+  open obligations: [Privacy & Security](SRC/LEAN/SPEC/NesSpec/SPECS_FOR_HUMANS/PrivacyAndSecurity/README.md),
+  [Stability](SRC/LEAN/SPEC/NesSpec/SPECS_FOR_HUMANS/Stability/README.md),
+  [Correctness](SRC/LEAN/SPEC/NesSpec/SPECS_FOR_HUMANS/Correctness/README.md). No spec is about
+  privacy yet, and that a malformed game file cannot crash the emulator is not proved.
+  `lake test` runs nestest, blargg's test ROMs and SingleStepTests cases against the
+  emulator; tests are not proofs.
+
 ## Layout
 
 `SRC/LEAN` is the Lake project, in three layers:
@@ -11,7 +53,7 @@ product is the native binary Lean's C backend produces from it.
   (`CODE/Play*`). It imports neither SPEC nor PROOF, and the executables are built from it alone.
 - `SPEC/` — what is proved: every guarantee is a named `def … : Prop` in `NesSpec`, with a
   plain-English description. The ones meant for users are in `SPEC/NesSpec/SPECS_FOR_HUMANS/`
-  (Security, Privacy, Stability, Correctness, each with a README of what is and is not proved);
+  (Privacy & Security, Stability, Correctness, each with a README of what is and is not proved);
   the helper specs are in `SPEC/NesSpec/SECONDARY_SPECS/`.
 - `PROOF/` — the proofs (modules `PROOF.NesProofs.*`); the theorem `NesProofs.<name>` proves
   `NesSpec.<name>`.
@@ -29,7 +71,8 @@ spec-graph tool in `SRC/TOOLS`. Run every `lake` command below in `SRC/LEAN`.
 ## Requirements
 
 - [elan](https://github.com/leanprover/elan); the toolchain is pinned in `SRC/LEAN/lean-toolchain`
-  (Lean v4.36.0) and installed automatically on first build.
+  (Lean v4.36.0) and installed automatically on first build. `lean-toolchain` at the repository
+  root is a copy of it; CI fails if the two differ.
 - `git` and `bash` for fetching test data.
 
 ## Build
@@ -49,6 +92,23 @@ executable (compiled with `-O3`) at `SRC/LEAN/.lake/build/bin/nes`.
 
 `nes run <rom.nes>` runs a ROM headless (PNG/PPM frames, frame hashes, WAV audio, scripted
 input); `nes --help` lists the options.
+
+## Free games to try
+
+No game is included. These NES homebrew games are free software, released by their authors
+with their source code; download them from the authors' pages:
+
+- **nes15** by Mathew Brenaman (2011), the Fifteen Puzzle. BSD-style licence (in the game's
+  `LICENSE` file). It is in the test-ROM collection
+  [christopherpow/nes-test-roms](https://github.com/christopherpow/nes-test-roms/tree/95d8f621ae55cee0d09b91519a8989ae0e64753b/nes15-1.0.0)
+  that `SRC/scripts/fetch-testdata.sh` fetches, and it is the browser player's built-in demo.
+- **Thwaite** by Damian Yerrick, a missile-defence game. GNU GPL version 3 or later (some
+  library files under a zlib-like licence). [pinobatch/thwaite-nes](https://github.com/pinobatch/thwaite-nes/releases)
+  (`thwaite.nes`), also on <https://pineight.com/nes/>.
+- **Concentration Room** by Damian Yerrick, a card-matching game. GNU GPL version 3 or later,
+  with an exception that allows copying the unmodified `.nes` file without the source.
+  [pinobatch/croom-nes](https://github.com/pinobatch/croom-nes/releases) (`croom.nes`), also
+  on <https://pineight.com/nes/>.
 
 ## Release builds
 

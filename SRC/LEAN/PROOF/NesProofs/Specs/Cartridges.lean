@@ -15,8 +15,8 @@ namespace NesProofs
 
 theorem valid_files_load : NesSpec.valid_files_load := @Nes.Cart.valid_files_load
 
-theorem cartridge_reads : NesSpec.cartridge_reads := by
-  unfold NesSpec.cartridge_reads
+theorem cartridge_reads_return_original_bytes : NesSpec.cartridge_reads_return_original_bytes := by
+  unfold NesSpec.cartridge_reads_return_original_bytes
   exact ⟨@Nes.Cart.Cart.run_cpuRead_prg_nrom,
     @Nes.Cart.Cart.run_ppuRead_chr_nrom,
     @Nes.Cart.Cart.run_cpuRead_prg,
@@ -28,16 +28,16 @@ theorem cartridge_reads : NesSpec.cartridge_reads := by
     @Nes.Cart.Nrom.nrom_prg_linear,
     @Nes.Cart.Mmc3.prgOffset_fixed_last⟩
 
-theorem mmc1_chip : NesSpec.mmc1_chip := by
-  unfold NesSpec.mmc1_chip
+theorem mmc1_loads_registers_one_bit_per_write : NesSpec.mmc1_loads_registers_one_bit_per_write := by
+  unfold NesSpec.mmc1_loads_registers_one_bit_per_write
   exact ⟨@Nes.Cart.Mmc1.T_CART_3_commit,
     @Nes.Cart.Mmc1.T_CART_3_reset,
     @Nes.Cart.Mmc1.T_CART_3_commit_frame,
     @Nes.Cart.Mmc1.T_CART_3_reset_frame,
     ⟨@Nes.Cart.Mmc1.regWriteAt_eq_regWrite, @Nes.Cart.Mmc1.regWriteAt_consecutive⟩⟩
 
-theorem mmc3_chip : NesSpec.mmc3_chip := by
-  unfold NesSpec.mmc3_chip
+theorem mmc3_line_counter_follows_sharp_revision : NesSpec.mmc3_line_counter_follows_sharp_revision := by
+  unfold NesSpec.mmc3_line_counter_follows_sharp_revision
   exact ⟨@Nes.Cart.Mmc3.T_CART_4_fires,
     @Nes.Cart.Mmc3.T_CART_4_reload,
     @Nes.Cart.Mmc3.T_CART_4_decrement,

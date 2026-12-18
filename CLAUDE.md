@@ -80,7 +80,8 @@ tasks may overlap on them in one wave:
 
 - umbrella modules: `SRC/LEAN/CODE/Nes.lean`, `SPEC/NesSpec.lean`, `PROOF/NesProofs.lean`,
   `PROOF/NesProofs/Specs.lean`;
-- a group file `SPEC/NesSpec/SPECS_FOR_HUMANS/<Category>/<Group>.lean` and its proof file
+- a group file `SPEC/NesSpec/SPECS_FOR_HUMANS/<Category>/<Group>.lean` (`<Category>` is
+  `PrivacyAndSecurity`, `Stability` or `Correctness`) and its proof file
   `PROOF/NesProofs/Specs/<Group>.lean`, when the tasks edit different PRIMARY specs in it;
 - the test registries `Test/Main.lean` and `Test/Axioms.lean`.
 

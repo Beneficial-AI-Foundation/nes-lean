@@ -9,23 +9,23 @@ import SPEC.NesSpec.SPECS_FOR_HUMANS.Correctness.Sound
 
 namespace NesProofs
 
-theorem sample_channel : NesSpec.sample_channel := by
-  unfold NesSpec.sample_channel
+theorem sample_channel_reads_its_length_then_stops : NesSpec.sample_channel_reads_its_length_then_stops := by
+  unfold NesSpec.sample_channel_reads_its_length_then_stops
   exact ⟨@Nes.Apu.Proofs.T_APU_3_wrap,
     @Nes.Apu.Proofs.T_APU_3_length,
     @Nes.Apu.Proofs.T_APU_3_loop,
     @Nes.Apu.Proofs.T_APU_3_irq,
     @Nes.Apu.Proofs.T_APU_3_stall⟩
 
-theorem frame_sequencer : NesSpec.frame_sequencer := by
-  unfold NesSpec.frame_sequencer
+theorem frame_sequencer_clocks_on_documented_cycles : NesSpec.frame_sequencer_clocks_on_documented_cycles := by
+  unfold NesSpec.frame_sequencer_clocks_on_documented_cycles
   exact ⟨@Nes.Apu.Proofs.T_APU_1_four_step,
     @Nes.Apu.Proofs.T_APU_1_five_step,
     @Nes.Apu.Proofs.T_APU_1_irq,
     @Nes.Apu.Proofs.T_APU_1_immediate⟩
 
-theorem tone_and_noise_channels : NesSpec.tone_and_noise_channels := by
-  unfold NesSpec.tone_and_noise_channels
+theorem tone_and_noise_units_behave_as_documented : NesSpec.tone_and_noise_units_behave_as_documented := by
+  unfold NesSpec.tone_and_noise_units_behave_as_documented
   exact ⟨@Nes.Apu.Proofs.lengthTable_values,
     @Nes.Apu.Proofs.length_halt,
     @Nes.Apu.Proofs.envelope_decay,
@@ -34,8 +34,8 @@ theorem tone_and_noise_channels : NesSpec.tone_and_noise_channels := by
     @Nes.Apu.Proofs.pulse2_negate_twos_complement,
     @Nes.Apu.Proofs.noise_lfsr_period⟩
 
-theorem mixing : NesSpec.mixing := by
-  unfold NesSpec.mixing
+theorem mixing_levels_follow_documented_formula : NesSpec.mixing_levels_follow_documented_formula := by
+  unfold NesSpec.mixing_levels_follow_documented_formula
   exact ⟨@Nes.Apu.Proofs.T_APU_2_mono_p1,
     @Nes.Apu.Proofs.T_APU_2_mono_p2,
     @Nes.Apu.Proofs.T_APU_2_mono_t,
@@ -46,13 +46,13 @@ theorem mixing : NesSpec.mixing := by
     @Nes.Apu.Proofs.T_APU_2_pulseTable_err,
     @Nes.Apu.Proofs.T_APU_2_tndTable_err⟩
 
-theorem runtime_tables : NesSpec.runtime_tables :=
+theorem emulator_mixing_tables_hold_documented_levels : NesSpec.emulator_mixing_tables_hold_documented_levels :=
   @Nes.Apu.Proofs.mixSample_runtime_tables
 
-theorem sample_formula : NesSpec.sample_formula :=
+theorem mixing_function_never_overflows : NesSpec.mixing_function_never_overflows :=
   @Nes.Apu.Proofs.mixSample_formula
 
-theorem sample_wiring : NesSpec.sample_wiring :=
+theorem output_sample_mixes_all_five_channels : NesSpec.output_sample_mixes_all_five_channels :=
   @Nes.Apu.Proofs.mixSample_wiring
 
 end NesProofs

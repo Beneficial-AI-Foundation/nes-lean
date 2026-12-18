@@ -1,15 +1,27 @@
 name: Release
 
-# Build the native emulator binary for each supported platform and attach it to
-# the GitHub Release. Triggered by pushing a version tag (e.g. `v0.1.0`), or
-# manually. The existing CI (ci.yml) and web player (pages.yml) are unchanged.
+# Build the headless emulator binary (`nes`) for each supported platform and attach it
+# to the GitHub Release. Triggered by pushing a version tag (e.g. `v0.1.0`), or manually
+# with `tag` set to an existing tag (the sources built are that tag's, the workflow file
+# is the one on the ref the run was dispatched from). The live window `nes-play` needs
+# SDL3 and is not part of the release (build it from source); the browser player is
+# published separately by pages.yml.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to build and publish to (e.g. v0.1.0-poc.5)"
+        required: true
+        type: string
 
 permissions:
   contents: write
+
+env:
+  # Tag push: the pushed tag. Manual dispatch: the `tag` input.
+  RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
 
 jobs:
   build:
@@ -23,13 +35,28 @@ jobs:
           # macOS; the browser player is shipped separately via GitHub Pages.
           - os: ubuntu-latest
             target: linux-x86_64
-          - os: macos-14          # Apple silicon
+          - os: macos-15          # Apple silicon (macos-14 is no longer supported)
             target: macos-arm64
-          - os: macos-13          # Intel
+          - os: macos-15-intel    # Intel (the macos-13 image has been retired)
             target: macos-x86_64
+          - os: windows-latest
+            target: windows-x86_64
     runs-on: ${{ matrix.os }}
     steps:
+      - name: Check the tag name
+        shell: bash
+        run: |
+          case "$RELEASE_TAG" in
+            v[0-9]*) ;;
+            *) echo "refusing tag '$RELEASE_TAG': expected v<digit>..." >&2; exit 1 ;;
+          esac
+          if ! printf '%s' "$RELEASE_TAG" | grep -Eq '^[A-Za-z0-9._-]+$'; then
+            echo "refusing tag '$RELEASE_TAG': unexpected characters" >&2; exit 1
+          fi
+
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
 
       # elan + the toolchain pinned in lean-toolchain, with the .lake cache.
       # `nes` is the headless emulator; it needs no SDL3.
@@ -42,42 +69,14 @@ jobs:
           build-args: "nes"
           use-github-cache: true
 
-      # The live window `nes-play` needs SDL3 (a system dependency). Install it
-      # where it is packaged (Homebrew on macOS; apt on Linux, which only carries
-      # libsdl3-dev on newer releases). This is best-effort: if SDL3 is not
-      # available the release still ships the headless `nes` binary.
-      - name: Install SDL3 (best effort, for the optional GUI player)
-        shell: bash
-        run: |
-          if [ "$RUNNER_OS" = "macOS" ]; then
-            brew install sdl3 pkg-config || true
-          else
-            sudo apt-get update || true
-            sudo apt-get install -y libsdl3-dev pkg-config || true
-          fi
-
-      - name: Build nes-play if SDL3 is available
-        shell: bash
-        working-directory: SRC/LEAN
-        run: |
-          if pkg-config --exists sdl3 2>/dev/null; then
-            echo "SDL3 found; building nes-play"
-            lake build nes-play
-            echo "HAVE_NESPLAY=1" >> "$GITHUB_ENV"
-          else
-            echo "SDL3 not available on this runner; shipping the headless nes binary only"
-          fi
-
       - name: Package
+        if: runner.os != 'Windows'
         shell: bash
         run: |
-          ver="${GITHUB_REF_NAME:-dev}"
+          ver="$RELEASE_TAG"
           name="nes-lean-${ver}-${{ matrix.target }}"
           mkdir -p "dist/${name}"
           cp SRC/LEAN/.lake/build/bin/nes "dist/${name}/"
-          if [ "${HAVE_NESPLAY:-}" = "1" ]; then
-            cp SRC/LEAN/.lake/build/bin/nes-play "dist/${name}/"
-          fi
           cp README.md LICENSE "dist/${name}/" 2>/dev/null || true
           cat > "dist/${name}/RELEASE.txt" <<EOF
           nes-lean ${ver} (${{ matrix.target }})
@@ -85,14 +84,41 @@ jobs:
           nes        headless NES emulator. Run a ROM: ./nes run <rom.nes>
                      (PNG/PPM frames, frame hashes, WAV audio, scripted input).
                      ./nes --help lists the options.
-          nes-play   live window (keyboard + sound), present only when this build
-                     found SDL3. It needs the SDL3 runtime library installed
-                     (brew install sdl3, or libsdl3-dev / your distro's SDL3 package).
+                     ./nes --version prints the version of this program.
 
-          The in-browser player is published separately to GitHub Pages.
+          Test ROMs: blargg's instr_test-v5/all_instrs.nes stops at test 3, "AB ATX #n".
+          This is deliberate. Real chips do not agree on that unofficial opcode
+          (\$AB, ATX/LXA immediate), and the emulator follows the SingleStepTests
+          reference for it (A and X := (A | \$EE) & operand), where blargg's test
+          expects A and X := operand. The official instructions are not affected.
+
+          The live window with keyboard and sound (nes-play, which needs SDL3) is not
+          part of this download; build it from source (README.md, "Play"), or use the
+          browser player, which is published separately to GitHub Pages.
+
+          No game ROMs are included. Use ROMs you have the right to use.
           EOF
           tar -C dist -czf "${name}.tar.gz" "${name}"
           shasum -a 256 "${name}.tar.gz" > "${name}.tar.gz.sha256"
+
+      # Windows: same layout as SRC/packaging/windows/release.ps1 (bin\nes.exe, LICENSE,
+      # the platform README), as a .zip plus a .sha256. The offline pinned-deps build and
+      # test run of that script is not repeated here; this ships the `nes` built above.
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ver = $env:RELEASE_TAG
+          $name = "nes-lean-$ver-windows-x86_64"
+          $stage = Join-Path "dist" $name
+          New-Item -ItemType Directory -Force (Join-Path $stage "bin") | Out-Null
+          Copy-Item "SRC/LEAN/.lake/build/bin/nes.exe" (Join-Path $stage "bin")
+          Copy-Item "LICENSE" $stage -ErrorAction SilentlyContinue
+          Copy-Item "SRC/packaging/windows/README.txt" $stage -ErrorAction SilentlyContinue
+          Set-Content -Path (Join-Path $stage "RELEASE.txt") -Value "nes-lean $ver (windows-x86_64). See README.txt: bin\nes.exe run <rom.nes>, bin\nes.exe --help, bin\nes.exe --version."
+          Compress-Archive -Path $stage -DestinationPath "$name.zip"
+          $hash = (Get-FileHash -Algorithm SHA256 "$name.zip").Hash.ToLower()
+          Set-Content -NoNewline -Path "$name.zip.sha256" -Value "$hash  $name.zip`n"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -100,10 +126,14 @@ jobs:
           path: |
             nes-lean-*.tar.gz
             nes-lean-*.tar.gz.sha256
+            nes-lean-*.zip
+            nes-lean-*.zip.sha256
 
   release:
     name: publish release
     needs: build
+    # Publish whatever platforms built, even if one failed; skip only if cancelled.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -112,10 +142,15 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      # Creates the release for the tag if missing; replaces same-named assets if present.
       - name: Attach binaries to the release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.RELEASE_TAG }}
           files: |
             dist/nes-lean-*.tar.gz
             dist/nes-lean-*.tar.gz.sha256
+            dist/nes-lean-*.zip
+            dist/nes-lean-*.zip.sha256
+          fail_on_unmatched_files: true
           generate_release_notes: true
