@@ -392,21 +392,23 @@ static void schedule(void) {
   if (session && !paused) {
     uint64_t now = now_ns();
     ms = next_ns > now ? (int)((next_ns - now) / 1000000) : 0;
+    /* Never 0: Tk redraws the window when no event is waiting, and a timer that is always due
+       would keep it from ever doing so on a computer that only just keeps up. */
     if (ms < 1) ms = 1;
     if (ms > 16) ms = 16;
-    if (next_ns <= now) ms = 0;
   }
   timer = Tcl_CreateTimerHandler(ms, tick, NULL);
 }
 
-/* Frames are due every 1/60.0988 s by the clock; at most 4 at a time, then the schedule restarts. */
+/* Frames are due every 1/60.0988 s by the clock; at most 2 at a time, then the schedule restarts (a
+ * computer that is too slow plays the game more slowly instead of not answering). */
 static void tick(void *data) {
   (void)data;
   timer = NULL;
   if (session && !paused) {
     uint64_t now = now_ns();
     int ran = 0;
-    while (now >= next_ns && ran < 4) {
+    while (now >= next_ns && ran < 2) {
       run_frame();
       next_ns += FRAME_NS;
       ran++;

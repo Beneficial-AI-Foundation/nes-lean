@@ -99,8 +99,12 @@ proc toggle_pause {} {
     set on [nes_pause [expr {![nes_pause]}]]
     .c delete paused
     if {$on} {
-        .c create text [expr {128 * $::size}] [expr {120 * $::size}] -text "Paused" -fill white \
-            -font [list Helvetica [expr {max(14, 9 * $::size)}] bold] -tags paused
+        set item [.c create text [expr {128 * $::size}] [expr {120 * $::size}] -text "Paused" -fill white \
+            -font [list Helvetica [expr {max(14, 9 * $::size)}] bold] -tags paused]
+        lassign [.c bbox $item] x1 y1 x2 y2
+        set pad [expr {4 * $::size}]
+        .c lower [.c create rectangle [expr {$x1 - 2 * $pad}] [expr {$y1 - $pad}] [expr {$x2 + 2 * $pad}] \
+            [expr {$y2 + $pad}] -fill black -outline white -tags paused] $item
     }
     set ::paused_check $on
 }
@@ -111,7 +115,9 @@ proc set_size {n} {
     .c configure -width [expr {256 * $n}] -height [expr {240 * $n}]
     if {[llength [.c find withtag start]]} { start_screen }
     if {[llength [.c find withtag paused]]} {
-        .c coords paused [expr {128 * $n}] [expr {120 * $n}]
+        .c delete paused
+        nes_pause 0
+        toggle_pause
     }
 }
 
@@ -170,15 +176,16 @@ if {$system ne "aqua"} { .menu.help add command -label "About LeanNES" -accelera
 .menu add cascade -label "Help" -menu .menu.help
 . configure -menu .menu
 
-# Keys. The buttons of the pad go to the emulator; `break` keeps Tab from moving the keyboard focus.
-bind .c <KeyPress> {
+# Keys, on the window's own tag so that they arrive wherever the focus is inside it. The buttons of the
+# pad go to the emulator; `break` keeps Tab from moving the keyboard focus.
+bind . <KeyPress> {
     if {[nes_key %K 1]} break
     switch -- %K {
         p - P { if {[nes_pause] || [llength [.c find withtag start]] == 0} toggle_pause }
         r - R { nes_reset }
     }
 }
-bind .c <KeyRelease> { if {[nes_key %K 0]} break }
+bind . <KeyRelease> { if {[nes_key %K 0]} break }
 bind . <FocusOut> { nes_release_all }
 bind . <$mod-o> { open_game; break }
 bind . <$mod-O> { open_game; break }
@@ -186,7 +193,6 @@ if {$system ne "aqua"} {
     bind . <$mod-q> exit
     bind . <F1> about
 }
-bind . <FocusIn> { focus .c }
 
 wm protocol . WM_DELETE_WINDOW exit
 proc bgerror {message} { puts stderr "LeanNES: $message\n$::errorInfo" }
