@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=LeanNES
+GenericName=NES emulator
+Comment=Play NES games in an emulator written and proved in Lean
+Exec=leannes %f
+TryExec=leannes
+Icon=leannes
+Terminal=false
+Categories=Game;Emulator;
+Keywords=NES;emulator;Nintendo;games;
+MimeType=application/x-nes-rom;
+StartupNotify=false

@@ -4,7 +4,7 @@ open System Lake DSL
 
 package nes where
   testDriver := "Test"
-  version := v!"0.1.0"
+  version := v!"1.0.0"
 
 /-! ## Layout (SRC/LEAN)
 

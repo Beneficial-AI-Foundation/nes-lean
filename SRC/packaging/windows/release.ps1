@@ -1,91 +1,113 @@
 <#
-nes-lean (the headless emulator `nes`) release for Windows x86_64, offline and reproducible.
-  powershell -NoProfile -ExecutionPolicy Bypass -File SRC\packaging\windows\release.ps1 -Deps <dir> -Out <dir>
-The same checks as the Linux and macOS builds. -Deps holds the Lean Windows release and the
-embeddable Python named in veriapps-build.toml ([platform.windows-x86_64]); nothing else is
-needed beyond Windows itself. SOURCE_DATE_EPOCH must be set. No ROM is built in or shipped.
+.SYNOPSIS
+  Build LeanNES-windows-x86_64.zip (LeanNES.exe, and the command-line emulator nes.exe) from pinned sources,
+  without network access. No game is built in or shipped.
+
+.DESCRIPTION
+  -Deps holds the files that veriapps-build.toml names for Windows, in this folder or one folder below. Their
+  SHA-256 is checked. Everything is unpacked and built in -Work, which is wiped first: MSYS2 with its C compiler,
+  Lean, Python and Tcl/Tk. Nothing is installed on the computer. Tcl writes down where it was installed, so the
+  same -Work gives the same bytes.
+
+  Adapted from LeanEdit (https://github.com/metegmark), Copyright (c) 2026 metegmark, MIT licence (the terms are
+  those in LICENSE).
+
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File SRC\packaging\windows\release.ps1 -Deps C:\deps -Out C:\out
 #>
 param(
     [Parameter(Mandatory = $true)] [string] $Deps,
-    [Parameter(Mandatory = $true)] [string] $Out
+    [Parameter(Mandatory = $true)] [string] $Out,
+    [string] $Work = 'C:\lnes',
+    [int] $Jobs = 4
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$Output = 'nes-lean-windows-x86_64.zip'
-# Keep in sync with veriapps-build.toml.
-$Pinned = @{
-    'lean-4.36.0-windows.zip'        = '5af5f955df6cfe37082d71c56c7d47fe620faa9f59e14b917b43976c08dc676b'
-    'python-3.12.10-embed-amd64.zip' = '4acbed6dd1c744b0376e3b1cf57ce906f9dc9e95e68824584c8099a63025a3c3'
-}
-$Root = (Resolve-Path (Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) '..\..\..')).Path
-$Project = Join-Path $Root 'SRC\LEAN'
+$Source = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)))
 $Deps = (Resolve-Path $Deps).Path
 New-Item -ItemType Directory -Force $Out | Out-Null
 $Out = (Resolve-Path $Out).Path
-if (-not $env:SOURCE_DATE_EPOCH) { throw 'SOURCE_DATE_EPOCH must be set' }
+if (-not $env:SOURCE_DATE_EPOCH) { throw 'Set SOURCE_DATE_EPOCH (the time of the commit, in seconds since 1970).' }
+$env:TZ = 'UTC'
+$env:PYTHONDONTWRITEBYTECODE = '1'
+foreach ($name in 'CFLAGS', 'CPPFLAGS', 'LDFLAGS', 'CC', 'CXX', 'LEAN_PATH', 'LEAN_SYSROOT', 'LEAN_CC', 'LAKE_HOME',
+                  'TCL_LIBRARY', 'TK_LIBRARY') {
+    Remove-Item "Env:$name" -ErrorAction SilentlyContinue
+}
 
-# Native programs may write progress to stderr; only their exit status counts.
 function Invoke-Checked([string] $What, [scriptblock] $Block) {
+    # Programs may write progress to the error output; only their exit status counts.
     $saved = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
-    try { & $Block 2>&1 | ForEach-Object { "$_" } } finally { $ErrorActionPreference = $saved }
+    try { & $Block } finally { $ErrorActionPreference = $saved }
     if ($LASTEXITCODE -ne 0) { throw "$What failed with exit status $LASTEXITCODE" }
 }
 
+Write-Host '==> Checking the sources'
 $Files = @{}
-foreach ($name in $Pinned.Keys) {
-    $path = Join-Path $Deps $name
-    if ((Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash.ToLower() -ne $Pinned[$name]) { throw "wrong sha256: $name" }
-    $Files[$name] = $path
+$Recipe = [IO.File]::ReadAllText((Join-Path $Source 'veriapps-build.toml'))
+foreach ($m in [regex]::Matches($Recipe, 'file = "([^"]+)"\s+sha256 = "([0-9a-f]{64})"(\s+platforms = \["macos-arm64"\])?')) {
+    if ($m.Groups[3].Success) { continue }
+    $name = $m.Groups[1].Value
+    $hit = Get-ChildItem -LiteralPath $Deps -Recurse -Depth 1 -File -Filter $name | Select-Object -First 1
+    if (-not $hit) { throw "Missing $name in $Deps" }
+    $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $hit.FullName).Hash.ToLower()
+    if ($hash -ne $m.Groups[2].Value) { throw "Wrong SHA-256 of ${name}: $hash" }
+    $Files[$name] = $hit.FullName
+}
+function Find-Source([string] $Pattern) {
+    $name = @($Files.Keys | Where-Object { $_ -like $Pattern })
+    if ($name.Count -ne 1) { throw "$Pattern matches $($name.Count) sources" }
+    return $Files[$name[0]]
 }
 
-# The tools go beside the source tree, in a folder this script makes and removes.
-$Work = Join-Path $Root '.release-work'
+Write-Host "==> Unpacking into $Work"
 if (Test-Path $Work) { Remove-Item -Recurse -Force $Work }
-$Lean = Join-Path $Work 'lean'; $Python = Join-Path $Work 'python'; $Stage = Join-Path $Work 'dist\nes-lean'
-New-Item -ItemType Directory -Force $Lean, $Python, (Join-Path $Stage 'bin') | Out-Null
+New-Item -ItemType Directory -Force $Work | Out-Null
+$Work = (Resolve-Path $Work).Path
+$Base = Find-Source 'msys2-base-*'
+Invoke-Checked 'MSYS2' { & $Base -y "-o$Work" | Out-Null }
+$Msys = Join-Path $Work 'msys64'
+$Packages = Join-Path $Work 'packages'
+New-Item -ItemType Directory -Force $Packages | Out-Null
+foreach ($name in $Files.Keys) { if ($name -like '*.pkg.tar.zst') { Copy-Item $Files[$name] $Packages } }
 $Tar = Join-Path $env:SystemRoot 'System32\tar.exe'
-Invoke-Checked 'Lean unpack' { & $Tar -xf $Files['lean-4.36.0-windows.zip'] -C $Lean --strip-components=1 }
-Invoke-Checked 'Python unpack' { & $Tar -xf $Files['python-3.12.10-embed-amd64.zip'] -C $Python }
-$Py = Join-Path $Python 'python.exe'
-Copy-Item $Py (Join-Path $Python 'python3.exe')   # the name the tests' PNG and WAV cross-checks call
+$Lean = Join-Path $Work 'lean'
+$Python = Join-Path $Work 'python'
+New-Item -ItemType Directory -Force $Lean, $Python | Out-Null
+$LeanZip = Find-Source 'lean-*-windows.zip'
+$PythonZip = Find-Source 'python-*'
+Invoke-Checked 'Lean' { & $Tar -xf $LeanZip -C $Lean --strip-components=1 }
+Invoke-Checked 'Python' { & $Tar -xf $PythonZip -C $Python }
+Copy-Item (Join-Path $Python 'python.exe') (Join-Path $Python 'python3.exe')   # the name the tests' PNG and WAV checks call
 
-# A fixed environment: nothing from the user leaks in.
-$env:TZ = 'UTC'
-$env:PATH = "$Lean\bin;$Python;$env:SystemRoot\System32;$env:SystemRoot"
-foreach ($name in 'CFLAGS', 'CPPFLAGS', 'LDFLAGS', 'CC', 'CXX', 'LEAN_PATH', 'LEAN_SYSROOT', 'LEAN_CC', 'LAKE_HOME') {
-    Remove-Item "Env:$name" -ErrorAction SilentlyContinue
+$env:MSYSTEM = 'CLANG64'
+$env:CHERE_INVOKING = '1'
+$env:MSYS2_PATH_TYPE = 'strict'
+$env:PATH = "$Python;$Msys\clang64\bin;$Msys\usr\bin;$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0"
+$Bash = Join-Path $Msys 'usr\bin\bash.exe'
+function Invoke-Msys([string] $Command) {
+    Invoke-Checked "MSYS2: $Command" { & $Bash --noprofile --norc -c "set -euo pipefail; $Command" }
 }
-$want = (Get-Content (Join-Path $Project 'lean-toolchain')).Trim() -replace '^.*:v', ''
-if (-not ((& "$Lean\bin\lean.exe" --version) -like "*version $want,*")) { throw "the pinned Lean is not $want" }
+function Unix([string] $Path) { return (& $Bash --noprofile --norc -c "cygpath -u '$Path'").Trim() }
+Invoke-Msys "rm -f /var/lib/pacman/sync/*.db*; pacman -U --noconfirm --noprogressbar '$(Unix $Packages)'/*.pkg.tar.zst"
 
-# No sorry and no native_decide anywhere in the Lean sources (as in CI). The VeriApps Challenge
-# (SPEC/Challenge.lean, SPEC/Challenge/) states its claims with sorry by design and is not part
-# of any library; the sorry scan skips it.
-$sources = foreach ($layer in 'CODE', 'SPEC', 'PROOF') { Get-ChildItem (Join-Path $Project $layer) -Recurse -File }
-$challenge = [regex]::Escape((Join-Path $Project 'SPEC\Challenge')) + '(\.lean$|\\)'
-if ($sources | Where-Object { $_.FullName -notmatch $challenge } | Select-String -CaseSensitive -SimpleMatch 'sorry') {
-    throw "'sorry' found in the Lean sources"
-}
-if ($sources | Select-String -CaseSensitive '\bnative_decide\b') { throw "'native_decide' found in the Lean sources" }
+Write-Host '==> Copying the app'
+$Copy = Join-Path $Work 'src'
+robocopy $Source $Copy /MIR /NFL /NDL /NJH /NJS /NP /XD .git .lake build __pycache__ testdata | Out-Null
+if ($LASTEXITCODE -ge 8) { throw "Copying failed ($LASTEXITCODE)" }
+$global:LASTEXITCODE = 0
 
-Push-Location $Project
+Write-Host '==> Tcl/Tk 9.0.4'
+Invoke-Msys "JOBS=$Jobs bash '$(Unix $Copy)/SRC/packaging/windows/tcltk_windows.sh' '$(Unix (Find-Source 'tcl9*'))' '$(Unix (Find-Source 'tk9*'))' '$(Unix $Work)'"
+
+Write-Host '==> Proofs, program and package'
+$Zip = Join-Path $Out 'LeanNES-windows-x86_64.zip'
+Push-Location $Copy
 try {
-    # Build CODE, SPEC and PROOF (every proof is checked) and the executable; fail on a sorry.
-    $log = Invoke-Checked 'lake build' { lake build }
-    $log
-    if ($log -match "declaration uses 'sorry'") { throw 'sorry in the build' }
-    Invoke-Checked 'lake build nes' { lake build nes }
-    Invoke-Checked 'check_axioms.py' { & $Py -I -X utf8 ..\packaging\check_axioms.py ..\..\specs.csv NesProofs PROOF.NesProofs }
-    # The test driver (also the axiom check of Test/Axioms.lean). Suites whose third-party data is
-    # not in the repository report "skipped" offline; CI runs them.
-    Invoke-Checked 'lake test' { lake test }
+    Invoke-Checked 'package.py' {
+        & (Join-Path $Python 'python.exe') -X utf8 SRC\packaging\package.py --toolchain $Lean --tcltk (Join-Path $Work 'tcltk') `
+            --sysroot (Join-Path $Msys 'clang64') --out $Zip
+    }
 } finally { Pop-Location }
-
-# Stage and pack.
-Copy-Item (Join-Path $Project '.lake\build\bin\nes.exe') (Join-Path $Stage 'bin')
-Copy-Item (Join-Path $Root 'LICENSE') $Stage
-Copy-Item (Join-Path $Root 'SRC\packaging\windows\README.txt') $Stage
-Invoke-Checked 'pack_zip.py' { & $Py -I -X utf8 (Join-Path $Root 'SRC\packaging\pack_zip.py') $Stage (Join-Path $Out $Output) }
-Remove-Item -Recurse -Force $Work
-"$((Get-FileHash -Algorithm SHA256 (Join-Path $Out $Output)).Hash.ToLower())  $Output"
+Write-Host "SHA-256 $((Get-FileHash -Algorithm SHA256 -LiteralPath $Zip).Hash.ToLower())  $Zip"

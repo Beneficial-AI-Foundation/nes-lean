@@ -2,3 +2,5 @@
 .lake/
 # test data, fetched by SRC/scripts/fetch-testdata.sh
 /SRC/LEAN/testdata/
+# release builds (SRC/packaging/package.py)
+/build/

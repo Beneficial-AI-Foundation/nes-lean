@@ -73,7 +73,7 @@ def bench (n : Nat) : IO UInt32 := do
 open Nes.Frontend
 
 /-- The release this program belongs to, printed by `nes --version`. Change it with each release. -/
-def version : String := "0.1.0-poc.6"
+def version : String := "1.0.0"
 
 def usage : String :=
 "usage:
