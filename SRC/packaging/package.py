@@ -228,8 +228,9 @@ def stage_linux(options, number):
         shutil.copy(options.tcltk / "lib" / name, tree / "lib")
         run("strip", "--strip-unneeded", tree / "lib" / name)
     copy_resources(options, tree / "share/leannes")
-    shutil.copy(ROOT / "SRC/packaging/linux/leannes.desktop", tree / "share/applications")
-    shutil.copy(ROOT / "assets/icon/leannes.png", tree / "share/icons/hicolor/512x512/apps")
+    # Named after the package (nes-lean), as the .deb installs them; the command is leannes.
+    shutil.copy(ROOT / "SRC/packaging/linux/nes-lean.desktop", tree / "share/applications")
+    shutil.copy(ROOT / "assets/icon/leannes.png", tree / "share/icons/hicolor/512x512/apps/nes-lean.png")
     shutil.copy(ROOT / "SRC/packaging/linux/README.txt", tree / "README.txt")
     copy_licenses(options, tree / "share/licenses/leannes")
     return tree, tree / "bin/leannes", nes

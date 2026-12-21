@@ -12,8 +12,8 @@ wm resizable . 0 0
 set mod [expr {$system eq "aqua" ? "Command" : "Control"}]
 set mod_text [expr {$system eq "aqua" ? "Cmd" : "Ctrl"}]
 
-# The largest whole size that fits the screen, at most 4.
-set size [expr {max(1, min(4, ([winfo screenheight .] - 140) / 240))}]
+# The largest whole size that fits the screen, at most 3 (View > Size has 4).
+set size [expr {max(1, min(3, ([winfo screenheight .] - 140) / 240))}]
 
 image create photo screen -width [expr {256 * $size}] -height [expr {240 * $size}]
 canvas .c -width [expr {256 * $size}] -height [expr {240 * $size}] -highlightthickness 0 -borderwidth 0 \
