@@ -265,6 +265,10 @@ static int (*pcm_prepare)(snd_pcm_t *);
 static snd_pcm_t *pcm;
 static const int16_t silence[RATE / 30];
 
+static void quiet_alsa(const char *file, int line, const char *function, int error, const char *format, ...) {
+  (void)file; (void)line; (void)function; (void)error; (void)format;
+}
+
 static int audio_open(void) {
   void *alsa = dlopen("libasound.so.2", RTLD_NOW | RTLD_LOCAL);
   if (!alsa) return 0;
@@ -275,6 +279,11 @@ static int audio_open(void) {
   *(void **)&pcm_drop = dlsym(alsa, "snd_pcm_drop");
   *(void **)&pcm_prepare = dlsym(alsa, "snd_pcm_prepare");
   if (!pcm_open || !pcm_set_params || !pcm_writei || !pcm_recover || !pcm_drop || !pcm_prepare) return 0;
+  /* ALSA writes its own messages to the terminal, for example on a computer without a sound card;
+     the game then runs silently, which says enough. */
+  int (*set_error_handler)(void (*)(const char *, int, const char *, int, const char *, ...));
+  *(void **)&set_error_handler = dlsym(alsa, "snd_lib_error_set_handler");
+  if (set_error_handler) set_error_handler(quiet_alsa);
   /* stream 0 = playback, mode 1 = do not wait; format 2 = signed 16-bit little-endian,
      access 3 = interleaved; 1 channel; let ALSA convert the rate; 100 ms of buffer. */
   if (pcm_open(&pcm, "default", 0, 1) < 0) return 0;
