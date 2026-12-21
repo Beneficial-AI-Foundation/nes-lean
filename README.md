@@ -1,7 +1,34 @@
-# nes-lean
+# LeanNES
 
-A formally verified NES emulator in Lean 4. The emulator is a pure state machine; the
-product is the native binary Lean's C backend produces from it.
+A NES emulator for your computer, written in Lean 4, with proofs about the console it emulates.
+The emulator is a pure state machine; the app LeanNES shows its picture in a window, plays its
+sound and reads the keyboard as the control pad. (The repository is called nes-lean.)
+
+## Download and start
+
+LeanNES 1.0.0 is for Mac (Apple silicon), Linux and Windows, from VeriApps. Compare the SHA-256 of
+the file you downloaded with the one on the app's page, then install it:
+
+- **Mac:** open `LeanNES-macos-arm64.dmg` and drag LeanNES to Applications, or unzip
+  `LeanNES-macos-arm64.zip` and move LeanNES to Applications. Then open LeanNES like any app.
+- **Linux:** `sudo apt install ./LeanNES-linux-x86_64.deb`, then start LeanNES from the menu or with
+  `leannes`; remove it with `sudo apt remove nes-lean`. Or unpack `LeanNES-linux-x86_64.tar.gz`
+  anywhere and run `LeanNES/bin/leannes`.
+- **Windows:** run `LeanNES-Setup.exe` (it installs for you alone and needs no administrator; remove
+  it in Settings > Apps), then start LeanNES from the Start menu. Or unpack
+  `LeanNES-windows-x86_64.zip` and run `LeanNES\LeanNES.exe`. The files are not signed, so Windows
+  may say "Windows protected your PC": choose "More info", then "Run anyway".
+
+The window opens on a start screen. **No game is included**: open a game file that you have the
+right to use with "Open a Game File…" or File > Open Game (on the Mac you can also drop it on the
+app's icon). The start screen links free homebrew games (see "Free games to try" below).
+
+Keys: arrow keys = control pad, X = A, Z = B, Enter = Start, Tab or right Shift = Select,
+P = pause, R = reset. The Game menu also pauses, resets and turns the sound off; View changes the
+size of the picture. The app does not use the network.
+
+The command-line emulator `nes` comes with the app (`LeanNES/bin/nes` on Linux, `nes.exe` next to
+`LeanNES.exe` on Windows, `LeanNES.app/Contents/MacOS/nes` on the Mac); see "Run" below.
 
 ## What is verified
 
@@ -14,7 +41,7 @@ flowchart LR
   end
   subgraph trusted["Not verified: trusted"]
     cli["SRC/LEAN/CODE/Main.lean<br/>the nes command line: options, reads the game file,<br/>writes the frame, hash and audio files"]
-    players["Players: nes-play (SDL3, C)<br/>and the browser player (WebAssembly, JavaScript)"]
+    players["The app LeanNES: SRC/NATIVE (C, Tcl/Tk; window, keys, sound),<br/>nes-play (SDL3, C) and the browser player (WebAssembly, JavaScript)"]
     tools["Lean compiler, C backend and runtime;<br/>C compiler; Emscripten"]
     os["Operating system, hardware, browser"]
   end
@@ -112,12 +139,16 @@ with their source code; download them from the authors' pages:
 
 ## Release builds
 
-`veriapps-build.toml` is the recipe VeriLib builds the downloads from: the headless `nes` for
-Linux x86_64, macOS on Apple silicon and Windows x86_64. The scripts are in `SRC/packaging`
-(`linux/build-release.sh`, `macos/release.sh`, `windows/release.ps1`). Each one works offline,
-scans for `sorry`, builds CODE, SPEC and PROOF, runs the axiom audit of `specs.csv` and
-`lake test`, and packs an archive that is the same on every run. `nes-play` is not in the
-downloads.
+`veriapps-build.toml` is the recipe VeriLib builds the downloads from: the app LeanNES with the
+command-line emulator `nes`, for Linux x86_64, macOS on Apple silicon and Windows x86_64. The
+scripts are in `SRC/packaging` (`linux/build-release.sh`, `macos/release.sh`,
+`windows/release.ps1`): each builds Tcl/Tk 9.0.4 from its pinned source archive, offline, and calls
+`SRC/packaging/package.py`, which scans for `sorry`, builds CODE, SPEC and PROOF, runs the axiom
+audit of `specs.csv` and `lake test`, compiles the app (the C that Lean makes from
+`CODE.Play.Core` and the emulator, with the window layer `SRC/NATIVE/window.c` and
+`SRC/NATIVE/window.tcl`), runs a small test program through the app and through `nes` and
+compares their pictures, and packs an archive that is the same on every run. No game is built in
+or shipped.
 
 ## Play (live window, keyboard, sound)
 

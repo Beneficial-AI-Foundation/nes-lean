@@ -1,19 +1,20 @@
-nes-lean (Linux x86_64): a formally verified NES emulator written in Lean 4.
+LeanNES (Linux x86_64): a NES emulator written in Lean 4, with proofs about the console it emulates.
 
-  bin/nes      the headless emulator. It needs no libraries beyond the C library.
+  bin/leannes    the app: opens a window. From the .deb: LeanNES in the menu, or the command leannes.
+                 bin/leannes <game.nes> opens that game at once.
+  bin/nes        the command-line emulator, without a window
+  lib/           Tcl/Tk 9.0.4, which draws the window
+  share/         the window script, the menu entry, the icon and the licences
 
-    bin/nes run <rom.nes>     run a ROM without a window: PNG/PPM frames, frame hashes,
-                              WAV audio, scripted controller input
-    bin/nes --help            every option
-    bin/nes --version         the version of this program
+Needs X11 (or Xwayland) and its fonts. Sound goes through ALSA (libasound2) when it is installed;
+without it the games run silently.
 
-Test ROMs: blargg's instr_test-v5/all_instrs.nes stops at test 3, "AB ATX #n". This is
-deliberate. Real chips do not agree on that unofficial opcode ($AB, ATX/LXA immediate), and the
-emulator follows the SingleStepTests reference for it (A and X := (A | $EE) & operand), where
-blargg's test expects A and X := operand. The official instructions are not affected.
+Keys: arrow keys = control pad, X = A, Z = B, Enter = Start, Tab or right Shift = Select,
+P = pause, R = reset. The Game menu also pauses, resets and turns the sound off; the View menu
+changes the size of the picture.
 
-No game ROMs are included. Use ROMs you have the right to use. These NES homebrew games are
-free software, released by their authors with their source code:
+No game is included. Open a game file that you have the right to use. These NES homebrew games are
+free software, released by their authors with their source code (the start screen links them):
 
   nes15 (Mathew Brenaman), the Fifteen Puzzle. BSD-style licence (the game's LICENSE file).
     https://github.com/christopherpow/nes-test-roms/tree/95d8f621ae55cee0d09b91519a8989ae0e64753b/nes15-1.0.0
@@ -22,8 +23,18 @@ free software, released by their authors with their source code:
   Concentration Room (Damian Yerrick), card matching. GNU GPL version 3 or later.
     https://github.com/pinobatch/croom-nes/releases  (croom.nes; also https://pineight.com/nes/)
 
-The live window with keyboard and sound (nes-play, which needs SDL3) is not part of this
-download; build it from source (README.md, "Play"), or use the browser player.
+The command-line emulator nes comes with the app:
+    nes run <game.nes>   run a game without a window: PNG/PPM frames, frame hashes, WAV audio,
+                         scripted controller input
+    nes --help           every option
+
+Test ROMs: blargg's instr_test-v5/all_instrs.nes stops at test 3, "AB ATX #n". This is
+deliberate. Real chips do not agree on that unofficial opcode ($AB, ATX/LXA immediate), and the
+emulator follows the SingleStepTests reference for it (A and X := (A | $EE) & operand), where
+blargg's test expects A and X := operand. The official instructions are not affected.
 
 What is proved about the emulator, and what is not, is listed on its VeriLib certificate and in
-the repository (specs.csv, SRC/LEAN/SPEC).
+the repository (specs.csv, SRC/LEAN/SPEC). The window, the keyboard and the sound around the
+emulator are tested, not proved. The app does not use the network.
+
+NES is a trademark of Nintendo. LeanNES is not made, sponsored or endorsed by Nintendo.

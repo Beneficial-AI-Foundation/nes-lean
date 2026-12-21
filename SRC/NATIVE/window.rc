@@ -1,0 +1,24 @@
+/* The icon and the version of the Windows program. */
+1 ICON "../../assets/icon/leannes.ico"
+
+1 VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+{
+  BLOCK "StringFileInfo"
+  {
+    BLOCK "040904B0"
+    {
+      VALUE "FileDescription", "LeanNES"
+      VALUE "FileVersion", "1.0.0"
+      VALUE "LegalCopyright", "MIT licence. (c) 2026 Beneficial AI Foundation."
+      VALUE "OriginalFilename", "LeanNES.exe"
+      VALUE "ProductName", "LeanNES"
+      VALUE "ProductVersion", "1.0.0"
+    }
+  }
+  BLOCK "VarFileInfo"
+  {
+    VALUE "Translation", 0x409, 1200
+  }
+}
