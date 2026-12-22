@@ -3,6 +3,7 @@ import GUI.Files
 import GUI.Hello
 import GUI.Pad
 import GUI.Pace
+import GUI.Shell
 import GUI.Start
 
 /-!
