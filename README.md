@@ -217,6 +217,10 @@ SRC/scripts/fetch-testdata.sh
 
 Pass `--cpu-only` to skip the ~1.2 GB SingleStepTests set.
 
+If you run blargg's `instr_test-v5/all_instrs.nes` in LeanNES, it stops at test 3, "AB ATX #n". This is
+deliberate: real chips do not agree on that unofficial opcode (`$AB`), and the emulator follows
+SingleStepTests, where blargg's test expects another result. The official instructions are not affected.
+
 ## Repository rules
 
 - No `sorry`, `native_decide`, `partial`, `unsafe`, `panic!` or `IO` under `SRC/LEAN/CODE/Nes/`;

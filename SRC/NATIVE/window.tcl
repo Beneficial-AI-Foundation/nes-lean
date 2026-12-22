@@ -114,7 +114,11 @@ proc toggle_pause {} {
 proc set_size {n} {
     set ::size $n
     nes_size $n
+    # On the Mac a window that cannot be resized by hand keeps its old size when the new one reaches past
+    # the screen, and shows a corner of the picture. So it may be resized while its size changes.
+    if {$::system eq "aqua"} { wm resizable . 1 1 }
     .c configure -width [expr {256 * $n}] -height [expr {240 * $n}]
+    if {$::system eq "aqua"} { update idletasks; wm resizable . 0 0 }
     if {[llength [.c find withtag start]]} { start_screen }
     if {[llength [.c find withtag paused]]} {
         .c delete paused
@@ -188,6 +192,8 @@ bind . <KeyPress> {
     }
 }
 bind . <KeyRelease> { if {[nes_key %K 0]} break }
+# Windows reports the release of the right Shift key as the left one; without this, Select stays pressed.
+if {$system eq "win32"} { bind . <KeyRelease-Shift_L> { nes_key Shift_R 0; break } }
 bind . <FocusOut> { nes_release_all }
 bind . <$mod-o> { open_game; break }
 bind . <$mod-O> { open_game; break }
