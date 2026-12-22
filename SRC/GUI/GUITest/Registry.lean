@@ -107,7 +107,10 @@ def registry : List Case := [
   Main.listing,
   Main.reading,
   Main.selftest,
-  Main.sizes
+  Main.sizes,
+  Main.links,
+  Main.refusedLinks,
+  Main.opener
 ]
 
 end GUITest

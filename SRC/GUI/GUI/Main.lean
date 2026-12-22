@@ -8,11 +8,23 @@ import LeanGtk.Graphics.Png.Decode
 # `leannes`: the program (GUI_PLAN.md section 4, rows 12 and 13)
 
 The only module of the app with `IO`. It reads the command line, carries out the effects of
-`GUI.App` (sound, one folder's names, one file's bytes), and runs the window on lean-gtk's X11
+`GUI.App` (sound, one folder's names, one file's bytes), hands a link to the desktop, and runs the window on lean-gtk's X11
 client. The reference is `main`, `selftest` and the texts of `SRC/NATIVE/window.c`.
 
 It opens the files it is asked for, the sound device, and local connections to the X server. It
-opens no other connection, so not the desktop's message bus either.
+opens no other connection, so not the desktop's message bus either. The only other program it
+starts is the desktop's own for opening an address, `xdg-open` (`open` on macOS), and only for a link
+that the user pressed; what that program and the browser then do is theirs.
+
+## Links
+
+lean-gtk's client without the message bus ignores `Cmd.openURI`. So `program` turns that command into
+an effect of its own, `Fx.openLink`, as `window.tcl` starts `xdg-open`. lean-gtk checks the user's
+gesture only for its own command, not for an effect, so `translate` keeps the rule itself: the command
+must come from a message `.gesture` whose event can press a control, and carry that message's token.
+lean-gtk alone sends that message, once for each real event, and `Start.update` answers it with at
+most one address. The effect goes out in the same step, so no old gesture is used. And the address
+must be one of `links`.
 
 ## A window for each size
 
@@ -131,6 +143,78 @@ def perform : App.Fx → IO (Option Files.Reply)
   | .files (.list ticket) => return some (.listed ticket (← listFolder ticket.directory))
   | .files (.read grant) => return some (.read grant (← readGame grant.source.path))
 
+/-! ## Links -/
+
+/-- Every address that the window can open: the links of the start screen and the one in About. -/
+def links : List String := Start.freeGames.map (·.2) ++ [Start.projectAddress]
+
+/-- Whether an address may be opened: one of `links`, and https. -/
+def mayOpen (address : String) : Bool := links.contains address && address.startsWith "https://"
+
+/-- The desktop's program that opens an address, as in `window.tcl`. -/
+def opener : String := if System.Platform.isOSX then "/usr/bin/open" else "xdg-open"
+
+/-- A started opener: nothing is written to it or read from it. -/
+abbrev Opener := IO.Process.Child { stdin := .null, stdout := .null, stderr := .null }
+
+/-- Start `command` with the address as its one argument, without a shell, in a session of its own,
+and do not wait for it: it may be the browser itself, and goes on when the window is closed. If it
+cannot be started nothing happens.
+
+`started` holds the openers not yet known to have ended. Each call first asks which have, without
+waiting, so that ended ones do not pile up as zombies. A task that waits for each would be simpler,
+but Lean may wait for such a task when the program ends. -/
+def openAddress (started : IO.Ref (List Opener)) (address : String) (command : String := opener) :
+    IO Unit := do
+  let running ← (← started.swap []).filterM fun child => do
+    try return (← child.tryWait).isNone catch _ => return false
+  let new ← try
+      let child ← IO.Process.spawn {
+        cmd := command, args := #[address], setsid := true
+        stdin := .null, stdout := .null, stderr := .null }
+      pure [child]
+    catch _ => pure []
+  started.modify (new ++ running ++ ·)
+
+/-- What the program on a display asks of its effect handler. -/
+inductive Fx where
+  /-- An effect of the app. -/
+  | app (fx : App.Fx)
+  /-- Hand an address to the desktop. Only `translate` makes it, for an address that `mayOpen`. -/
+  | openLink (address : String)
+  deriving DecidableEq
+
+/-- Carry out one effect of `program`, like `perform`. -/
+def carryOut (started : IO.Ref (List Opener)) : Fx → IO (Option Files.Reply)
+  | .app fx => perform fx
+  | .openLink address => do openAddress started address; return none
+
+/-- The token of a message that is a gesture of the user which can press a control. -/
+def gesture : App.Msg → Option UserActivation
+  | .start (.gesture event token) => if Start.canPress event then some token else none
+  | _ => none
+
+/-- A command of the app as one of `program`. `token` is the gesture of the message that led to it.
+A link becomes an effect if it has that token and `mayOpen` its address, and is dropped otherwise.
+No other command changes. -/
+def translate (token : Option UserActivation) : Cmd App.Msg App.Fx → Option (Cmd App.Msg Fx)
+  | .openURI act address =>
+    if token == some act && mayOpen address then some (.app (.openLink address)) else none
+  | .app fx => some (.app (.app fx))
+  | .task job => some (.task job)
+  | .after delay message => some (.after delay message)
+  | .clipboardWrite act text => some (.clipboardWrite act text)
+  | .clipboardRead reply => some (.clipboardRead reply)
+  | .notify act request => some (.notify act request)
+  | .removeNotification act id => some (.removeNotification act id)
+  | .openDialog act request => some (.openDialog act request)
+  | .startDrag act text => some (.startDrag act text)
+  | .focus id => some (.focus id)
+  | .scrollTo id offset animation => some (.scrollTo id offset animation)
+  | .announce text => some (.announce text)
+  | .closeWindow => some .closeWindow
+  | .quit => some .quit
+
 /-! ## The icon -/
 
 /-- `assets/icon/leannes.ico`, the app's icon in several sizes, in hexadecimal: built into the
@@ -182,7 +266,7 @@ structure Model where
   /-- The size has changed, and the window for it is not yet on the screen. -/
   waiting : Bool := false
   /-- Effects with an answer, kept back until then, in order. -/
-  held : List (Cmd App.Msg App.Fx) := []
+  held : List (Cmd App.Msg Fx) := []
 
 /-- The key of the window: on X11 one for each size that is shown. -/
 def windowKey (m : App.Model) : WindowKey :=
@@ -191,18 +275,20 @@ def windowKey (m : App.Model) : WindowKey :=
   else .main
 
 /-- Whether a command is an effect whose answer matters. -/
-def answered : Cmd App.Msg App.Fx → Bool
-  | .app (.files _) => true
+def answered : Cmd App.Msg Fx → Bool
+  | .app (.app (.files _)) => true
   | _ => false
 
-/-- One message: `App.update`. When the size changes, the keys are released, as their release goes
+/-- One message: `App.update`, with its links as effects. When the size changes, the keys are released, as their release goes
 to a window that is no more, and effects with an answer wait for the new window. The model is taken
 apart so that the session keeps its one owner. -/
-def update (msg : App.Msg) (m : Model) : Model × List (Cmd App.Msg App.Fx) :=
+def update (msg : App.Msg) (m : Model) : Model × List (Cmd App.Msg Fx) :=
+  let token := gesture msg
   let ⟨app, waiting, held⟩ := m
   let waiting := waiting && !(msg matches .shell (.window .mapped))
   let before := windowKey app
   let (app, cmds) := App.update msg app
+  let cmds := cmds.filterMap (translate token)
   if windowKey app != before then
     let app := { app with shell := { app.shell with pad := app.shell.pad.releaseAll } }
     (⟨app, true, held ++ cmds.filter answered⟩, cmds.filter (!answered ·))
@@ -211,8 +297,8 @@ def update (msg : App.Msg) (m : Model) : Model × List (Cmd App.Msg App.Fx) :=
   else (⟨app, false, []⟩, held ++ cmds)
 
 /-- LeanNES as it runs on a display. Run it with `App.host`. -/
-def program (s : App.Settings) : Program Model App.Msg App.Fx Files.Reply where
-  init := let (app, cmds) := App.init s; ({ app }, cmds)
+def program (s : App.Settings) : Program Model App.Msg Fx Files.Reply where
+  init := let (app, cmds) := App.init s; ({ app }, cmds.filterMap (translate none))
   update := update
   scene m := { App.scene m.app with key := windowKey m.app }
   subscriptions m := App.subscriptions m.app
@@ -310,7 +396,8 @@ def runWindow (game : Option String) : IO UInt32 := do
       soundDevice := ← Audio.openDevice }
     -- An icon that cannot be read is no reason not to start.
     let icons := (iconImages (iconFile ())).toOption.getD #[]
-    return (← runX11 (program settings) icons App.host perform).code
+    let started ← IO.mkRef []
+    return (← runX11 (program settings) icons App.host (carryOut started)).code
   catch e => fail (toString e)
 
 /-! ## `--selftest` -/
