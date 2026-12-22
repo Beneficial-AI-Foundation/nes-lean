@@ -25,11 +25,12 @@ unpack tcl tcl9.0.4-src.tar.gz d0aed49230bc02a65c1e0229e65f34590a4b037ec40d546f3
 unpack tk tk9.0.4-src.tar.gz d7a146d2917eb8b5cc95276dbf0e3d03c7464d2b19c1675357857c989301dbb4
 
 rm -rf "$work/tcl/pkgs/"* "$work/tcltk"   # the extra packages in the Tcl archive are not used
+# --disable-rpath: otherwise both libraries keep $work/tcltk/lib as a place to look for libraries.
 (cd "$work/tcl/unix"
- ./configure --prefix="$work/tcltk" --disable-zipfs --without-system-libtommath
+ ./configure --prefix="$work/tcltk" --disable-zipfs --without-system-libtommath --disable-rpath
  make -j"$jobs"; make install-binaries install-libraries install-headers)
 (cd "$work/tk/unix"
- ./configure --prefix="$work/tcltk" --with-tcl="$work/tcltk/lib" --disable-zipfs --enable-xft --disable-xss
+ ./configure --prefix="$work/tcltk" --with-tcl="$work/tcltk/lib" --disable-zipfs --enable-xft --disable-xss --disable-rpath
  make -j"$jobs"; make install-binaries install-libraries install-headers)
 mkdir -p "$work/tcltk/licenses"
 cp "$work/tcl/license.terms" "$work/tcltk/licenses/Tcl-license.txt"

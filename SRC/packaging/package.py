@@ -227,6 +227,8 @@ def stage_linux(options, number):
     for name in ("libtcl9.0.so", "libtcl9tk9.0.so"):
         shutil.copy(options.tcltk / "lib" / name, tree / "lib")
         run("strip", "--strip-unneeded", tree / "lib" / name)
+        if "PATH)" in output("readelf", "-d", tree / "lib" / name):  # (RPATH) or (RUNPATH)
+            sys.exit(f"{name} has a library search path of its own")
     copy_resources(options, tree / "share/leannes")
     # Named after the package (nes-lean), as the .deb installs them; the command is leannes.
     shutil.copy(ROOT / "SRC/packaging/linux/nes-lean.desktop", tree / "share/applications")
