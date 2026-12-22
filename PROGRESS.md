@@ -3,7 +3,7 @@
 Maintained by `/next-wave`. The orchestrator is the only writer of this file.
 Parallel limit: 4
 Loop scope: phases 1–6, R, and W1–W4
-Usage gate: 100% (released: since 2026-12-22 a wave starts whatever the usage windows read, D26)
+Usage gate: 100% (every usage window, set by the human on 2026-12-22, D27; D26's release is over)
 Design document: REVIEW_PLAN.md (phases 0–7); REVIEW/veriapps-2026-12-17.md (phase R); GUI_PLAN.md (phases W0–W6)
 Phase order: 0, 1, 2, R, 3, 4, 5, 6, 7. **Phase R is the priority phase**: for selection and
 for stacking it counts as lower than phase 3 and higher than phase 2, so it is the current
@@ -44,7 +44,7 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
   criterion.
 
 ## Current wave
-(empty)
+Wave 23 (phase W2): W2.1 (wt), W2.2 (wt), W2.5 (wt) — stopped by the human on 2026-12-22 before any file was written: the three tasks are to be run again
 
 ## Branches and PRs
 | Phase | Branch | Base | PR | State |
@@ -59,7 +59,7 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
 | 6 | `phase-6-close-out` | `origin/main` (phases 3 to 5 are merged) | — ([#34](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/34), opened on the branch before any phase 6 commit, was merged on 2026-12-22 with none: phase 6 needs a new pull request) | none |
 | W0 | `phase-W0-gui-plan` | `origin/main` | [#39](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/39) | ready (2026-12-22) |
 | W1 | `phase-W1-gui-foundations` | `phase-W0-gui-plan` | [#40](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/40) | awaiting-ci |
-| W2 | `phase-W2-gui-shell` | `phase-W1-gui-foundations` | — | none |
+| W2 | `phase-W2-gui-shell` | `phase-W1-gui-foundations` | [#41](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/41) | draft |
 | W3 | `phase-W3-gui-linux` | `phase-W2-gui-shell` | — | none |
 | W4 | `phase-W4-gui-macos` | `phase-W3-gui-linux` | — | none |
 | W5 | `phase-W5-gui-release` | `phase-W4-gui-macos` | — | none |
@@ -258,11 +258,11 @@ Exit criterion checked: [x] (2026-12-22, on Linux arm64: lean-gtk fetched over H
 
 | ID | Task | Needs | Owns | Par | Status |
 |---|---|---|---|---|---|
-| W2.1 | Row 4: `GUI.Pad`, pure: key to button, keys held, the tap latch, the 30 ms release rule, opposite directions cancel, release everything on focus loss; the physical key codes of each backend in one table. Tests for each rule | W1.2 | `U/GUI/Pad.lean` (new), `U/GUITest/Pad.lean` (new) | wt | todo |
-| W2.2 | Row 2, D-e: `GUI.Pace`: a clock at 60.0988 Hz with cap 2 and a count of dropped frames (on `GameLoop.Clock`); `run` applies `Play.frame` a given number of times with the pad polled once per frame. Ownership test: a compiled probe with `dbgTraceIfShared` shows no shared session and no shared picture over 600 frames (lean-gtk's `runtime.ownership` suite is the model) | W1.2 | `U/GUI/Pace.lean` (new), `U/GUITest/Pace.lean` (new), `U/GUITest/Ownership.lean` (new) | wt | todo |
+| W2.1 | Row 4: `GUI.Pad`, pure: key to button, keys held, the tap latch, the 30 ms release rule, opposite directions cancel, release everything on focus loss; the physical key codes of each backend in one table. Tests for each rule | W1.2 | `U/GUI/Pad.lean` (new), `U/GUITest/Pad.lean` (new) | wt | doing (2026-12-22) |
+| W2.2 | Row 2, D-e: `GUI.Pace`: a clock at 60.0988 Hz with cap 2 and a count of dropped frames (on `GameLoop.Clock`); `run` applies `Play.frame` a given number of times with the pad polled once per frame. Ownership test: a compiled probe with `dbgTraceIfShared` shows no shared session and no shared picture over 600 frames (lean-gtk's `runtime.ownership` suite is the model) | W1.2 | `U/GUI/Pace.lean` (new), `U/GUITest/Pace.lean` (new), `U/GUITest/Ownership.lean` (new) | wt | doing (2026-12-22) |
 | W2.3 | D-c, rows 1, 3, 5: `GUI.Shell`: `Model`, `Msg`, `Fx`, `update`, `scene`, `subscriptions`, `program`; the game screen: picture, sizes 1 to 4, the "Paused" box, reset, sound on and off (`Fx.pcm`, `Fx.soundClear`). Tests drive `update` directly | W2.1, W2.2 | `U/GUI/Shell.lean` (new), `U/GUITest/Shell.lean` (new) | wt | todo |
 | W2.4 | Rows 6, 11: `GUI.Start`: the start screen, About and Keys, with the texts of `N/window.tcl`; links through `Cmd.openURI`. Its own state, messages, update and view, so that it does not edit `Shell.lean` | W1.2 | `U/GUI/Start.lean` (new), `U/GUITest/Start.lean` (new) | wt | todo |
-| W2.5 | Rows 7 to 9: `GUI.Files`: the chooser with `Fx.list` and `Fx.read`, a file dropped on the window, the 16 MiB limit, the alert "This file cannot be played." with `Play.load`'s message, the title. Its own state, messages, update and view | W1.2 | `U/GUI/Files.lean` (new), `U/GUITest/Files.lean` (new) | wt | todo |
+| W2.5 | Rows 7 to 9: `GUI.Files`: the chooser with `Fx.list` and `Fx.read`, a file dropped on the window, the 16 MiB limit, the alert "This file cannot be played." with `Play.load`'s message, the title. Its own state, messages, update and view | W1.2 | `U/GUI/Files.lean` (new), `U/GUITest/Files.lean` (new) | wt | doing (2026-12-22) |
 | W2.6 | Row 10: `GUI.Menus`: one `MenuCommands` table for File, Game, View and Help with the shortcuts of `window.tcl`; Pause, Reset and Sound enabled only while a game is loaded | W1.2 | `U/GUI/Menus.lean` (new), `U/GUITest/Menus.lean` (new) | wt | todo |
 | W2.7 | Put it together: `GUI.Shell` embeds Start, Files and Menus. The frame test (exit criterion). Golden pictures of the start screen, the "Paused" box and the error alert. `U/GUITest/README.md` maps rows 1 to 11 to test names | W2.3–W2.6 | `U/GUI/Shell.lean`, `U/GUITest/Frames.lean` (new), `U/GUITest/Golden.lean` (new), `U/GUITest/golden/` (new), `U/GUITest/README.md` (new) | wt | todo |
 | W2.9 | Q16, D23: prove in the GUI package, for every session, pad and model: a frame message that is due advances the session by exactly `Play.frame` with the buttons held, at most 2 times; the picture and samples handed on are that session's; while paused the session does not change. `Play.frame` is treated as opaque. Quote `#print axioms` (only the three standard ones). Kept beside the frame test of W2.7, outside the certificate's module list | W2.7 | `U/GUI/Spec/` (new), `U/lakefile.lean` | wt | todo |
@@ -453,6 +453,7 @@ Exit criterion checked: [ ]
 * D24 (2026-12-22) — From wave 20 the loop runs in a Linux sandbox (arm64, Debian), not on the development Mac: the human closed the session on the Mac and started the loop here. W1.2 and W1.3 had not been pushed and are done again here. What follows: (a) W4.1, W4.2 and W4.5 need macOS (AppKit, Core Audio) and are `blocked` here (Q17), so D22's "W4.1 follows W3.1 directly" does not hold in this sandbox; (b) W1.3's check with the macOS release script is not run: the Linux build is the check; (c) times and gate numbers measured here are not comparable with the Mac's numbers in `GUI_PLAN.md` section 5 and are recorded with the machine named; (d) the disk here is small and has no copy-on-write, so a `wt` task does not copy `SRC/LEAN/.lake` (it builds only what it needs) and every worktree uses one shared lean-gtk checkout through a symlink `deps/lean-gtk` (see Gotchas).
 * D25 (2026-12-22) — Phase W1 closes without W1.5 (the CI job): D22 moved W1.5 after the proof of concept, and W1's exit criterion names no CI job. W1.7 therefore needs W1.1 to W1.4 and W1.6 only. W1.5 stays in the table as `blocked`; when it is taken up it lands on the W branch that is current then. The X11 check that W1.2 wrote for the exit criterion is kept in the repository as `SRC/GUI/scripts/x11-hello.sh` with its two helpers, so that the criterion is a command (W1.7's `Owns` gains `U/scripts/`); W3.2 builds its own script on it.
 * D26 (2026-12-22) — The human released all usage gates during wave 22 ("release all gates"; the loop had been started with a 5-hour gate of 100% and a weekly gate of 75%). From wave 23 on, section 0b's usage check does not hold a wave back: the reading is still quoted in the Log, as "usage gate released". The loop is run as `/loop /next-wave`, with no numbers. This is the orchestrator's reading of the instruction: it is not taken to change the gate for switching the release (`GUI_PLAN.md` section 5) or the tasks that D22 holds back.
+* D27 (2026-12-22) — During wave 23 the human set the gate again: "change the gate to 100% daily". The usage reading here has no daily window, only the 5-hour one and the weekly one, so the orchestrator applies 100% to both: a wave starts only while each is below 100%, and a wave already running is finished. The loop is run as `/loop /next-wave 100`. D26's release ended with this. When it was set the 5-hour window read 100% (reset at 16:00 UTC) and the weekly one 25%.
 
 ## Blocked / questions for the human
 * Q1 — Pull requests #19 to #22 (macOS release, changelog, `SPEC/Challenge.lean`) were merged into `veriapps/standard-layout`, not `main`. Default: the loop works from `main`. Once `SPEC/Challenge.lean` is on `main`, each phase close must also regenerate it.
