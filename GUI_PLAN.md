@@ -179,6 +179,32 @@ toolkit) takes about 13 ms of the 16.6 ms. In every other case it computes each 
 numbers (`DisplayList.sampleImage`, `Aff.mul`, `Aff.inv`; about 80% of the time is in the greatest
 common divisor of big numbers).
 
+Measured again after lean-gtk's phase 16, at `61ee9b0`, on the development Mac (Apple M5 Max, macOS
+27.2), 22 December 2026, other programs running (1-minute load 7 to 9). **Condition 1 holds on macOS. Condition 2
+is not shown yet, and on X11, where the menu bar is in the window, condition 1 still fails.**
+
+Condition 1, `leannes --measure-toolkit` with spritecans, median of 10. The emulator takes about 10 ms a
+frame here and the conversion of its picture 0.6 ms.
+
+| Size | With the menu bar in the window | Without it (as on macOS) | Gate |
+|---|---|---|---|
+| 1 | 36 ms | 3.5 ms | |
+| 2 | 106 ms | 1.2 ms | |
+| 3 | 223 ms | 0.32 ms | 2 ms |
+| 4 | 393 ms | 1.6 ms | |
+
+Condition 2, `leannes --measure` in a native window, spritecans, no sound device, 8 s only:
+
+| Size | Frames due | Run | Dropped | Pictures a second |
+|---|---|---|---|---|
+| 1 | 481 | 481 | 0 | 53.3 |
+| 2 | 481 | 481 | 0 | 53.7 |
+| 3 | 481 | 481 | 0 | 53.8 |
+| 4 | 481 | 480 | 1 | 51.3 |
+
+The gate asks for 60 s and 60.0988 pictures a second within 1%: the picture rate is too low, and there
+is no valid run of 60 s yet (task W4.7).
+
 ## 6. Milestones
 
 Each phase is one pull request to `main`. The W phases stack on each other, not on phase 6.
