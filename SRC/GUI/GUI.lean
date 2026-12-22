@@ -1,4 +1,5 @@
 import GUI.Audio
+import GUI.Files
 import GUI.Hello
 
 /-!
