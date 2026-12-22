@@ -3,6 +3,8 @@ import GUITest.Hello
 import GUITest.Emulator
 import GUITest.Audio
 import GUITest.Pad
+import GUITest.Pace
+import GUITest.Ownership
 
 /-!
 # The tests `gui-tests` runs
@@ -30,7 +32,15 @@ def registry : List Case := [
   Pad.opposite,
   Pad.focus,
   Pad.twoKeys,
-  Pad.reference
+  Pad.reference,
+  Pace.rate,
+  Pace.fraction,
+  Pace.capped,
+  Pace.anchor,
+  Pace.backwards,
+  Pace.byHand,
+  Pace.sound,
+  Ownership.sharing
 ]
 
 end GUITest
