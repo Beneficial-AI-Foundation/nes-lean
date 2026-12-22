@@ -312,16 +312,19 @@ def menuView (backend : Pad.Backend) (status : Status) (menu : Menu) : View Msg 
       entryView status inner e
   Start.sized ((list.background .surface).padding 1 |>.background .boundary) textHeight
 
-/-- The bar: lean-gtk's headings, each with its fixed width. -/
-def barView (backend : Pad.Backend) (status : Status) (windowWidth : Nat) (s : State) :
-    View Msg :=
+/-- The bar: lean-gtk's headings, each with its fixed width. While something covers the window they
+are plain grey text: lean-gtk draws a disabled heading as a box. -/
+def barView (backend : Pad.Backend) (status : Status) (windowWidth : Nat) (s : State)
+    (covered : Bool := false) : View Msg :=
   let opened : Binding (Option String) Msg :=
     ⟨s.opened.map Menu.key, fun key => .show ((menus backend).find? (some ·.key == key))⟩
   let groups := (table backend status Msg.choose).groups menuTitle
   let headings : View Msg := HStack (spacing := 0) do
     for (menu, group) in (menus backend).zip groups do
-      filled (headingWidth menu) rowHeight
-        ((ViewM.emit (MenuBar.heading opened group)).foreground .primary)
+      filled (headingWidth menu) rowHeight (if covered
+        then ((Text menu.title).frame (width := some (.ofPx (headingWidth menu)))
+          (height := some (.ofPx rowHeight))).foreground .secondary
+        else (ViewM.emit (MenuBar.heading opened group)).foreground .primary)
   let named := headings.mapNodes fun n => { n with props := { n.props with
     accessibilityRole := some .menu, accessibilityLabel := some "Menu bar" } }
   Start.sized (named.frame (width := some (.ofPx windowWidth)) (height := some (.ofPx rowHeight))
@@ -330,9 +333,10 @@ def barView (backend : Pad.Backend) (status : Status) (windowWidth : Nat) (s : S
 /-- `content`, a view of `width` by `height` pixels, with the bar above it and the open menu over
 it: together `barHeight backend` higher. While a menu is open, a click beside it or on a grey entry
 closes it and does nothing else. Every menu fits the window of size 1; one that did not would be
-cut off at the bottom, for a menu does not scroll. On macOS this is `content` alone. -/
+cut off at the bottom, for a menu does not scroll. On macOS this is `content` alone. `covered` says
+that a sheet or the file chooser will be put over the result. -/
 def view {μ : Type} (backend : Pad.Backend) (width height : Nat) (status : Status) (s : State)
-    (wrap : Msg → μ) (content : View μ) : View μ :=
+    (wrap : Msg → μ) (content : View μ) (covered : Bool := false) : View μ :=
   if backend == .mac then content else
   let bar := barHeight backend
   ZStack (alignment := { horizontal := .leading, vertical := .top }) do
@@ -343,7 +347,7 @@ def view {μ : Type} (backend : Pad.Backend) (width height : Nat) (status : Stat
           kind := backdropKind
           props := { accessibilityLabel := some "Close the menu" }
           handlers := { onTap := some (wrap (.show none)) } })).id "backdrop"
-    ((View.map wrap (barView backend status width s)).insets { bottom := .ofPx height }).id "bar"
+    ((View.map wrap (barView backend status width s covered)).insets { bottom := .ofPx height }).id "bar"
     if let some menu := s.opened then
       ((View.map wrap (menuView backend status menu)).insets
         { top := .ofPx bar, leading := .ofPx (menuLeft backend width menu) }).id "menu"
