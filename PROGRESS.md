@@ -265,7 +265,8 @@ Exit criterion checked: [ ]
 | W2.5 | Rows 7 to 9: `GUI.Files`: the chooser with `Fx.list` and `Fx.read`, a file dropped on the window, the 16 MiB limit, the alert "This file cannot be played." with `Play.load`'s message, the title. Its own state, messages, update and view | W1.2 | `U/GUI/Files.lean` (new), `U/GUITest/Files.lean` (new) | wt | todo |
 | W2.6 | Row 10: `GUI.Menus`: one `MenuCommands` table for File, Game, View and Help with the shortcuts of `window.tcl`; Pause, Reset and Sound enabled only while a game is loaded | W1.2 | `U/GUI/Menus.lean` (new), `U/GUITest/Menus.lean` (new) | wt | todo |
 | W2.7 | Put it together: `GUI.Shell` embeds Start, Files and Menus. The frame test (exit criterion). Golden pictures of the start screen, the "Paused" box and the error alert. `U/GUITest/README.md` maps rows 1 to 11 to test names | W2.3–W2.6 | `U/GUI/Shell.lean`, `U/GUITest/Frames.lean` (new), `U/GUITest/Golden.lean` (new), `U/GUITest/golden/` (new), `U/GUITest/README.md` (new) | wt | todo |
-| W2.8 | Phase close | W2.1–W2.7 | `PROGRESS.md` | solo | todo |
+| W2.9 | Q16, D23: prove in the GUI package, for every session, pad and model: a frame message that is due advances the session by exactly `Play.frame` with the buttons held, at most 2 times; the picture and samples handed on are that session's; while paused the session does not change. `Play.frame` is treated as opaque. Quote `#print axioms` (only the three standard ones). Kept beside the frame test of W2.7, outside the certificate's module list | W2.7 | `U/GUI/Spec/` (new), `U/lakefile.lean` | wt | todo |
+| W2.8 | Phase close | W2.1–W2.7, W2.9 | `PROGRESS.md` | solo | todo |
 
 Exit criterion checked: [ ]
 
@@ -316,7 +317,7 @@ Exit criterion checked: [ ]
 |---|---|---|---|---|---|
 | W6.1 | The Windows app on lean-gtk; then remove `N/window.c`, `N/window.tcl`, `N/window.rc`, the Tcl/Tk sources and `windows/tcltk_windows.sh` | W5.5 | `N/`, `SRC/packaging/windows/`, `veriapps-build.toml` | wt | blocked (lean-gtk has no Windows backend; Q12) |
 | W6.2 | The browser player on lean-gtk; then remove `SRC/LEAN/CODE/Play/app.c` and SDL3 from `SRC/web/build.sh` | W5.5 | `SRC/web/`, `SRC/LEAN/CODE/Play/app.c` | wt | blocked (lean-gtk has no web backend; Q13) |
-| W6.3 | Q16: state "one frame of the app is one frame of the emulator" as a theorem about `GUI.Shell.update`, in the GUI package | W2.8 | `U/GUI/Spec/` (new) | wt | todo |
+| W6.3 | Q16: state "one frame of the app is one frame of the emulator" as a theorem about `GUI.Shell.update`, in the GUI package | W2.8 | `U/GUI/Spec/` (new) | wt | split (into W2.9, D23) |
 
 Exit criterion checked: [ ]
 
@@ -425,6 +426,7 @@ Exit criterion checked: [ ]
 * D20 (2026-12-22) — Windows and the browser player are not moved in phases W1 to W5: lean-gtk has no Windows and no web backend (W6, blocked).
 * D21 (2026-12-22) — Q15: the W phases run now, ahead of phase 6. Asked for by the human on 2026-12-22.
 * D22 (2026-12-22) — Q14: W1 to W4 are a proof of concept, not a release: see whether it works, then continue once lean-gtk is fast enough. Tasks that only harden or package the app wait until then: W1.5, W3.2, W3.4, W3.5, W4.3 and W4.4 are `blocked (after the POC, D22)`. The exit criteria of W3 and W4 stay unticked until those tasks are done. The development machine is a Mac, so W4.1 follows W3.1 directly.
+* D23 (2026-12-22) — Q16: "one frame of the app is one frame of the emulator" is proved as a theorem at the end of W2 (W2.9, was W6.3), and the frame test of W2.7 stays. W2.2 and W2.3 keep `update` a thin layer over `Play.frame` so that the proof stays small. W2 does not close without it. Not covered: the C sound code, the operating system, lean-gtk's drawing, real-time pacing. Agreed by the human on 2026-12-22.
 
 ## Blocked / questions for the human
 * Q1 — Pull requests #19 to #22 (macOS release, changelog, `SPEC/Challenge.lean`) were merged into `veriapps/standard-layout`, not `main`. Default: the loop works from `main`. Once `SPEC/Challenge.lean` is on `main`, each phase close must also regenerate it.
@@ -442,7 +444,7 @@ Exit criterion checked: [ ]
 * Q13 — The browser player: keep it on SDL3 and Emscripten until lean-gtk has a web backend (default)? **Answered 2026-12-22: keep the SDL3 player; the human plans a web backend for lean-gtk later.**
 * Q14 — The gate for switching the release (`GUI_PLAN.md` section 5): wait for size 3 at full speed (default), or release the lean-gtk app earlier at a smaller size? **Answered 2026-12-22: no release now; W1 to W4 as a proof of concept (D22).**
 * Q15 — Phase order: the W phases come after phase 6 (default). Run them first? **Answered 2026-12-22: run the W phases now (D21).**
-* Q16 — "One frame of the app is one frame of the emulator": a test (default, W2.7), or also a theorem about `GUI.Shell.update` (W6.3)?
+* Q16 — "One frame of the app is one frame of the emulator": a test (default, W2.7), or also a theorem about `GUI.Shell.update` (W6.3)? **Answered 2026-12-22: both, the theorem at the end of W2 (D23, W2.9).**
 
 ## Log (append-only; one line per integrated wave)
 * 2026-12-14 — wave 0 (phase 0, PR #23): 0.1–0.4 done; baseline on `359e024`: `lake build` green (434 jobs), guards 1 to 4 pass, `lake test` not run (no test data in `SRC/LEAN/testdata`); commit "wave 0: ledger — plan for answering the three spec reviews"
