@@ -44,7 +44,7 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
   criterion.
 
 ## Current wave
-(empty)
+Wave 20 (phase W1): W1.1 (orchestrator, done), W1.2 (wt), W1.3 (wt)
 
 ## Branches and PRs
 | Phase | Branch | Base | PR | State |
@@ -58,7 +58,7 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
 | 5 | `phase-5-sound-programs` | `phase-4-console-picture` | [#33](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/33) | awaiting-ci |
 | 6 | `phase-6-close-out` | `phase-5-sound-programs` | — | none |
 | W0 | `phase-W0-gui-plan` | `origin/main` | [#39](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/39) | ready (2026-12-22) |
-| W1 | `phase-W1-gui-foundations` | `phase-W0-gui-plan` | — | none |
+| W1 | `phase-W1-gui-foundations` | `phase-W0-gui-plan` | [#40](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/40) | draft |
 | W2 | `phase-W2-gui-shell` | `phase-W1-gui-foundations` | — | none |
 | W3 | `phase-W3-gui-linux` | `phase-W2-gui-shell` | — | none |
 | W4 | `phase-W4-gui-macos` | `phase-W3-gui-linux` | — | none |
@@ -243,9 +243,9 @@ Exit criterion checked: [x] (2026-12-22)
 
 | ID | Task | Needs | Owns | Par | Status |
 |---|---|---|---|---|---|
-| W1.1 | D-b: `SRC/scripts/fetch-lean-gtk.sh` puts lean-gtk at commit `d7a0124b2ca5ddaecf51e04246b372fe40330182` into `deps/lean-gtk` (gitignored): clones or updates, checks out exactly that commit, fails if the folder is at another commit or has local changes, prints the commit. `/deps/` in `.gitignore` | — | `SRC/scripts/fetch-lean-gtk.sh` (new), `.gitignore` | new | todo |
-| W1.2 | D-a: the Lake package `SRC/GUI`: `lakefile.lean` (`require nes from "../LEAN"`, `require «lean-gtk» from "../../deps/lean-gtk"`), `lean-toolchain` (the same line as `SRC/LEAN/lean-toolchain`), library `GUI`, executable `leannes-hello` (`GUI/Hello.lean`: one window with a fixed 256×240 RGB24 test picture in a `PixelView`, through lean-gtk's driver), test library `GUITest` and executable `gui-tests` with one test on the headless runtime. Report the build time, whether `CODE.Nes` is built again for this package, and any module-name clash | W1.1 | `U/` (new) | wt | todo |
-| W1.3 | D-d: move the three sound back ends out of `N/window.c` into `N/audio.c` and `N/audio.h` (`nes_audio_open`, `nes_audio_push`, `nes_audio_clear`), behaviour unchanged; `window.c` calls them; `package.py` compiles both files. Check with the macOS release script if the pinned Tcl/Tk archives are at hand; otherwise compile both files against the Tk headers and say what was not run | — | `N/window.c`, `N/audio.c` (new), `N/audio.h` (new), `SRC/packaging/package.py` | wt | todo |
+| W1.1 | D-b: `SRC/scripts/fetch-lean-gtk.sh` puts lean-gtk at commit `d7a0124b2ca5ddaecf51e04246b372fe40330182` into `deps/lean-gtk` (gitignored): clones or updates, checks out exactly that commit, fails if the folder is at another commit or has local changes, prints the commit. `/deps/` in `.gitignore` | — | `SRC/scripts/fetch-lean-gtk.sh` (new), `.gitignore` | new | done (2026-12-22) |
+| W1.2 | D-a: the Lake package `SRC/GUI`: `lakefile.lean` (`require nes from "../LEAN"`, `require «lean-gtk» from "../../deps/lean-gtk"`), `lean-toolchain` (the same line as `SRC/LEAN/lean-toolchain`), library `GUI`, executable `leannes-hello` (`GUI/Hello.lean`: one window with a fixed 256×240 RGB24 test picture in a `PixelView`, through lean-gtk's driver), test library `GUITest` and executable `gui-tests` with one test on the headless runtime. Report the build time, whether `CODE.Nes` is built again for this package, and any module-name clash | W1.1 | `U/` (new) | wt | doing (2026-12-22) |
+| W1.3 | D-d: move the three sound back ends out of `N/window.c` into `N/audio.c` and `N/audio.h` (`nes_audio_open`, `nes_audio_push`, `nes_audio_clear`), behaviour unchanged; `window.c` calls them; `package.py` compiles both files. Check with the macOS release script if the pinned Tcl/Tk archives are at hand; otherwise compile both files against the Tk headers and say what was not run | — | `N/window.c`, `N/audio.c` (new), `N/audio.h` (new), `SRC/packaging/package.py` | wt | doing (2026-12-22) |
 | W1.4 | `GUI.Audio`: `@[extern]` bindings to the three sound functions; `audio.c` linked into the package's executables; `leannes-hello --tone` plays one second of a 440 Hz tone | W1.2, W1.3 | `U/GUI/Audio.lean` (new), `U/lakefile.lean` | wt | todo |
 | W1.5 | CI: a job `gui` on Linux that runs the fetch script, builds `SRC/GUI` and runs `gui-tests`. It is skipped, not failed, when the workflow has no access to lean-gtk (Q11). A step that fails when `SRC/GUI/lean-toolchain` differs from the root `lean-toolchain` | W1.2 | `.github/workflows/ci.yml` | new | blocked (after the POC, D22) |
 | W1.6 | `CLAUDE.md` and `AGENTS.md`: the GUI package, its commands (`lake build` and `lake exe gui-tests` in `SRC/GUI`), the fetch script, and the rules of phase W0 above | W1.2 | `CLAUDE.md`, `AGENTS.md` | new | todo |
