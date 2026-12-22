@@ -205,10 +205,10 @@ Notes for 5.7 (wave 17): D9 — the graph now classifies `emulator_mixing_tables
 
 | ID | Task | Needs | Owns | Par | Status |
 |---|---|---|---|---|---|
-| 6.1 | Check R2's three suspicions (`REVIEW_PLAN.md` section 4.2). Correct the `nes run --help` sentence about where a frame ends if it is wrong. Report the other two with evidence; do not change emulator behaviour | — | `SRC/LEAN/CODE/Main.lean` | wt | doing (2026-12-22) |
+| 6.1 | Check R2's three suspicions (`REVIEW_PLAN.md` section 4.2). Correct the `nes run --help` sentence about where a frame ends if it is wrong. Report the other two with evidence; do not change emulator behaviour | — | `SRC/LEAN/CODE/Main.lean` | wt | done (2026-12-22) |
 | 6.2 | G5: add fixed-bank layout parts for MMC1, UxROM and AxROM to `cartridge_reads` (now `cartridge_reads_return_original_bytes`), in the style of `nrom_prg_linear` | 2.7 | `H/Correctness/Cartridges.lean`, `P/Cart/Layouts.lean`, `P/Specs/Cartridges.lean` | wt | doing (2026-12-22) |
 | 6.3 | C4, rule R5: go through every PRIMARY docstring that says "as on the real chip", "as on the real console" or "as documented"; make each name the documented behaviour it means and what is not modelled. Docstrings only | 2.7, 3.10, 4.9, 5.7 | `H/**/*.lean` (docstrings) | wt | doing (2026-12-22) |
-| 6.4 | H1: reword the README's first sentence and add a short section saying what is proved (about which functions), what is tested, and what is neither | 5.7 | `README.md` | new | doing (2026-12-22) |
+| 6.4 | H1: reword the README's first sentence and add a short section saying what is proved (about which functions), what is tested, and what is neither | 5.7 | `README.md` | new | done (2026-12-22) |
 | 6.5 | `REVIEW/response.md`: one line per finding, with the theorem or README entry that answers it, or "deferred" with the reason | 6.1–6.4 | `REVIEW/response.md` (new) | new | todo |
 | 6.6 | Phase close | 6.1–6.5 | generated and summarising files | solo | todo |
 
@@ -460,6 +460,7 @@ Exit criterion checked: [ ]
 * [lean] Time pure code through a `@[noinline]` IO function (`GUI.Measure.timed`), or the compiler may move the work past the second reading of the clock.
 * [gui] The effects of `GUI.Main.program` are `GUI.Main.Fx`, carried out by `GUI.Main.carryOut started`; `perform` is for `App.program` (`--selftest`). lean-gtk checks the user's gesture only for its own commands, so `translate` checks it for links. Tests get a `UserActivation` only from `Activation.State.observe`.
 * [machine] Keep subagents' commands plain and inside the project (the human declined one that also searched the Lean toolchain).
+* [review] 6.1, R2's three suspicions, all three right: (1) CNROM with 24 KB of graphics: `bankMask` is 3 − 1 = 2, so the 256 possible bytes select only banks 0 and 2 (evaluated); the Correctness README and the spec's English already say so. (2) `nes run --help` said a frame ends at vblank start; `runFrame` ends when `n.frame` changes, at dot (0, 0) after vblank: help text corrected. (3) `Nes.reset` clears `readBuffer` but not `prevBuffer` and `lastRead2007`: the old byte could only be returned to a `$2007` read on the processor cycle right after the last one before the reset, and the reset sequence, whose first two reads are at the program counter, takes 7 cycles, so only a program that was executing from `$2007` itself could see it (by reading the code, not proved). The code stays as it is (R6).
 
 ## Decisions and deviations from the design document
 * D1 (2026-12-14) — `replay`: the parts `T_REF_4_replay` (an equation `x = x`) and `T_REF_4_script_state` (true of any runner) are removed in task 4.2 and replaced by `runScript_eq_runFrames` and `T_REF_4_inputs_applied`. Reason: R1 and R2 show both are trivial.
