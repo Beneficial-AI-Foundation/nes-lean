@@ -44,7 +44,7 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
   criterion.
 
 ## Current wave
-(empty)
+Wave 26 (phase W2): W2.7 (wt)
 
 ## Branches and PRs
 | Phase | Branch | Base | PR | State |
@@ -264,7 +264,7 @@ Exit criterion checked: [x] (2026-12-22, on Linux arm64: lean-gtk fetched over H
 | W2.4 | Rows 6, 11: `GUI.Start`: the start screen, About and Keys, with the texts of `N/window.tcl`; links through `Cmd.openURI`. Its own state, messages, update and view, so that it does not edit `Shell.lean` | W1.2 | `U/GUI/Start.lean` (new), `U/GUITest/Start.lean` (new) | wt | done (2026-12-22) |
 | W2.5 | Rows 7 to 9: `GUI.Files`: the chooser with `Fx.list` and `Fx.read`, a file dropped on the window, the 16 MiB limit, the alert "This file cannot be played." with `Play.load`'s message, the title. Its own state, messages, update and view | W1.2 | `U/GUI/Files.lean` (new), `U/GUITest/Files.lean` (new) | wt | done (2026-12-22; at size 1 the chooser shows under two rows, D32) |
 | W2.6 | Row 10: `GUI.Menus`: one `MenuCommands` table for File, Game, View and Help with the shortcuts of `window.tcl`; Pause, Reset and Sound enabled only while a game is loaded | W1.2 | `U/GUI/Menus.lean` (new), `U/GUITest/Menus.lean` (new) | wt | done (2026-12-22; Sound is always enabled, D33) |
-| W2.7 | Put it together: `GUI.Shell` embeds Start, Files and Menus. The frame test (exit criterion). Golden pictures of the start screen, the "Paused" box and the error alert. `U/GUITest/README.md` maps rows 1 to 11 to test names | W2.3–W2.6 | `U/GUI/Shell.lean`, `U/GUITest/Frames.lean` (new), `U/GUITest/Golden.lean` (new), `U/GUITest/golden/` (new), `U/GUITest/README.md` (new) | wt | todo |
+| W2.7 | Put it together: `GUI.Shell` embeds Start, Files and Menus. The frame test (exit criterion). Golden pictures of the start screen, the "Paused" box and the error alert. `U/GUITest/README.md` maps rows 1 to 11 to test names | W2.3–W2.6 | `U/GUI/Shell.lean`, `U/GUITest/Frames.lean` (new), `U/GUITest/Golden.lean` (new), `U/GUITest/golden/` (new), `U/GUITest/README.md` (new) | wt | doing (2026-12-22) |
 | W2.9 | Q16, D23: prove in the GUI package, for every session, pad and model: a frame message that is due advances the session by exactly `Play.frame` with the buttons held, at most 2 times; the picture and samples handed on are that session's; while paused the session does not change. `Play.frame` is treated as opaque. Quote `#print axioms` (only the three standard ones). Kept beside the frame test of W2.7, outside the certificate's module list | W2.7 | `U/GUI/Spec/` (new), `U/lakefile.lean` | wt | todo |
 | W2.8 | Phase close | W2.1–W2.7, W2.9 | `PROGRESS.md` | solo | todo |
 
