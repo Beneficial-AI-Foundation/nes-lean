@@ -8,6 +8,7 @@ import GUITest.Ownership
 import GUITest.Start
 import GUITest.Files
 import GUITest.Shell
+import GUITest.Menus
 
 /-!
 # The tests `gui-tests` runs
@@ -76,7 +77,14 @@ def registry : List Case := [
   Shell.focus,
   Shell.picture,
   Shell.pausedBox,
-  Shell.ownership
+  Shell.ownership,
+  Menus.reference,
+  Menus.status,
+  Menus.conflicts,
+  Menus.pointer,
+  Menus.keyboard,
+  Menus.opened,
+  Menus.layout
 ]
 
 end GUITest
