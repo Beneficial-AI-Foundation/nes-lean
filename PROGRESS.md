@@ -44,7 +44,7 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
   criterion.
 
 ## Current wave
-Wave 23 (phase W2): W2.1 (wt), W2.2 (wt), W2.5 (wt) — stopped by the human on 2026-12-22 before any file was written: the three tasks are to be run again
+Wave 24 (phase W2): W2.1 (wt), W2.2 (wt), W2.4 (wt), W2.5 (wt)
 
 ## Branches and PRs
 | Phase | Branch | Base | PR | State |
@@ -259,9 +259,9 @@ Exit criterion checked: [x] (2026-12-22, on Linux arm64: lean-gtk fetched over H
 | ID | Task | Needs | Owns | Par | Status |
 |---|---|---|---|---|---|
 | W2.1 | Row 4: `GUI.Pad`, pure: key to button, keys held, the tap latch, the 30 ms release rule, opposite directions cancel, release everything on focus loss; the physical key codes of each backend in one table. Tests for each rule | W1.2 | `U/GUI/Pad.lean` (new), `U/GUITest/Pad.lean` (new) | wt | doing (2026-12-22) |
-| W2.2 | Row 2, D-e: `GUI.Pace`: a clock at 60.0988 Hz with cap 2 and a count of dropped frames (on `GameLoop.Clock`); `run` applies `Play.frame` a given number of times with the pad polled once per frame. Ownership test: a compiled probe with `dbgTraceIfShared` shows no shared session and no shared picture over 600 frames (lean-gtk's `runtime.ownership` suite is the model) | W1.2 | `U/GUI/Pace.lean` (new), `U/GUITest/Pace.lean` (new), `U/GUITest/Ownership.lean` (new) | wt | doing (2026-12-22) |
+| W2.2 | Row 2, D-e: `GUI.Pace`: a clock at 60.0988 Hz with cap 2 and a count of dropped frames (on `GameLoop.Clock`); `run` applies `Play.frame` a given number of times with the pad polled once per frame. Ownership test: a compiled probe with `dbgTraceIfShared` shows no shared session and no shared picture over 600 frames (lean-gtk's `runtime.ownership` suite is the model) | W1.2 | `U/GUI/Pace.lean` (new), `U/GUITest/Pace.lean` (new), `U/GUITest/Ownership.lean` (new), `U/apps/GuiTests.lean` (the probe's child entry point) | wt | doing (2026-12-22) |
 | W2.3 | D-c, rows 1, 3, 5: `GUI.Shell`: `Model`, `Msg`, `Fx`, `update`, `scene`, `subscriptions`, `program`; the game screen: picture, sizes 1 to 4, the "Paused" box, reset, sound on and off (`Fx.pcm`, `Fx.soundClear`). Tests drive `update` directly | W2.1, W2.2 | `U/GUI/Shell.lean` (new), `U/GUITest/Shell.lean` (new) | wt | todo |
-| W2.4 | Rows 6, 11: `GUI.Start`: the start screen, About and Keys, with the texts of `N/window.tcl`; links through `Cmd.openURI`. Its own state, messages, update and view, so that it does not edit `Shell.lean` | W1.2 | `U/GUI/Start.lean` (new), `U/GUITest/Start.lean` (new) | wt | todo |
+| W2.4 | Rows 6, 11: `GUI.Start`: the start screen, About and Keys, with the texts of `N/window.tcl`; links through `Cmd.openURI`. Its own state, messages, update and view, so that it does not edit `Shell.lean` | W1.2 | `U/GUI/Start.lean` (new), `U/GUITest/Start.lean` (new) | wt | doing (2026-12-22) |
 | W2.5 | Rows 7 to 9: `GUI.Files`: the chooser with `Fx.list` and `Fx.read`, a file dropped on the window, the 16 MiB limit, the alert "This file cannot be played." with `Play.load`'s message, the title. Its own state, messages, update and view | W1.2 | `U/GUI/Files.lean` (new), `U/GUITest/Files.lean` (new) | wt | doing (2026-12-22) |
 | W2.6 | Row 10: `GUI.Menus`: one `MenuCommands` table for File, Game, View and Help with the shortcuts of `window.tcl`; Pause, Reset and Sound enabled only while a game is loaded | W1.2 | `U/GUI/Menus.lean` (new), `U/GUITest/Menus.lean` (new) | wt | todo |
 | W2.7 | Put it together: `GUI.Shell` embeds Start, Files and Menus. The frame test (exit criterion). Golden pictures of the start screen, the "Paused" box and the error alert. `U/GUITest/README.md` maps rows 1 to 11 to test names | W2.3–W2.6 | `U/GUI/Shell.lean`, `U/GUITest/Frames.lean` (new), `U/GUITest/Golden.lean` (new), `U/GUITest/golden/` (new), `U/GUITest/README.md` (new) | wt | todo |
