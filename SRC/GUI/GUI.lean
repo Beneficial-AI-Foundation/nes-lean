@@ -1,6 +1,7 @@
 import GUI.Audio
 import GUI.Files
 import GUI.Hello
+import GUI.Menus
 import GUI.Pad
 import GUI.Pace
 import GUI.Start
