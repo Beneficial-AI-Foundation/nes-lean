@@ -682,7 +682,7 @@ def _root_.NesSpec.Parts.arithmetic_is_correct.T_CPU_2_ror : Prop :=
 end Nes.Cpu.Proofs
 
 /--PRIMARY SPEC
-The reference definitions of the processor's arithmetic are right: addition with carry gives the true sum modulo 256 and sets the carry, overflow, zero and negative flags exactly as the documentation says; subtraction is addition of the inverted number; and comparisons set the flags from the difference. Shifts double or halve a byte, rotates do the same but bring the old carry into the freed bit, each puts the bit shifted out into the carry, and the two rotates undo each other.
+The reference definitions of the processor's arithmetic are right: addition with carry gives the true sum (carry included) modulo 256 and sets the carry flag exactly when the sum is over 255, the overflow flag when the same sum, with both bytes read as signed numbers, falls outside -128 to 127, the zero flag when the result is 0 and the negative flag when it is 128 or more; subtraction is addition of the inverted number; and comparisons set the flags from the difference. Shifts double or halve a byte, rotates do the same but bring the old carry into the freed bit, each puts the bit shifted out into the carry, and the two rotates undo each other.
 -/
 def NesSpec.arithmetic_is_correct : Prop :=
   NesSpec.Parts.arithmetic_is_correct.T_CPU_1_adc
@@ -782,7 +782,7 @@ end Nes.Cpu.Proofs
 
 namespace Nes.Cpu.Proofs
 open Nes.Cpu
-/-- One part of `NesSpec.instruction_bytes_decode_as_documented`: Exactly 12 distinct instruction bytes stop the processor (the 'JAM' instructions), the same 12 as on the real chip. -/
+/-- One part of `NesSpec.instruction_bytes_decode_as_documented`: Exactly 12 distinct instruction bytes, those in the emulator's list of stopping bytes, decode to the stopping instruction 'JAM'. -/
 def _root_.NesSpec.Parts.instruction_bytes_decode_as_documented.T_CPU_3_jam : Prop :=
   jamOpcodes.Nodup ∧ jamOpcodes.length = 12 ∧
     ∀ i : Fin 256, (decodeFin i).instr = .JAM ↔ i.val ∈ jamOpcodes.map UInt8.toNat
@@ -878,7 +878,7 @@ def _root_.NesSpec.Parts.instruction_cycle_counts_match_formula.T_CPU_4_pageCros
 end Nes.Cpu.Proofs
 
 /--PRIMARY SPEC
-For all 256 instruction bytes, the cycle count in the instruction table matches the documented formula (3 cycles for the stopping instructions, as the SingleStepTests data records), and the table marks the extra cycle for crossing a 256-byte page exactly on the reading instructions with an indexed address (absolute,X; absolute,Y; (zero page),Y).
+For all 256 instruction bytes, the cycle count in the instruction table equals the one a formula gives from the kind of instruction (such as read, store or branch) and its addressing mode (3 cycles for the stopping instructions, as the SingleStepTests data records), and the table marks the extra cycle for crossing a 256-byte page exactly on the reading instructions with an indexed address (absolute,X; absolute,Y; (zero page),Y). These counts leave out the extra cycles of taken branches, which the spec on addresses and cycle counts covers.
 -/
 def NesSpec.instruction_cycle_counts_match_formula : Prop :=
   NesSpec.Parts.instruction_cycle_counts_match_formula.T_CPU_4_cycles
@@ -1029,7 +1029,7 @@ def _root_.NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_micro_
 end Nes.Cpu.Proofs
 
 /--PRIMARY SPEC
-Addresses are computed as on the real chip: zero-page addresses and pointers wrap within the first 256 bytes, indexed addresses report page crossings correctly, branches jump forward or backward by their offset, and the program counter wraps from $FFFF to $0000. The instruction-level model's address resolver uses these rules for every indexed mode and for branches, and one instruction step leaves a branch at its target when taken and at the next instruction otherwise; the cycle-level model's indexing, pointer and branch steps compute the same addresses and page-crossing flags. In the instruction-level model, executing an instruction takes the table's cycle count plus the documented extra cycles for page crossings and taken branches; in the cycle-level model a branch's second step is skipped unless the branch is taken, and its third unless it is taken to another page.
+Addresses are computed by these rules: zero-page addresses and pointers wrap within the first 256 bytes, an indexed address reports a page crossing exactly when base plus index lies in another 256-byte page than the base, branches jump forward or backward by their offset, and the program counter wraps from $FFFF to $0000 (shown for a NOP there). The instruction-level model's address resolver uses these rules for every indexed mode and for branches, and one instruction step leaves a branch at its target when taken and at the next instruction otherwise; the cycle-level model's indexing, pointer and branch steps compute the same addresses and page-crossing flags. In the instruction-level model, executing an instruction takes the table's cycle count, plus one for a page crossing on the instructions the table marks, or for a branch plus one when it is taken and one more when it lands in another page; in the cycle-level model a branch's second step is skipped unless the branch is taken, and its third unless it is taken to another page. The address an indirect jump (JMP through a pointer) reads is not covered here.
 -/
 def NesSpec.addresses_and_cycle_counts_as_documented : Prop :=
   NesSpec.Parts.addresses_and_cycle_counts_as_documented.T_CPU_5_zp_page0

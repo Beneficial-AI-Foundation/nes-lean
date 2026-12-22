@@ -144,7 +144,7 @@ def _root_.NesSpec.Parts.sample_channel_reads_its_length_then_stops.sample_bytes
 end Nes.System.Proofs.DmcStall
 
 /--PRIMARY SPEC
-The sound chip's sample channel, started while idle with looping off, reads exactly 16 × its length setting + 1 bytes, starting at $C000 + 64 × its address setting and moving to the next address after each byte ($FFFF wraps to $8000), puts each byte in its sample buffer, and then stops, raising its interrupt if that is enabled; a looping sample restarts from its start address instead. The console's sample-fetch unit is busy exactly while the buffer is empty with bytes left, a fetch is under way or a sprite-memory copy is realigning after one; with the reset line released, no sprite-memory copy running and the unit idle, a request on a processor read cycle leaves the processor unchanged for 3 cycles from a 'get' cycle or 4 from a 'put' cycle, after which the sample buffer is full and the unit is idle again, and a request on a processor write cycle starts no pause on that cycle. The function giving the pause per byte returns those 3 and 4 cycles, and 3 during a processor write (4 if both) and 2 during a sprite-memory copy, as documented for the real chip; the cost of a fetch that overlaps a sprite-memory copy is not modelled.
+The sound chip's sample channel, started while idle with looping off, reads exactly 16 × its length setting + 1 bytes, starting at $C000 + 64 × its address setting and moving to the next address after each byte ($FFFF wraps to $8000), puts each byte in its sample buffer, and then stops, raising its interrupt if that is enabled; a looping sample restarts from its start address instead. The console's sample-fetch unit is busy exactly while the buffer is empty with bytes left, a fetch is under way or a sprite-memory copy is realigning after one; with the reset line released, no sprite-memory copy running and the unit idle, a request on a processor read cycle leaves the processor unchanged for 3 cycles from a 'get' cycle or 4 from a 'put' cycle, after which the sample buffer is full and the unit is idle again, and a request on a processor write cycle starts no pause on that cycle. The function giving the pause per byte returns those 3 and 4 cycles, and 3 during a processor write (4 if both) and 2 during a sprite-memory copy, the costs NESdev's page 'DMA' gives; the console never asks it for the last two, and what a fetch that overlaps a sprite-memory copy costs in the console is not covered.
 -/
 def NesSpec.sample_channel_reads_its_length_then_stops : Prop :=
   NesSpec.Parts.sample_channel_reads_its_length_then_stops.T_APU_3_wrap
@@ -255,7 +255,7 @@ def _root_.NesSpec.Parts.frame_sequencer_clocks_on_documented_cycles.read_clears
 end Nes.Apu.Proofs
 
 /--PRIMARY SPEC
-The sound frame sequencer runs its 4-step and 5-step sequences on the documented cycles and repeats exactly; with no length write waiting, each quarter-frame event clocks the envelopes of both pulse channels and the noise channel and each half-frame event the length counters of those three and the triangle (the triangle's linear counter and the sweeps are not covered). Writing $4017 takes bit 7 as the 5-step mode and bit 6 as the interrupt inhibit, which clears the interrupt flag and keeps it from being set, and the sequence restarts in the written mode 3 or 4 cycles later (the console passes the inverted parity of the write cycle). The flag is set in the last three cycles of a 4-step sequence unless inhibited and never in 5-step mode, and a read of $4015 on the console bus clears it, also in a processor read cycle whose own sequencer tick sets it, where NESdev documents that the real chip keeps the flag (not modelled).
+The sound frame sequencer follows the NTSC step times on NESdev's page 'APU Frame Counter', counted in processor cycles from the start of the sequence: quarter-frame events at 7457, 14913, 22371 and a last one at 29829 (4-step) or 37281 (5-step), half-frame events at 14913 and that last one, then a repeat after 29830 or 37282 cycles. With no length write waiting, each quarter-frame event clocks the envelopes of both pulse channels and the noise channel and each half-frame event the length counters of those three and the triangle (the triangle's linear counter and the sweeps are not covered). Writing $4017 takes bit 7 as the 5-step mode and bit 6 as the interrupt inhibit, which clears the interrupt flag and keeps it from being set, and the sequence restarts in the written mode 3 or 4 cycles later (the console passes the inverted parity of the write cycle). The flag is set in the last three cycles of a 4-step sequence unless inhibited and never in 5-step mode, and a read of $4015 on the console bus clears it, also in a processor read cycle whose own sequencer tick sets it, where NESdev documents that the real chip keeps the flag (not modelled).
 -/
 def NesSpec.frame_sequencer_clocks_on_documented_cycles : Prop :=
   NesSpec.Parts.frame_sequencer_clocks_on_documented_cycles.T_APU_1_four_step
@@ -269,7 +269,7 @@ def NesSpec.frame_sequencer_clocks_on_documented_cycles : Prop :=
 
 namespace Nes.Apu.Proofs
 open Nes.Apu
-/-- One part of `NesSpec.tone_and_noise_units_behave_as_documented`: The 32 note-length values the sound chip loads equal the documented length table. -/
+/-- One part of `NesSpec.tone_and_noise_units_behave_as_documented`: The 32 note-length values the sound chip loads equal the table on NESdev's page 'APU Length Counter'. -/
 def _root_.NesSpec.Parts.tone_and_noise_units_behave_as_documented.lengthTable_values : Prop :=
   (List.range 32).map (fun i => lengthLoad i.toUInt8) = lengthTableDoc
 end Nes.Apu.Proofs
@@ -301,7 +301,7 @@ end Nes.Apu.Proofs
 
 namespace Nes.Apu.Proofs
 open Nes.Apu
-/-- One part of `NesSpec.tone_and_noise_units_behave_as_documented`: When sweeping down, the first tone channel subtracts the shifted period and one more (ones' complement), as on the real chip. -/
+/-- One part of `NesSpec.tone_and_noise_units_behave_as_documented`: When sweeping down, the first tone channel subtracts the shifted period and one more (ones' complement), as NESdev's page 'APU Sweep' documents; this is for a shifted period smaller than the period. -/
 def _root_.NesSpec.Parts.tone_and_noise_units_behave_as_documented.pulse1_negate_ones_complement : Prop :=
   ∀ (s : Sweep) (p : UInt16) (hn : s.negate = true) (hc : (p >>> s.shift.toUInt16).toNat < p.toNat),
     s.target true p = p - (p >>> s.shift.toUInt16) - 1
@@ -309,7 +309,7 @@ end Nes.Apu.Proofs
 
 namespace Nes.Apu.Proofs
 open Nes.Apu
-/-- One part of `NesSpec.tone_and_noise_units_behave_as_documented`: When sweeping down, the second tone channel subtracts exactly the shifted period (two's complement), as on the real chip. -/
+/-- One part of `NesSpec.tone_and_noise_units_behave_as_documented`: When sweeping down, the second tone channel subtracts exactly the shifted period (two's complement), as NESdev's page 'APU Sweep' documents; this is for a shifted period smaller than the period. -/
 def _root_.NesSpec.Parts.tone_and_noise_units_behave_as_documented.pulse2_negate_twos_complement : Prop :=
   ∀ (s : Sweep) (p : UInt16) (hn : s.negate = true) (hc : (p >>> s.shift.toUInt16).toNat < p.toNat),
     s.target false p = p - (p >>> s.shift.toUInt16)
@@ -379,7 +379,7 @@ def _root_.NesSpec.Parts.tone_and_noise_units_behave_as_documented.sweep_up : Pr
 end Nes.Apu.Proofs
 
 /--PRIMARY SPEC
-A length counter loaded while its channel is enabled takes the value at bits 7–3 of the written byte in the documented 32-entry table, and on a half-frame clock a halted counter does not change while any other nonzero counter counts down by one; a volume envelope clocked with its start flag set goes to level 15, and clocked with its divider at 0 it lowers a level from 1 to 15 by one (so from 15 it reaches 0 in 15 steps), then restarts at 15 when looping or stays at 0. A tone channel outputs 0 whenever its sweep unit mutes it, which is exactly when its period is below 8 or its target period is above $7FF; sweeping up, the target is the period plus the shifted period, and sweeping down (with a nonzero shift and period) the second tone channel subtracts the shifted period and the first one more, as documented for the real chip; each channel has its mode from power-on and keeps it through every sound-chip clock, register write and reset. On a tick with its timer at 0 the noise generator takes one step in the mode its mode bit selects; in long mode, started from 1, the sequence first returns to 1 after exactly 32767 steps, and the short mode's period is not covered.
+A length counter loaded while its channel is enabled takes the value at bits 7–3 of the written byte in NESdev's 32-entry length table, and on a half-frame clock a halted counter does not change while any other nonzero counter counts down by one; a volume envelope clocked with its start flag set goes to level 15, and clocked with its divider at 0 it lowers a level from 1 to 15 by one (so from 15 it reaches 0 in 15 steps), then restarts at 15 when looping or stays at 0. A tone channel outputs 0 whenever its sweep unit mutes it, which is exactly when its period is below 8 or its target period is above $7FF; sweeping up, the target is the period plus the shifted period, and sweeping down (with a nonzero shift and period) the second tone channel subtracts the shifted period and the first one more, the difference between the two that NESdev documents; each channel has its mode from power-on and keeps it through every sound-chip clock, register write and reset. On a tick with its timer at 0 the noise generator takes one step in the mode its mode bit selects; in long mode, started from 1, the sequence first returns to 1 after exactly 32767 steps, and the short mode's period is not covered.
 -/
 def NesSpec.tone_and_noise_units_behave_as_documented : Prop :=
   NesSpec.Parts.tone_and_noise_units_behave_as_documented.lengthTable_values
@@ -439,14 +439,14 @@ end Nes.Apu.Proofs
 
 namespace Nes.Apu.Proofs
 open Nes.Apu
-/-- One part of `NesSpec.mixing_levels_follow_documented_formula`: Each entry of the emulator's table for the two tone channels is the documented mixing formula, scaled to 16 bits and rounded. -/
+/-- One part of `NesSpec.mixing_levels_follow_documented_formula`: Each entry of the emulator's table for the two tone channels is NESdev's exact mixing formula, scaled to 16 bits and rounded. -/
 def _root_.NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_pulseTable : Prop :=
   ∀ i < 31, pulseLevels.getD i 0 = roundFrac (65535 * (9588 * i)) (812800 + 10000 * i)
 end Nes.Apu.Proofs
 
 namespace Nes.Apu.Proofs
 open Nes.Apu
-/-- One part of `NesSpec.mixing_levels_follow_documented_formula`: Each entry of the emulator's table for the triangle, noise and sample channels is the documented mixing formula, scaled to 16 bits and rounded. -/
+/-- One part of `NesSpec.mixing_levels_follow_documented_formula`: Each entry of the emulator's table for the triangle, noise and sample channels is NESdev's simpler table formula, which approximates the exact one, scaled to 16 bits and rounded. -/
 def _root_.NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_tndTable : Prop :=
   ∀ k < 203, tndLevels.getD k 0 = roundFrac (65535 * (16367 * k)) (2432900 + 10000 * k)
 end Nes.Apu.Proofs
@@ -497,7 +497,7 @@ def _root_.NesSpec.Parts.mixing_levels_follow_documented_formula.sample_error : 
 end Nes.Apu.Proofs
 
 /--PRIMARY SPEC
-The exact documented mixing formula never gets quieter when any channel's level goes up, and the two documented lists of 16-bit mixing levels are that formula scaled to 16 bits and rounded: the 31 tone-channel levels are within half a 16-bit step of it, and the 203 levels for the triangle, noise and sample channels within 0.013 for every combination of their levels. The sound chip's output sample is the emulator's mixing function applied to its five channels' current outputs; that function reads tables holding exactly those lists, adds the tone level picked by the sum of the two tone levels to the other level picked by 3 × triangle + 2 × noise + sample (each level taken modulo 16, the sample's modulo 128), and caps the sum at 65535, so it never overflows. With every level in its hardware range (0 to 15, 0 to 127 for the sample channel), turning one channel up never makes the output sample quieter, and the output sample, read as a fraction of 65535, is within 0.013 plus half a 16-bit step of the exact formula.
+The exact mixing formula on NESdev's page 'APU Mixer' never gets quieter when any channel's level goes up, and the emulator's two lists of 16-bit mixing levels stay close to it. The 31 tone-channel levels are that formula scaled to 16 bits and rounded, within half a 16-bit step of it; the 203 levels for the triangle, noise and sample channels are NESdev's simpler table formula, scaled and rounded, and are within 0.013 of the exact one for every combination of their levels. The sound chip's output sample is the emulator's mixing function applied to its five channels' current outputs; that function reads tables holding exactly those lists, adds the tone level picked by the sum of the two tone levels to the other level picked by 3 × triangle + 2 × noise + sample (each level taken modulo 16, the sample's modulo 128), and caps the sum at 65535, so it never overflows. With every level in its hardware range (0 to 15, 0 to 127 for the sample channel), turning one channel up never makes the output sample quieter, and the output sample, read as a fraction of 65535, is within 0.013 plus half a 16-bit step of the exact formula. The analog output filters of the real console are not part of this sample.
 -/
 def NesSpec.mixing_levels_follow_documented_formula : Prop :=
   NesSpec.Parts.mixing_levels_follow_documented_formula.T_APU_2_mono_p1
