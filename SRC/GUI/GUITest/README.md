@@ -9,11 +9,11 @@ The rows are those of `GUI_PLAN.md`, section 4.
 | Row | Behaviour | Tests | Not covered by a test here |
 |---|---|---|---|
 | 1 | Picture 256×240, sizes 1 to 4, starting size, fixed window | `shell.size` `main.sizes` `shell.window` `shell.picture` `app.layout` `app.endToEnd` | That a real window manager keeps the size, and the new window that a change of size opens on X11 |
-| 2 | 60.0988 frames a second by the clock; at most 2 at once, the rest dropped | `pace.rate` `pace.fraction` `pace.cap` `pace.anchor` `pace.backwards` `pace.byHand` `frames.nes15` `frames.testProgram` | The speed on a real screen; the tests use a made-up clock |
+| 2 | 60.0988 frames a second by the clock; at most 2 at once, the rest dropped | `pace.rate` `measure.arithmetic` `pace.fraction` `pace.cap` `pace.anchor` `pace.backwards` `pace.byHand` `frames.nes15` `frames.testProgram` | The speed on a real screen; the tests use a made-up clock |
 | 3 | Sound 44.1 kHz, 16-bit, mono; Game > Sound; silent without a device | `audio.closed` `audio.tone` `audio.pieces` `pace.sound` `shell.sound` `app.menus` `frames.nes15` `frames.testProgram` | Sound that is heard: no test opens a device |
 | 4 | The keys of the pad: taps, late release, opposite directions, loss of the keyboard | `pad.keys` `pad.layout` `pad.held` `pad.tap` `pad.release` `pad.autorepeat` `pad.opposite` `pad.focus` `pad.twokeys` `pad.reference` `shell.focus` `app.keys` `app.covered` | A real keyboard and its repeat |
 | 5 | P pauses with the "Paused" box, R resets | `shell.pause` `shell.reset` `shell.pausedBox` `app.keys` `app.endToEnd` `golden.paused` | |
-| 6 | Start screen with the button and three links | `start.links` `start.keyboard` `start.openGame` `start.staleRequest` `start.texts` `start.layout` `app.endToEnd` `golden.start` | That the desktop opens a link |
+| 6 | Start screen with the button and three links | `start.links` `main.links` `main.refusedLinks` `main.opener` `start.keyboard` `start.openGame` `start.staleRequest` `start.texts` `start.layout` `app.endToEnd` `golden.start` | That the desktop opens a link |
 | 7 | Opening a file: the chooser, the command line, a file dropped on the window | `files.listing` `files.keyboard` `files.browse` `files.cancel` `files.stale` `files.given` `files.dropped` `main.listing` `app.opened` `app.endToEnd` | A real drop, the native panel of macOS |
 | 8 | A file that cannot be played: the box with the reason; the limit of 16 MiB | `files.refused` `files.limit` `main.reading` `files.breaking` `app.refused` `golden.alert` | Real read errors |
 | 9 | The title with the file's name | `files.title` `shell.window` `app.endToEnd` | |

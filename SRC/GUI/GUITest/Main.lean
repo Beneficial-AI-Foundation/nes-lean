@@ -1,6 +1,7 @@
 import GUI.Main
 import GUITest.App
 import GUITest.Frames
+import GUITest.Start
 
 /-!
 # Tests of `GUI.Main`: the program `leannes`
@@ -172,7 +173,7 @@ def selftest : Case where
 
 /-- The app on the runtime for several windows. -/
 structure Running where
-  round : Headless.Multi.Round GUI.Main.Model App.Msg App.Fx Files.Reply .default
+  round : Headless.Multi.Round GUI.Main.Model App.Msg GUI.Main.Fx Files.Reply .default
   /-- How many windows were opened. -/
   opened : Nat := 0
   /-- Answers that came for a window that was gone. -/
@@ -180,19 +181,20 @@ structure Running where
   exit : Option UInt32 := none
 
 /-- The program of this test. -/
-def program (folder : String) : Program GUI.Main.Model App.Msg App.Fx Files.Reply :=
+def program (folder : String) : Program GUI.Main.Model App.Msg GUI.Main.Fx Files.Reply :=
   GUI.Main.program { folder, version := "1.2.3" }
 
 mutual
 
 /-- What the X server and the effect handler do after an input. -/
-partial def settle (p : Program GUI.Main.Model App.Msg App.Fx Files.Reply) (r : Running) :
+partial def settle (p : Program GUI.Main.Model App.Msg GUI.Main.Fx Files.Reply) (r : Running) :
     IO Running := do
   let mut r := r
   for step in r.round.steps do
     if let some e := step.output.errors[0]? then throw (IO.userError s!"runtime error: {e}")
     if let some code := step.output.exit then r := { r with exit := some code }
     for (owner, id, fx) in step.output.effects do
+      let .app fx := fx | throw (IO.userError "a link is opened")
       let reply ← GUI.Main.perform fx
       if r.round.machine.state.roster.live owner then
         r ← send p r (match reply with
@@ -206,7 +208,7 @@ partial def settle (p : Program GUI.Main.Model App.Msg App.Fx Files.Reply) (r : 
   return r
 
 /-- One input and everything that follows. -/
-partial def send (p : Program GUI.Main.Model App.Msg App.Fx Files.Reply) (r : Running)
+partial def send (p : Program GUI.Main.Model App.Msg GUI.Main.Fx Files.Reply) (r : Running)
     (input : Windows.Input App.Msg Files.Reply) : IO Running := do
   settle p { r with round := ← get "input" (Headless.Multi.send p r.round input) }
 
@@ -265,5 +267,127 @@ def sizes : Case where
       ((model r).app.shell.game.map (·.session.nes.clkCpu) != ran)
     r ← send p r (.native (← window r) (.window .closeRequested))
     check s!"closing the window ends the program, found {r.exit}" (r.exit == some 0)
+
+/-! ## Links -/
+
+/-- `GUI.Main.program` on the headless runtime, in one window. -/
+abbrev Machine := Headless.Machine GUI.Main.Model App.Msg GUI.Main.Fx .default
+
+/-- Send inputs one after another, and acknowledge every effect. Returns the addresses to open, in
+order. Any other effect, and a link that still goes to lean-gtk, fails the test. -/
+partial def linksOf (m : Machine) (inputs : List (HostInput App.Msg Files.Reply)) :
+    IO (Machine × List String) := do
+  let mut now := m
+  let mut opened := []
+  for input in inputs do
+    now ← get "input" (Headless.send (program "/") now input)
+    for step in now.steps do
+      if let some e := step.output.errors.head? then throw (IO.userError s!"runtime error: {e}")
+      for record in step.output.records do
+        if record.request matches .privileged .. then
+          throw (IO.userError "a privileged command goes to lean-gtk")
+      for (id, fx) in step.output.effects do
+        let .openLink address := fx | throw (IO.userError "an effect that is no link")
+        let (next, more) ← linksOf now [.acknowledge id]
+        now := next
+        opened := opened ++ [address] ++ more
+  return (now, opened)
+
+/-- Rows 6 and 11: through the whole program each link, pressed with the pointer and with the
+keyboard, asks once for its own address, and nothing else does. -/
+def links : Case where
+  name := "main.links"
+  run := do
+    let cfg : Runtime.Config App.Msg .default := {
+      context := { fonts := (← App.fonts), constraints := .tight ⟨256, 264⟩ }
+      target := { w := 256, h := 264 }, host := GUI.App.host }
+    let m ← get "start" (Headless.start (program "/") cfg)
+    let native := List.map (HostInput.native (μ := App.Msg) (ρ := Files.Reply))
+    let press := fun (m : Machine) (name address : String) => do
+      let some root := m.state.host.route.root | throw (IO.userError "nothing is presented")
+      let some t := (App.nodes root).find? fun t => App.words t == name && t.source.kind == .button
+        | throw (IO.userError s!"no link \"{name}\"")
+      let f := t.visibleFrame
+      let p : Point := ⟨⟨(f.x0.units + f.x1.units) / 2⟩, ⟨(f.y0.units + f.y1.units) / 2⟩⟩
+      let (m, opened) ← linksOf m (native (Start.click p))
+      check s!"a click on \"{name}\" opens {address} once, found {opened}" (opened == [address])
+      -- The click has given the link the keyboard focus.
+      let (m, opened) ← linksOf m (native [App.keyEvent .enter true, App.keyEvent .enter false])
+      check s!"and so does Enter, found {opened}" (opened == [address])
+      let (m, opened) ← linksOf m (native (Start.click ⟨1, 263⟩))
+      check s!"a click beside it opens nothing, found {opened}" opened.isEmpty
+      return m
+    let mut m := m
+    for (name, address) in GUI.Start.freeGames do m ← press m name address
+    let (about, _) ← linksOf m [.retry [{ message := .menus (.choose .about) }]]
+    discard <| press about GUI.Start.projectAddress GUI.Start.projectAddress
+
+/-- What `GUI.Main.update` does with a pending link to `address` when this event arrives. -/
+def asked (address : String) (event : RawEvent) (token : UserActivation) :
+    List (Cmd App.Msg GUI.Main.Fx) :=
+  let (app, _) := GUI.App.update (.start (.press (.link address)))
+    (GUI.App.init { version := "1.2.3" }).1
+  (GUI.Main.update (.start (.gesture { raw := event } token)) { app }).2
+
+/-- Row 6: an address that is not one of the app's own, or a link without the gesture that pressed
+it, is dropped. No other command changes. -/
+def refusedLinks : Case where
+  name := "main.refusedLinks"
+  run := do
+    let up : RawEvent := .pointer { action := .up 1, position := ⟨1, 1⟩ }
+    -- Only lean-gtk makes tokens, one for each real event.
+    let (state, first) := Activation.State.initial.observe { raw := up }
+    let (some act, some other) := (first, (state.observe { raw := up }).2)
+      | throw (IO.userError "no tokens")
+    let known := GUI.Start.projectAddress
+    check "the app has four addresses, and may open them"
+      (GUI.Main.links.length == 4 && GUI.Main.links.all GUI.Main.mayOpen)
+    check "a known address is opened"
+      (asked known up act matches [.app (.openLink _)])
+    for address in ["https://example.invalid/", known ++ "/", "http" ++ (known.drop 5).toString,
+        "file:///etc/passwd", "--help", ""] do
+      check s!"\"{address}\" is refused" (asked address up act).isEmpty
+    check "a press of the button is not the gesture"
+      (asked known (.pointer { action := .down 1, position := ⟨1, 1⟩ }) act).isEmpty
+    let link : Cmd App.Msg App.Fx := .openURI act known
+    check "a link without a gesture is dropped" (GUI.Main.translate none link).isNone
+    check "and one with the token of another" (GUI.Main.translate (some other) link).isNone
+    let same := fun (cmd : Cmd App.Msg App.Fx) => GUI.Main.translate none cmd
+    check "no other command changes"
+      (same .quit matches some .quit && same .closeWindow matches some .closeWindow &&
+        same (.app (.shell .soundClear)) matches some (.app (.app (.shell .soundClear))) &&
+        same (.announce "a") matches some (.announce "a") &&
+        same (.clipboardWrite act "a") matches some (.clipboardWrite _ "a"))
+
+/-- Row 6: starting the opener, with stand-ins for it: it gets the address as one argument, is not
+waited for, and is forgotten when it has ended; one that is missing or fails does no harm. -/
+def opener : Case where
+  name := "main.opener"
+  run := do
+    unless System.Platform.isWindows do
+      IO.FS.withTempDir fun dir => do
+        let started ← IO.mkRef []
+        let start := fun (address command : String) => GUI.Main.openAddress started address command
+        -- `mkdir` makes a folder of the name it is given: no word is split, nothing is expanded.
+        let folder := dir / "a b; $HOME & 'c'"
+        start folder.toString "mkdir"
+        let wait := fun (what : String) (done : IO Bool) => do
+          for _ in [0:300] do
+            if ← done then return
+            IO.sleep 10
+          throw (IO.userError s!"expected within three seconds: {what}")
+        wait "the opener gets the address as one argument" folder.isDir
+        check "and nothing else is made" ((← dir.readDir).size == 1)
+        start "x" "leannes-no-such-program"
+        start "x" "false"
+        start "x" "true"
+        let before ← IO.monoMsNow
+        start "2" "sleep"
+        check "nobody waits for the opener" ((← IO.monoMsNow) - before < 1500)
+        IO.sleep 200
+        start "x" "leannes-no-such-program"
+        IO.sleep 200
+        start "0" "sleep"
+        check "the ended ones are forgotten, the running one is not" ((← started.get).length == 2)
 
 end GUITest.Main

@@ -111,7 +111,10 @@ def registry : List Case := [
   Main.sizes,
   Measure.options,
   Measure.arithmetic,
-  Measure.toolkit
+  Measure.toolkit,
+  Main.links,
+  Main.refusedLinks,
+  Main.opener
 ]
 
 end GUITest
