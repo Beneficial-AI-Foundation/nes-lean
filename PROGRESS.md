@@ -45,7 +45,7 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
   criterion.
 
 ## Current wave
-(empty)
+Wave 31 (phase W4, PR #44), started 2026-12-22: W4.2 (wt).
 
 ## Branches and PRs
 | Phase | Branch | Base | PR | State |
@@ -57,7 +57,7 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
 | 3 | `phase-3-processor` | `phase-R-veriapps-review` | [#31](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/31) | merged |
 | 4 | `phase-4-console-picture` | `phase-3-processor` | [#32](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/32) | merged |
 | 5 | `phase-5-sound-programs` | `phase-4-console-picture` | [#33](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/33) | merged |
-| 6 | `phase-6-close-out` | `origin/main` (phases 3 to 5 are merged; [#34](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/34) was merged with no phase 6 commit) | [#43](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/43) | ready (2026-12-22) |
+| 6 | `phase-6-close-out` | `origin/main` (phases 3 to 5 are merged; [#34](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/34) was merged with no phase 6 commit) | [#43](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/43) | merged |
 | W0 | `phase-W0-gui-plan` | `origin/main` | [#39](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/39) | ready (2026-12-22) |
 | W1 | `phase-W1-gui-foundations` | `phase-W0-gui-plan` | [#40](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/40) | awaiting-ci |
 | W2 | `phase-W2-gui-shell` | `phase-W1-gui-foundations` | [#41](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/41) | draft (exit criterion holds, CI green; held with #40, D36) |
@@ -291,8 +291,8 @@ Exit criterion checked: [ ]
 
 | ID | Task | Needs | Owns | Par | Status |
 |---|---|---|---|---|---|
-| W4.1 | Build `leannes` for macOS: link lean-gtk's AppKit worker the way its `scripts/macos-lean.sh --driver` does, in `U/macos-build.sh`; lean-gtk's macOS driver; Core Audio from `audio.c`. Look again at size changes (Q20: lean-gtk allows one window on the Mac) | W3.1 | `U/macos-build.sh` (new), `U/GUI/Main.lean`, `U/lakefile.lean` | wt | done (2026-12-22; a changing game keeps up only at size 1; nobody has confirmed the sound by ear, or tried real keys, the mouse or the close button) |
-| W4.2 | Rows 7, 10 on macOS: the native menu bar from the W2.6 table, so that size, pause, sound and open can be reached; the native open panel leads to `Fx.read`. `runMac` already takes lean-gtk's `services`; `runOnMac` needs the argument. Check that a shortcut does not act twice (`Menus.key` and lean-gtk's own table). The empty application menu is recorded, not worked around (Q21) | W4.1 | `U/GUI/Mac.lean` (new), `U/GUI/Main.lean`, `U/GUI/MacRun.lean`, `U/GUITest/Main.lean`, `U/GUITest/Registry.lean` | wt | todo |
+| W4.1 | Build `leannes` for macOS: link lean-gtk's AppKit worker the way its `scripts/macos-lean.sh --driver` does, in `U/macos-build.sh`; lean-gtk's macOS driver; Core Audio from `audio.c`. Look again at size changes (Q20: lean-gtk allows one window on the Mac) | W3.1 | `U/macos-build.sh` (new), `U/GUI/Main.lean`, `U/lakefile.lean` | wt | done (2026-12-22; a changing game keeps up only at size 1; the human heard the sound on 2026-12-22; real keys, the mouse and the close button are not reported on) |
+| W4.2 | Rows 7, 10 on macOS: the native menu bar from the W2.6 table, so that size, pause, sound and open can be reached; the native open panel leads to `Fx.read`. `runMac` already takes lean-gtk's `services`; `runOnMac` needs the argument. Check that a shortcut does not act twice (`Menus.key` and lean-gtk's own table). The empty application menu is recorded, not worked around (Q21) | W4.1 | `U/GUI/Mac.lean` (new), `U/GUI/Main.lean`, `U/GUI/MacRun.lean`, `U/GUITest/Main.lean`, `U/GUITest/Registry.lean` | wt | doing (2026-12-22) |
 | W4.8 | Row 7, split from W4.2: the open-file event (a file dropped on the app's icon, or opened with the app) leads to `App.openPath` | W4.2 | `U/GUI/Mac.lean`, `U/GUI/MacRun.lean` | wt | blocked (lean-gtk at the pin has no such event: Q25) |
 | W4.3 | Row 13: `package.py --gui lean-gtk` makes `LeanNES.app` from the new binary (Info.plist, icon, the `.nes` document type, ad hoc signing), reusing its bundle code. The default stays Tcl/Tk | W4.1 | `SRC/packaging/package.py` | wt | blocked (after the POC, D22) |
 | W4.4 | CI: a macOS job that builds `SRC/GUI`, runs `gui-tests` and a native smoke test with picture read-back (lean-gtk's `scripts/macos-smoke.sh` is the model); skipped without access to lean-gtk (Q11) | W4.1 | `.github/workflows/ci.yml` | new | blocked (after the POC, D22) |
@@ -588,3 +588,4 @@ Exit criterion checked: [ ]
 * 2026-12-22 — phase 6 milestone: PR #43 marked ready for review (CI green on `e347db7`)
 * 2026-12-22 — W4 prepared on the Mac, no wave run: branch `phase-W4-gui-macos` cut from `phase-W3-gui-linux` (`01ee6dd`), ledger brought over from `phase-6-close-out`; W4.1, W4.2 unblocked, W4.6, W4.7 added; D38, Q24
 * 2026-12-22 — wave 30 (phase W4, PR #44): W4.1 done; none returned; W4.8 split from W4.2 (Q25). First wave on the Mac. `bash SRC/GUI/macos-build.sh`: exit 0, `minos 14.0`. `SRC/GUI`: `lake build` 1138 or 1068 jobs (with and without the Mac target), `gui-tests` 90 of 90. Native window: `--measure spritecans 1 5` 300 frames due, 300 run, 0 dropped; `--check-window` 4 windows, 8 of 8 pictures read back, exit 0. From the task's report: the self-test pictures of nes15 and spritecans at 600 frames equal `nes run`'s; at size 2, 6 of 344 due frames were run. The Linux link is argued from the import graph; CI does not build `SRC/GUI`. `SRC/LEAN` unchanged: build 498 jobs, tests PASS (161 s), guards 1 to 4 pass (`axioms ok: 37 specs`). Usage gate 100%: 5-hour 59%, weekly 36% at the start
+* 2026-12-22 — PR #43 (phase 6) merged by the human: `main` merged forward through `phase-W0-gui-plan` to `phase-W4-gui-macos` in order; the only conflict was this ledger, where the newer copy is kept (D37)
