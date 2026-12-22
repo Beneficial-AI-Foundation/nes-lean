@@ -39,6 +39,8 @@ proc open_link {url} {
 # The start screen, over the black picture, until a game runs.
 proc start_screen {} {
     .c delete start
+    # The canvas item is gone, but not the button in it: without this a change of size stops here.
+    destroy .c.open
     set w [expr {256 * $::size}]
     set h [expr {240 * $::size}]
     set big [expr {max(14, 9 * $::size)}]
