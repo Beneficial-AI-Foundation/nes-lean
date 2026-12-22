@@ -105,6 +105,12 @@ def sourceWithHeaders (source : FilePath) (headers : Array FilePath) : SpawnM (J
     job := job.zipWith (fun file _ => file) (← inputTextFile header)
   return job
 
+/-- Where a C file finds `lean.h`. Its assertions put the header's path into the program: they get `lean/`
+instead of the toolchain's folder, which is in the home folder of whoever builds. -/
+def leanHeaders (option : String) : FetchM (Array String) := do
+  let headers := (← getLeanIncludeDir).toString
+  return #[option, headers, s!"-ffile-prefix-map={headers}=lean"]
+
 /-- The sound output, `SRC/NATIVE/audio.c`: plain C, compiled where it is, with no include
 path. Compiled again when `audio.c` or `audio.h` changes. -/
 target audioDevice pkg : FilePath := do
@@ -121,7 +127,7 @@ target audioGlue pkg : FilePath := do
   let dir := nativeDir pkg
   let src ← sourceWithHeaders (pkg.dir / "c" / "gui_audio.c") #[dir / "audio.h"]
   buildO (pkg.buildDir / "c" / "gui_audio.o") src
-    #["-I", (← getLeanIncludeDir).toString, "-I", dir.toString] soundFlags "cc" getLeanTrace
+    ((← leanHeaders "-I") ++ #["-I", dir.toString]) soundFlags "cc" getLeanTrace
 
 /-- The window: `GUI.lean` and every module under `GUI/`. An executable that imports one of
 them is linked with the two objects of the sound output. -/
@@ -172,14 +178,14 @@ target appKitBridge pkg : FilePath := do
   let dir := appKitDir pkg
   let src ← sourceWithHeaders (dir / "lgtk_appkit_lean.c") #[dir / "lgtk_appkit.h"]
   buildO (pkg.buildDir / "c" / "lgtk_appkit_lean.o") src
-    #["-isystem", (← getLeanIncludeDir).toString, "-I", dir.toString]
+    ((← leanHeaders "-isystem") ++ #["-I", dir.toString])
     #["-std=c11", "-Wall", "-Wextra", macosTarget] "cc" getLeanTrace
 
 /-- The functions of our own that `GUI.MacRun` declares, `c/gui_mac.m`. -/
 target macGlue pkg : FilePath := do
   let src ← inputTextFile (pkg.dir / "c" / "gui_mac.m")
   buildO (pkg.buildDir / "c" / "gui_mac.o") src
-    #["-isystem", (← getLeanIncludeDir).toString, "-isysroot", sdk]
+    ((← leanHeaders "-isystem") ++ #["-isysroot", sdk])
     #["-std=c11", "-Wall", "-Wextra", "-fobjc-arc", "-fblocks", macosTarget] "cc" getLeanTrace
 
 /-- LeanNES in a native Mac window. Not a default target: `macos-build.sh` builds it. AppKit has the

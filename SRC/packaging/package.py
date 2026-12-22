@@ -13,7 +13,6 @@ Windows also needs --sysroot: the MSYS2 CLANG64 folder with the C headers and wi
 
 makes the app with the window of SRC/GUI on lean-gtk, without Tcl/Tk (macOS only so far; not the release). It
 needs deps/lean-gtk (SRC/scripts/fetch-lean-gtk.sh) and Apple's Command Line Tools.
-Its program still names the folder of the Lean toolchain (lean.h), because Lake compiles it.
 
 The same inputs give the same bytes: sorted names, one time for all files (SOURCE_DATE_EPOCH), no build paths.
 No game is built in or shipped. The test at the end runs a small test program that this script writes
@@ -364,6 +363,8 @@ def stage_macos(options, number):
             sys.exit(f"{program.name} asks for libraries that are not in the app:\n" + "\n".join(asked))
         if "minos 14.0" not in output("/usr/bin/otool", "-l", program):
             sys.exit(f"{program.name} does not target macOS 14.0")
+        if lean_gtk and str(Path.home()).encode() in program.read_bytes():
+            sys.exit(f"{program.name} names the home folder of whoever builds it")
     return tree, contents / "MacOS/LeanNES", nes
 
 
