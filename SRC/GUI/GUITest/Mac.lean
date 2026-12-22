@@ -189,7 +189,7 @@ def play (game : Option String) (acts : List Act) (cost : Nat := 0) (keep : Bool
   let effect : GUI.Main.Fx → IO (Option Files.Reply) := fun
     | .app fx => do
       if let .files (.read grant) := fx then files.modify (· ++ [grant.source.path])
-      GUI.Main.perform fx
+      GUI.Main.perform GUI.Sound.silent fx
     | .openLink _ => throw (IO.userError "a link is opened")
   let stats ← if keep then GUI.Mac.runOnMac kit p effect else
     GUI.Main.runMac kit (GUI.Mac.program p) (GUI.Main.windowKey ·.main.app) GUI.Mac.moved

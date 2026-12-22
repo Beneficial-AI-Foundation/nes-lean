@@ -113,7 +113,7 @@ jobs:
             SRC/LEAN/.lake
             SRC/GUI/.lake
             deps/lean-gtk
-          key: gui-macos-15-${{ hashFiles('lean-toolchain', 'SRC/scripts/fetch-lean-gtk.sh') }}-${{ hashFiles('SRC/LEAN/CODE/**/*.lean', 'SRC/LEAN/lakefile.lean', 'SRC/GUI/**/*.lean', 'SRC/GUI/c/**', 'SRC/NATIVE/audio.*') }}
+          key: gui-macos-15-${{ hashFiles('lean-toolchain', 'SRC/scripts/fetch-lean-gtk.sh') }}-${{ hashFiles('SRC/LEAN/CODE/**/*.lean', 'SRC/LEAN/lakefile.lean', 'SRC/GUI/**/*.lean', 'SRC/GUI/c/**') }}
           restore-keys: |
             gui-macos-15-${{ hashFiles('lean-toolchain', 'SRC/scripts/fetch-lean-gtk.sh') }}-
 

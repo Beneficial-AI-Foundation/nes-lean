@@ -1,4 +1,4 @@
-import GUI.Audio
+import GUI.Sound
 import LeanGtk.Driver.Run
 import LeanGtk.Widgets.PixelView
 
@@ -15,7 +15,7 @@ platform. A native macOS window is a different entry point, `LeanGtk.Driver.Mac.
 lean-gtk's `scripts/macos-lean.sh` links outside Lake; this program does not use it.
 
 With `--tone` the program opens no window and needs no display: it plays a fixed tone through
-`GUI.Audio`, the way the app will play a game's sound, a frame's samples at a time.
+`GUI.Sound`, the way the app will play a game's sound, a frame's samples at a time.
 `GUITest.Audio` checks the tone's samples.
 -/
 
@@ -84,7 +84,7 @@ def toneHz : Nat := 440
 largest 16-bit sample. -/
 def tonePeak : Nat := 8820
 
-/-- Sample `n` of the tone, counted from 0, at `Audio.sampleRate` (44 100) samples a second: a
+/-- Sample `n` of the tone, counted from 0, at `Sound.sampleRate` (44 100) samples a second: a
 triangle wave of `toneHz` waves a second and height `tonePeak`. It starts at 0, rises to the
 peak in a quarter of a wave, falls to minus the peak in the next half, and rises to 0 again.
 
@@ -95,15 +95,15 @@ remainder: `p` is always a multiple of 20, so `t` is a multiple of 10 and the sa
 `4 · t / 5`, a multiple of 8. The tone is whole-number arithmetic only, the same on every
 computer, and repeats every 2205 samples. -/
 def toneSample (n : Nat) : Int :=
-  let rate : Int := Audio.sampleRate
-  let p : Int := (toneHz * n % Audio.sampleRate : Nat)
+  let rate : Int := Sound.sampleRate
+  let p : Int := (toneHz * n % Sound.sampleRate : Nat)
   let t := if p < rate / 4 then p else if p < 3 * rate / 4 then rate / 2 - p else p - rate
   tonePeak * t / (rate / 4)
 
-/-- The `count` samples of the tone from sample `first` on, as the bytes `Audio.push` takes:
+/-- The `count` samples of the tone from sample `first` on, as the bytes a stream takes:
 two bytes a sample, the low byte first, a negative sample as 65536 plus the sample. -/
 def toneBytes (first count : Nat) : ByteArray := Id.run do
-  let mut bytes := ByteArray.emptyWithCapacity (Audio.bytesPerSample * count)
+  let mut bytes := ByteArray.emptyWithCapacity (Sound.bytesPerSample * count)
   for n in [first : first + count] do
     let u := (toneSample n % 65536).toNat
     bytes := (bytes.push u.toUInt8).push (u / 256).toUInt8
@@ -128,12 +128,13 @@ private def sleepUntil (due : Nat) : IO Unit := do
 /-- `--tone`: play the tone for one second and return the exit code 0. Without a sound device
 it says so and returns 0 at once: a computer without sound is not an error.
 
-The device keeps at most about 100 ms of sound waiting and drops the rest, so the second is
-not pushed at once: piece `k` is pushed `k` sixtieths of a second after the start, by the
-clock, as the app pushes the samples of each frame. `audio.h` has no way to wait until the
-device has played what it holds, so the program ends 200 ms after the second is over. -/
-def playTone : IO UInt32 := do
-  unless ← Audio.openDevice do
+The stream's queue holds 250 ms, so the second is not sent at once: piece `k` is sent `k`
+sixtieths of a second after the start, by the clock, as the app sends the samples of each frame.
+At the end the stream plays what it still holds. On macOS this program is always silent
+(`GUI.Sound`, "Two platforms"). -/
+def playTone : IO UInt32 :=
+  Sound.withOutput (drain := true) (session := Driver.Audio.withSession) fun output => do
+  unless output.ready do
     IO.println "leannes-hello: no sound device: the tone is not played"
     return 0
   IO.println s!"leannes-hello: sound device ready: a {toneHz} Hz tone for one second"
@@ -142,8 +143,7 @@ def playTone : IO UInt32 := do
   let start ← IO.monoNanosNow
   for k in [:tonePieces] do
     sleepUntil (start + k * second / tonePieces)
-    Audio.push (tonePiece k)
-  sleepUntil (start + second + second / 5)
+    output.play (.pcm (tonePiece k))
   return 0
 
 /-- What `--help` prints, and what a wrong argument gets. -/

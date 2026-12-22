@@ -5,13 +5,13 @@
 # Idempotent: a folder already at the pinned commit is left alone. A folder with local changes is
 # never touched: the script fails instead.
 #
-# lean-gtk is a private repository for now: git needs access to it. LEAN_GTK_URL names another
+# The default address is SSH, which needs a key. LEAN_GTK_URL names another
 # place to fetch from (an https address, or a local clone).
 #
 # Usage: SRC/scripts/fetch-lean-gtk.sh
 set -euo pipefail
 
-SHA="61ee9b01cfccf9189694eec2d1f6b73b7f6e9986"
+SHA="1c74823a983eaafe26322ebe28e7751bcd367430"
 URL="${LEAN_GTK_URL:-git@github.com:Beneficial-AI-Foundation/lean-gtk.git}"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

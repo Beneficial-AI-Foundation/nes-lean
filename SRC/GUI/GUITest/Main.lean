@@ -7,7 +7,7 @@ import GUITest.Start
 # Tests of `GUI.Main`: the program `leannes`
 
 They need no display and open no sound device: no test calls `GUI.Main.runWindow`, `runX11` or
-`GUI.Audio.openDevice`. Real files and folders are made in a temporary folder.
+`GUI.Sound.withOutput`. Real files and folders are made in a temporary folder.
 
 `main.sizes` runs `GUI.Main.program` on lean-gtk's runtime for several windows, the one its X11
 client uses, with a made-up X server around it: it says of each new window that it is on the screen,
@@ -199,7 +199,7 @@ partial def settle (p : Program GUI.Main.Model App.Msg GUI.Main.Fx Files.Reply) 
     if let some code := step.output.exit then r := { r with exit := some code }
     for (owner, id, fx) in step.output.effects do
       let .app fx := fx | throw (IO.userError "a link is opened")
-      let reply ← GUI.Main.perform fx
+      let reply ← GUI.Main.perform GUI.Sound.silent fx
       if r.round.machine.state.roster.live owner then
         r ← send p r (match reply with
           | some reply => .effectDone owner id reply
@@ -355,7 +355,7 @@ def mac : Case where
     let sound ← IO.mkRef ByteArray.empty
     let effect : GUI.Main.Fx → IO (Option Files.Reply) := fun
       | .app (.shell (.pcm bytes)) => do sound.modify (· ++ bytes); return none
-      | .app fx => GUI.Main.perform fx
+      | .app fx => GUI.Main.perform GUI.Sound.silent fx
       | .openLink _ => throw (IO.userError "a link is opened")
     let stats ← GUI.Main.runMac (appKit desk) p (GUI.Main.windowKey ·.app) GUI.Main.restartClock
       (GUI.Main.still ·.app) GUI.App.host effect (readBack := true)
