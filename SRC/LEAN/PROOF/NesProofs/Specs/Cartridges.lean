@@ -26,7 +26,14 @@ theorem cartridge_reads_return_original_bytes : NesSpec.cartridge_reads_return_o
     @Nes.Cart.Cnrom.chrOffset_wrap,
     cart_bus, T_SYS_4_step_cpu, runFrame_steps,
     @Nes.Cart.Nrom.nrom_prg_linear,
-    @Nes.Cart.Mmc3.prgOffset_fixed_last⟩
+    @Nes.Cart.Mmc3.prgOffset_fixed_last,
+    @Nes.Cart.Uxrom.uxrom_prg_banks,
+    @Nes.Cart.Uxrom.uxrom_bank_select,
+    @Nes.Cart.Axrom.axrom_prg_banks,
+    @Nes.Cart.Axrom.axrom_bank_select,
+    @Nes.Cart.Mmc1.mmc1_prg_32k,
+    @Nes.Cart.Mmc1.mmc1_prg_first_fixed,
+    @Nes.Cart.Mmc1.mmc1_prg_last_fixed⟩
 
 theorem mmc1_loads_registers_one_bit_per_write : NesSpec.mmc1_loads_registers_one_bit_per_write := by
   unfold NesSpec.mmc1_loads_registers_one_bit_per_write

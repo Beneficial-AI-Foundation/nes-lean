@@ -253,7 +253,7 @@ def _root_.NesSpec.Parts.interrupt_lines_wired_as_on_console.T_SYS_4_nmi : Prop 
 end Nes.System.Proofs
 
 /--PRIMARY SPEC
-The interrupt lines are wired as on the console: in every cycle the processor's interrupt request is on exactly when the cartridge, the sound chip's frame sequencer or its sample channel requests one, its non-maskable interrupt is the picture chip's end-of-frame signal, and the console state it takes them from has just been produced by a picture-chip dot (how many dots ran before it in that cycle is not stated). While the reset line is off and no sprite-memory copy or sample fetch is in progress, the processor inside the whole console takes exactly the steps of the stand-alone processor model, fed with the lines and bus bytes the console presents. If the processor starts an instruction with its interrupt detectors idle, the end-of-frame signal rises during the j-th cycle of that instruction and stays on, the interrupt request stays constant, no reset, copy or sample fetch happens, every byte it reads equals what the stand-alone processor would read from a flat memory image updated by its own writes, and no stopping (JAM) instruction is fetched, then within 8 − (j − 1) + 15 cycles after cycle j − 1 it starts the handler whose address is stored at $FFFA, with interrupts masked.
+In every cycle the processor's interrupt request is on exactly when the cartridge, the sound chip's frame sequencer or its sample channel requests one, its non-maskable interrupt is the picture chip's end-of-frame signal, and the console state it takes them from has just been produced by a picture-chip dot (how many dots ran before it in that cycle is not stated). While the reset line is off and no sprite-memory copy or sample fetch is in progress, the processor inside the whole console takes exactly the steps of the stand-alone processor model, fed with the lines and bus bytes the console presents. If the processor starts an instruction with its interrupt detectors idle, the end-of-frame signal rises during the j-th cycle of that instruction and stays on, the interrupt request stays constant, no reset, copy or sample fetch happens, every byte it reads equals what the stand-alone processor would read from a flat memory image updated by its own writes, and no stopping (JAM) instruction is fetched, then within 8 − (j − 1) + 15 cycles after cycle j − 1 it starts the handler whose address is stored at $FFFA, with interrupts masked.
 -/
 def NesSpec.interrupt_lines_wired_as_on_console : Prop :=
   NesSpec.Parts.interrupt_lines_wired_as_on_console.T_SYS_4_apuIrq
@@ -273,7 +273,7 @@ end Nes.Input.Proofs
 
 namespace Nes.Input.Proofs
 open Nes.Input
-/-- One part of `NesSpec.controller_reads_return_buttons_in_order`: After those 8 reads, every further read of the port returns 1, as on an official controller. -/
+/-- One part of `NesSpec.controller_reads_return_buttons_in_order`: After those 8 reads, every further read of the port returns 1, as NESdev describes for the standard controller. -/
 def _root_.NesSpec.Parts.controller_reads_return_buttons_in_order.controller_after_8 : Prop :=
   ∀ (s : State) (b1 b2 : Buttons) (port : Port) (k : Nat),
     ((((latched s b1 b2).readN port 8).1).readN port k).2 = List.replicate k 1
@@ -334,7 +334,7 @@ def _root_.NesSpec.Parts.controller_reads_return_buttons_in_order.controller_wri
 end Nes.System.Proofs.ControllerBus
 
 /--PRIMARY SPEC
-Controllers are read as on the real console: after the game latches them, eight reads return the eight buttons in the standard order and later reads return 1; while the latch is held, reads return the live A button and change nothing; releasing a held latch loads both controllers' current buttons, and a write with bit 0 clear while the latch is released changes nothing. A console read of $4016 or $4017 is one read of controller 1 or 2, whose bit is bit 0 of the byte read, and a console write to $4016 is a controller write; the same holds inside a console clock step when no sprite-memory copy or sample fetch is in progress. The console's frame runner is a sequence of such clock steps.
+Controllers are read like the standard NES controller NESdev describes: after the game latches them, eight reads return the eight buttons in the order A, B, Select, Start, Up, Down, Left, Right, and later reads return 1; while the latch is held, reads return the live A button and change nothing; releasing a held latch loads both controllers' current buttons, and a write with bit 0 clear while the latch is released changes nothing. A console read of $4016 or $4017 is one read of controller 1 or 2, whose bit is bit 0 of the byte read (the other bits are not covered), and a console write to $4016 is a controller write; the same holds inside a console clock step when no sprite-memory copy or sample fetch is in progress. The console's frame runner is a sequence of such clock steps.
 -/
 def NesSpec.controller_reads_return_buttons_in_order : Prop :=
   NesSpec.Parts.controller_reads_return_buttons_in_order.controller_reads_in_order
@@ -550,7 +550,7 @@ def _root_.NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_fourScreen_as_
 end Nes.System.Proofs.MirroringBus
 
 /--PRIMARY SPEC
-The console's memory map repeats where the documented NES memory map does, on the processor's and the picture chip's buses: the 2 KB work memory every 2 KB, the picture chip's 8 registers every 8 bytes, the video address space every 16 KB, the palette every 32 bytes (only $3F10/$3F14/$3F18/$3F1C share the cells of $3F00/$3F04/$3F08/$3F0C), $3000-$3EFF repeats $2000-$2EFF, and the background screens according to the cartridge's horizontal, vertical or single-screen mirroring setting. Four-screen cartridges are not supported: their background screens are mapped as with vertical mirroring.
+On the processor's and the picture chip's buses, the same memory appears again at regular distances: the 2 KB work memory every 2 KB up to $1FFF, the picture chip's 8 registers every 8 bytes from $2000 to $3FFF, the video address space every 16 KB, the palette every 32 bytes (only $3F10/$3F14/$3F18/$3F1C share the cells of $3F00/$3F04/$3F08/$3F0C), $3000-$3EFF repeats $2000-$2EFF, and the background screens according to the cartridge's horizontal, vertical or single-screen mirroring setting. Four-screen cartridges are not supported: their background screens are mapped as with vertical mirroring.
 -/
 def NesSpec.memory_map_mirrors_as_on_console : Prop :=
   NesSpec.Parts.memory_map_mirrors_as_on_console.T_BUS_1_ram

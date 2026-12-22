@@ -50,7 +50,7 @@ end Nes.Ppu.Proofs
 
 namespace Nes.Ppu.Proofs
 open Nes.Ppu Nes.Ppu.State
-/-- One part of `NesSpec.frames_have_console_timing`: An odd frame with rendering on lasts 89341 dots: one idle dot is skipped, as on the real chip. -/
+/-- One part of `NesSpec.frames_have_console_timing`: An odd frame with rendering on lasts 89341 dots: one idle dot is skipped, as NESdev documents for the NTSC chip. -/
 def _root_.NesSpec.Parts.frames_have_console_timing.T_PPU_1_odd_frame : Prop :=
   ∀ (s : State) (hd : s.dot = 0) (hl : s.scanline = 0) (ho : s.frameOdd = true) (hr : s.renderLatch = true),
     (ticks 89341 s).dot = 0 ∧ (ticks 89341 s).scanline = 0 ∧ (ticks 89341 s).frameOdd = false
@@ -131,7 +131,7 @@ def _root_.NesSpec.Parts.frames_have_console_timing.T_PPU_1_vblank_clear_dot : P
 end Nes.Ppu.Proofs
 
 /--PRIMARY SPEC
-A picture-chip frame lasts 89342 dots, or 89341 on odd frames with rendering on (the skipped dot documented for the NTSC chip), both for the dots the console runs, with no processor access during the frame, and for the chip's timing step alone; at three dots per processor cycle that is 29780 2/3 processor cycles and about 60.0988 frames per second, computed, not measured. The end-of-frame flag is set at line 241, dot 1, unless a status read one dot before suppressed it, and cleared with the sprite flags at line 261, dot 1. On the dot the console runs, the interrupt output is set with the flag if the game enabled it and cleared with it.
+A picture-chip frame lasts 89342 dots, or 89341 on odd frames with rendering on (the skipped dot NESdev documents for the NTSC chip), both for the dots the console runs, with no processor access during the frame, and for the chip's timing step alone; at three dots per processor cycle that is 29780 2/3 processor cycles and about 60.0988 frames per second, computed, not measured. The end-of-frame flag is set at line 241, dot 1, unless a status read one dot before suppressed it, and cleared with the sprite flags at line 261, dot 1. On the dot the console runs, the interrupt output is set with the flag if the game enabled it and cleared with it.
 -/
 def NesSpec.frames_have_console_timing : Prop :=
   NesSpec.Parts.frames_have_console_timing.T_PPU_1_frame_dots
@@ -197,7 +197,7 @@ end Nes.Ppu.Proofs
 
 namespace Nes.Ppu.Proofs
 open Nes.Ppu Nes.Ppu.State
-/-- One part of `NesSpec.video_memory_reads_behave_as_on_chip`: Two $2007 reads below the palette on consecutive processor cycles return the older buffered byte for the second read, as the real chip does, while the buffer refill and the address increment happen as usual. -/
+/-- One part of `NesSpec.video_memory_reads_behave_as_on_chip`: Two $2007 reads below the palette on consecutive processor cycles return the older buffered byte for the second read, the result blargg's test ROM `double_2007_read` accepts, while the buffer refill and the address increment happen as usual. -/
 def _root_.NesSpec.Parts.video_memory_reads_behave_as_on_chip.T_PPU_7_back_to_back : Prop :=
   ∀ (now : UInt64) (rd : UInt16 → UInt8) (palRd : UInt8 → UInt8) (s : State) (h₁ : now = s.lastRead2007 + 1) (h₂ : s.vramAddr < 0x3F00),
     (read2007At now rd palRd s).2 = s.prevBuffer ∧
@@ -220,7 +220,7 @@ def _root_.NesSpec.Parts.video_memory_reads_behave_as_on_chip.nes_cpuRead_2007 :
 end Nes.System.Proofs.DataBus
 
 /--PRIMARY SPEC
-A processor read of $2007 (or a mirror) goes to the picture chip's buffered read at the current processor cycle, and the console runs each frame as clock steps and, outside memory copies, gives the processor the byte on the bus. That read follows the documented behaviour of the real chip: below the palette it returns the previously buffered byte and refills the buffer, a palette read returns at once (top two bits from the data bus) and refills the buffer from the memory underneath, the address advances by 1 or 32, and a second read below the palette on the very next processor cycle returns the buffer from before the previous refill. Not modelled: the real chip's different address increment during rendering, and greyscale masking of palette reads.
+A processor read of $2007 (or a mirror) goes to the picture chip's buffered read at the current processor cycle, and the console runs each frame as clock steps and, outside memory copies, gives the processor the byte on the bus. Below the palette that read returns the previously buffered byte and refills the buffer, a palette read returns at once (top two bits from the data bus) and refills the buffer from the memory underneath, the address advances by 1 or 32, and a second read below the palette on the very next processor cycle returns the buffer from before the previous refill. Not modelled: while the picture is being drawn, the real chip moves the address on by one tile across and one line down instead of by 1 or 32; and in greyscale mode it masks the colour a palette read returns.
 -/
 def NesSpec.video_memory_reads_behave_as_on_chip : Prop :=
   NesSpec.Parts.video_memory_reads_behave_as_on_chip.T_PPU_7_buffered
@@ -294,7 +294,7 @@ def _root_.NesSpec.Parts.frame_end_interrupt_fires_as_on_chip.T_PPU_5_enable_exa
 end Nes.Ppu.Proofs
 
 /--PRIMARY SPEC
-The picture chip's end-of-frame interrupt output follows the documented NTSC behaviour, both on the dot the console runs and on the chip's timing step alone: it turns on at line 241, dot 1, exactly when the game has enabled it, and a status-register read one dot before keeps the flag and the output off until line 261, dot 1. A write to $2000 sets the output to on exactly when the value enables the interrupt and the end-of-frame flag is set, so turning it off and on again during that period fires it again. How the processor then takes the interrupt is not covered here.
+The picture chip's end-of-frame interrupt output follows the NTSC timing NESdev documents, both on the dot the console runs and on the chip's timing step alone: it turns on at line 241, dot 1, exactly when the game has enabled it, and a status-register read one dot before keeps the flag and the output off until line 261, dot 1. A write to $2000 sets the output to on exactly when the value enables the interrupt and the end-of-frame flag is set, so turning it off and on again during that period fires it again. A status read on that dot or just after it, and how the processor then takes the interrupt, are not covered here.
 -/
 def NesSpec.frame_end_interrupt_fires_as_on_chip : Prop :=
   NesSpec.Parts.frame_end_interrupt_fires_as_on_chip.T_PPU_5_nmi_at_vblank
@@ -360,7 +360,7 @@ def _root_.NesSpec.Parts.sprite_search_picks_first_eight_on_line.T_PPU_4_clear :
 end Nes.Ppu.Proofs
 
 /--PRIMARY SPEC
-Running the picture chip's sprite-search step for dots 1 to 256, from the start of a line, selects the first sprites (in sprite-memory order, at most eight) that cover that line, copies their four bytes each to the line buffer, and sets (never clears) the sprite-overflow flag exactly when the real chip's documented (buggy) search would. The picture chip's full per-dot step does the same during dots 1 to 256 on each visible line with rendering enabled, whatever it reads from video memory. The search always starts at sprite 0 (the real chip starts at the sprite-memory address, which is not modelled), and the picture chip's step clears the sprite-0 hit flag at dot 1 of the line before each frame (line 261).
+Running the picture chip's sprite-search step for dots 1 to 256, from the start of a line, selects the first sprites (in sprite-memory order, at most eight) that cover that line, copies their four bytes each to the line buffer, and sets (never clears) the sprite-overflow flag exactly when the faulty search NESdev documents would: once eight sprites are found, it checks the first byte of the next sprite, the second byte of the one after and so on, as if each were a vertical position, so it can miss a ninth sprite or report one that is not there. The picture chip's full per-dot step does the same during dots 1 to 256 on each visible line with rendering enabled, whatever it reads from video memory. The search always starts at sprite 0 (the real chip starts at the sprite-memory address, which is not modelled), and the picture chip's step clears the sprite-0 hit flag at dot 1 of the line before each frame (line 261).
 -/
 def NesSpec.sprite_search_picks_first_eight_on_line : Prop :=
   NesSpec.Parts.sprite_search_picks_first_eight_on_line.T_PPU_3_eval
