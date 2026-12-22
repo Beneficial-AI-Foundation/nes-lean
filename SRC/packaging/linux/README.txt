@@ -23,7 +23,8 @@ free software, released by their authors with their source code (the start scree
   Concentration Room (Damian Yerrick), card matching. GNU GPL version 3 or later.
     https://github.com/pinobatch/croom-nes/releases  (croom.nes; also https://pineight.com/nes/)
 
-The command-line emulator nes comes with the app:
+The command-line emulator nes comes with the app, as bin/nes; the .deb puts it at
+/opt/LeanNES/bin/nes and adds no command nes. Give that path in place of nes:
     nes run <game.nes>   run a game without a window: PNG/PPM frames, frame hashes, WAV audio,
                          scripted controller input
     nes --help           every option
