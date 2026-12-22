@@ -18,10 +18,10 @@ A spec is PRIMARY when no other spec's proof uses it, SECONDARY otherwise.
   - uses: `NesSpec.cart_bus`
   - used by: no other spec
 - `NesSpec.clocks_stay_in_step_and_count_frames` — NesSpec/SPECS_FOR_HUMANS/Correctness/Console.lean
-  - uses: `NesSpec.T_SYS_3_frame`
+  - uses: `NesSpec.T_SYS_3_frame`, `NesSpec.runFrame_steps`
   - used by: no other spec
 - `NesSpec.controller_reads_return_buttons_in_order` — NesSpec/SPECS_FOR_HUMANS/Correctness/Console.lean
-  - uses: no other spec
+  - uses: `NesSpec.runFrame_steps`
   - used by: no other spec
 - `NesSpec.cycle_model_matches_instruction_model` — NesSpec/SPECS_FOR_HUMANS/Correctness/Processor.lean
   - uses: `NesSpec.T_SYS_4_cpu_projection`, `NesSpec.prefix_spec`, `NesSpec.runFrame_steps`
@@ -108,7 +108,7 @@ A spec is PRIMARY when no other spec's proof uses it, SECONDARY otherwise.
   - uses: `NesSpec.T_APU_2_max`
   - used by: no other spec
 - `NesSpec.sprite_copy_finishes_in_513_or_514_cycles` — NesSpec/SPECS_FOR_HUMANS/Correctness/Console.lean
-  - uses: `NesSpec.T_SYS_2_machine`
+  - uses: `NesSpec.T_SYS_2_machine`, `NesSpec.runFrame_steps`
   - used by: no other spec
 - `NesSpec.sprite_search_picks_first_eight_on_line` — NesSpec/SPECS_FOR_HUMANS/Correctness/Picture.lean
   - uses: `NesSpec.clear_phase`
@@ -123,7 +123,7 @@ A spec is PRIMARY when no other spec's proof uses it, SECONDARY otherwise.
   - uses: no other spec
   - used by: no other spec
 - `NesSpec.video_memory_reads_behave_as_on_chip` — NesSpec/SPECS_FOR_HUMANS/Correctness/Picture.lean
-  - uses: no other spec
+  - uses: `NesSpec.T_SYS_4_step_cpu`, `NesSpec.runFrame_steps`
   - used by: no other spec
 
 ## SECONDARY
@@ -193,7 +193,7 @@ A spec is PRIMARY when no other spec's proof uses it, SECONDARY otherwise.
   - used by: `NesSpec.interrupt_lines_wired_as_on_console`
 - `NesSpec.T_SYS_4_step_cpu` — NesSpec/SECONDARY_SPECS/InterruptWiring.lean
   - uses: no other spec
-  - used by: `NesSpec.T_SYS_4_cpu_projection`, `NesSpec.T_SYS_4_cpu_projection_mem`, `NesSpec.cartridge_reads_return_original_bytes`
+  - used by: `NesSpec.T_SYS_4_cpu_projection`, `NesSpec.T_SYS_4_cpu_projection_mem`, `NesSpec.cartridge_reads_return_original_bytes`, `NesSpec.video_memory_reads_behave_as_on_chip`
 - `NesSpec.Triple_loop` — NesSpec/SECONDARY_SPECS/ProgramReasoning.lean
   - uses: no other spec
   - used by: `NesSpec.program_proof_rules_are_sound`
@@ -214,7 +214,7 @@ A spec is PRIMARY when no other spec's proof uses it, SECONDARY otherwise.
   - used by: `NesSpec.cycle_model_matches_instruction_model`
 - `NesSpec.runFrame_steps` — NesSpec/SECONDARY_SPECS/FrameRunner.lean
   - uses: no other spec
-  - used by: `NesSpec.cartridge_reads_return_original_bytes`, `NesSpec.cycle_model_matches_instruction_model`, `NesSpec.masked_interrupt_requests_never_taken`, `NesSpec.nmi_stays_pending_until_served`
+  - used by: `NesSpec.cartridge_reads_return_original_bytes`, `NesSpec.clocks_stay_in_step_and_count_frames`, `NesSpec.controller_reads_return_buttons_in_order`, `NesSpec.cycle_model_matches_instruction_model`, `NesSpec.masked_interrupt_requests_never_taken`, `NesSpec.nmi_stays_pending_until_served`, `NesSpec.sprite_copy_finishes_in_513_or_514_cycles`, `NesSpec.video_memory_reads_behave_as_on_chip`
 - `NesSpec.runSched_add` — NesSpec/SECONDARY_SPECS/Interrupts.lean
   - uses: no other spec
   - used by: `NesSpec.T_CPU_7_hijack_mid`, `NesSpec.T_CPU_7_nmi_latency_edge`, `NesSpec.T_SYS_4_cpu_projection_mem`, `NesSpec.masked_interrupt_requests_never_taken`, `NesSpec.nmi_stays_pending_until_served`

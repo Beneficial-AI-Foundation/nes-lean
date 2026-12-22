@@ -176,6 +176,12 @@ def registry : List Name :=
   , `Nes.Input.Proofs.controller_reads_in_order
   , `Nes.Input.Proofs.controller_after_8
   , `Nes.Input.Proofs.controller_strobe_high
+  , `Nes.System.Proofs.ControllerBus.controllers_bus
+  , `Nes.System.Proofs.ControllerBus.controllers_step
+  , `Nes.System.Proofs.ControllerBus.controllers_step_write
+  , `Nes.System.Proofs.ControllerBus.controller_writes_idle
+  , `Nes.System.Proofs.ControllerBus.controller_writes_release
+  , `Nes.System.Proofs.DataBus.nes_cpuRead_2007
   , `Nes.Ppu.Proofs.T_PPU_2_incX_32
   , `Nes.Ppu.Proofs.T_PPU_2_incY_29
   , `Nes.Ppu.Proofs.T_PPU_2_incY_31
@@ -201,6 +207,14 @@ def registry : List Name :=
   , `Nes.Bus.Proofs.T_BUS_1_ciram_vertical
   , `Nes.Bus.Proofs.T_BUS_1_ciram_singleLow
   , `Nes.Bus.Proofs.T_BUS_1_ciram_singleHigh
+  , `Nes.System.Proofs.MirroringBus.T_BUS_1_ram_bus
+  , `Nes.System.Proofs.MirroringBus.T_BUS_1_ppuReg_bus
+  , `Nes.System.Proofs.MirroringBus.T_BUS_1_ppuReg_select
+  , `Nes.System.Proofs.MirroringBus.T_BUS_1_ppu_bus_wrap
+  , `Nes.System.Proofs.MirroringBus.T_BUS_1_nametable_bus
+  , `Nes.System.Proofs.MirroringBus.T_BUS_1_palette_index
+  , `Nes.System.Proofs.MirroringBus.T_BUS_1_palette_bus
+  , `Nes.System.Proofs.MirroringBus.T_BUS_1_fourScreen_as_vertical
   , `Nes.Cart.valid_files_load
   , `Nes.Cart.Cart.cpuRead_prg
   , `Nes.Cart.Cart.ppuRead_chrRom
@@ -225,6 +239,10 @@ def registry : List Name :=
   , `Nes.Ppu.Proofs.T_PPU_1_vblank_clear
   , `Nes.Ppu.Proofs.T_PPU_1_cpu_cycles
   , `Nes.Ppu.Proofs.T_PPU_1_frame_rate
+  , `Nes.Ppu.Proofs.T_PPU_1_frame_dots_dot
+  , `Nes.Ppu.Proofs.T_PPU_1_odd_frame_dot
+  , `Nes.Ppu.Proofs.T_PPU_1_vblank_set_dot
+  , `Nes.Ppu.Proofs.T_PPU_1_vblank_clear_dot
   , `Nes.Ppu.Proofs.T_PPU_7_buffered
   , `Nes.Ppu.Proofs.T_PPU_7_palette
   , `Nes.Ppu.Proofs.T_PPU_7_increment
@@ -234,6 +252,9 @@ def registry : List Name :=
   , `Nes.Ppu.Proofs.T_PPU_5_toggle
   , `Nes.Ppu.Proofs.T_PPU_5_retrigger_cpuWrite
   , `Nes.Ppu.Proofs.T_PPU_5_suppress
+  , `Nes.Ppu.Proofs.T_PPU_5_nmi_at_vblank_dot
+  , `Nes.Ppu.Proofs.T_PPU_5_suppress_dot
+  , `Nes.Ppu.Proofs.T_PPU_5_enable_exact
   , `Nes.Cart.Cnrom.prgOffset_lt
   , `Nes.Cart.Cnrom.chrOffset_lt
   , `Nes.Cart.Cnrom.regWrite_bank_le
@@ -268,20 +289,24 @@ def registry : List Name :=
   , `Nes.Cart.Cart.run_ppuRead_chr
   , `Nes.System.Proofs.T_SYS_1_clock
   , `Nes.System.Proofs.T_SYS_1_powerOn
+  , `Nes.System.Proofs.T_SYS_1_dots
   , `Nes.System.Proofs.T_SYS_3_frame
   , `Nes.System.Proofs.T_SYS_3_frames
   , `Nes.System.Proofs.cart_bus
   , `Nes.System.Proofs.CartridgeKept.console_keeps_cartridge
   , `Nes.System.Proofs.T_SYS_2_machine
   , `Nes.System.Proofs.T_SYS_2_oam_dma
+  , `Nes.System.Proofs.DmaPause.oam_dma_dmc_idle_ram
   , `Nes.System.Proofs.SaveState.T_REF_3_roundtrip
   , `Nes.System.Proofs.SaveState.T_REF_3_injective
   , `Nes.System.Proofs.Determinism.T_REF_4_prefix
   , `Nes.System.Proofs.Determinism.T_REF_4_split
+  , `Nes.System.Proofs.Determinism.T_REF_4_inputs_applied
   , `Nes.System.Proofs.Determinism.T_REF_4_script_prefix
   , `Nes.System.Proofs.Determinism.T_REF_4_script_state
   , `Nes.System.Proofs.Determinism.T_REF_4_hashes
   , `Nes.System.Proofs.Determinism.T_REF_4_replay
+  , `Nes.System.Proofs.Determinism.runScript_eq_runFrames
   , `Nes.System.Proofs.FrameRunner.runFrame_steps
   , `Nes.System.Proofs.T_SYS_4_step_cpu
   , `Nes.System.Proofs.T_SYS_4_apuIrq

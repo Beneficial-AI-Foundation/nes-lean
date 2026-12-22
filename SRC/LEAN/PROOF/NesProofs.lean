@@ -20,8 +20,10 @@ import PROOF.NesProofs.Cpu.InterruptsLatency
 import PROOF.NesProofs.Cpu.InterruptsMasking
 import PROOF.NesProofs.Cpu.NmiHeld
 import PROOF.NesProofs.Input.Controller
+import PROOF.NesProofs.Input.ControllerBus
 import PROOF.NesProofs.Ppu.Loopy
 import PROOF.NesProofs.Bus.Mirroring
+import PROOF.NesProofs.Bus.MirroringBus
 import PROOF.NesProofs.Cart.Ines
 import PROOF.NesProofs.Cart.Load
 import PROOF.NesProofs.Cart.Layouts
@@ -29,12 +31,16 @@ import PROOF.NesProofs.Cart.ReadBounds
 import PROOF.NesProofs.Cart.Banks
 import PROOF.NesProofs.Bus.RomImmutable
 import PROOF.NesProofs.Ppu.Data
+import PROOF.NesProofs.Ppu.DataBus
 import PROOF.NesProofs.Ppu.Timing
+import PROOF.NesProofs.Ppu.TimingDot
 import PROOF.NesProofs.Ppu.Vblank
 import PROOF.NesProofs.Cart.MMC1
 import PROOF.NesProofs.Cart.MMC3
 import PROOF.NesProofs.System.Clock
+import PROOF.NesProofs.System.ClockDots
 import PROOF.NesProofs.System.Dma
+import PROOF.NesProofs.System.DmaPause
 import PROOF.NesProofs.System.SaveState
 import PROOF.NesProofs.System.Determinism
 import PROOF.NesProofs.System.FrameRunner

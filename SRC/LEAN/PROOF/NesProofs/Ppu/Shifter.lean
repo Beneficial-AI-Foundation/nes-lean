@@ -1,5 +1,6 @@
 import CODE.Nes.Ppu.Step
 import PROOF.NesProofs.Ppu.Loopy
+import SPEC.NesSpec.Model.Ppu.Run
 
 /-!
 # `Nes.Ppu.Proofs.Shifter` — background shifter invariant (T-PPU-6 building block)
@@ -404,11 +405,6 @@ theorem bgEq_ppuDot (rd pr) (s : State) (hr : s.rendering = true) :
   refine BgEq.ite ?_ h1
   exact h1.trans (by constructor <;> rfl)
 
-/-- `f` applied `n` times. -/
-def run (f : State → State) : Nat → State → State
-  | 0, s => s
-  | n + 1, s => f (run f n s)
-
 /-- `n` background dots (`advance` then `bgDot`), the background part of `Ppu.dot`. -/
 abbrev bgRun (rd : UInt16 → UInt8) : Nat → State → State := run (fun s => bgDot rd s.advance)
 
@@ -573,8 +569,9 @@ theorem holds_reload_low (rd) (s : State) (A C : Tile) (hr : s.rendering = true)
   constructor <;> simp only [Bg.shifters, word, attrWord, attrFill, hlo, hhi, ha] at * <;> bv_decide
 
 theorem advance_lt (s : State) (hd : s.dot < 339) : s.advance = { s with dot := s.dot + 1 } := by
-  have h1 : s.dot ≠ 339 := by bv_decide
-  have h2 : s.dot ≠ 340 := by bv_decide
+  rw [UInt16.lt_iff_toNat_lt] at hd
+  have h1 : s.dot ≠ 339 := by intro h; rw [h] at hd; exact absurd hd (by decide)
+  have h2 : s.dot ≠ 340 := by intro h; rw [h] at hd; exact absurd hd (by decide)
   simp [State.advance, h1, h2]
 
 /-- Prefetch invariant on dots 321–336 of an active line (after `bgDot`): `V` is `v` at dot 320
