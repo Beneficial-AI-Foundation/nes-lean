@@ -41,6 +41,7 @@ import PROOF.NesProofs.System.Clock
 import PROOF.NesProofs.System.ClockDots
 import PROOF.NesProofs.System.Dma
 import PROOF.NesProofs.System.DmaPause
+import PROOF.NesProofs.System.DmcStall
 import PROOF.NesProofs.System.SaveState
 import PROOF.NesProofs.System.Determinism
 import PROOF.NesProofs.System.FrameRunner
@@ -49,9 +50,12 @@ import PROOF.NesProofs.System.CartBus
 import PROOF.NesProofs.System.CartridgeKept
 import PROOF.NesProofs.Apu.Dmc
 import PROOF.NesProofs.Apu.FrameCounter
+import PROOF.NesProofs.Apu.FrameCounterBus
 import PROOF.NesProofs.Apu.Units
+import PROOF.NesProofs.Apu.UnitsParts
 import PROOF.NesProofs.Apu.Mixer
 import PROOF.NesProofs.Apu.MixSample
+import PROOF.NesProofs.Apu.MixSampleOrder
 import SPEC.NesSpec.Model.PpuDeclarative
 import PROOF.NesProofs.Ppu.Sprite0
 import PROOF.NesProofs.Ppu.Shifter

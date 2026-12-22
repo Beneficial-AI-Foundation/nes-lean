@@ -26,9 +26,6 @@ A spec is PRIMARY when no other spec's proof uses it, SECONDARY otherwise.
 - `NesSpec.cycle_model_matches_instruction_model` — NesSpec/SPECS_FOR_HUMANS/Correctness/Processor.lean
   - uses: `NesSpec.T_SYS_4_cpu_projection`, `NesSpec.prefix_spec`, `NesSpec.runFrame_steps`
   - used by: no other spec
-- `NesSpec.emulator_mixing_tables_hold_documented_levels` — NesSpec/SPECS_FOR_HUMANS/Correctness/Sound.lean
-  - uses: no other spec
-  - used by: no other spec
 - `NesSpec.example_programs_are_correct` — NesSpec/SPECS_FOR_HUMANS/Correctness/ProgramReasoning.lean
   - uses: `NesSpec.Triple_seq`
   - used by: no other spec
@@ -65,11 +62,8 @@ A spec is PRIMARY when no other spec's proof uses it, SECONDARY otherwise.
 - `NesSpec.memory_map_mirrors_as_on_console` — NesSpec/SPECS_FOR_HUMANS/Correctness/Console.lean
   - uses: no other spec
   - used by: no other spec
-- `NesSpec.mixing_function_never_overflows` — NesSpec/SPECS_FOR_HUMANS/Correctness/Sound.lean
-  - uses: no other spec
-  - used by: no other spec
 - `NesSpec.mixing_levels_follow_documented_formula` — NesSpec/SPECS_FOR_HUMANS/Correctness/Sound.lean
-  - uses: no other spec
+  - uses: `NesSpec.T_APU_2_max`, `NesSpec.emulator_mixing_tables_hold_documented_levels`, `NesSpec.mixing_function_never_overflows`, `NesSpec.output_sample_mixes_all_five_channels`
   - used by: no other spec
 - `NesSpec.mmc1_loads_registers_one_bit_per_write` — NesSpec/SPECS_FOR_HUMANS/Correctness/Cartridges.lean
   - uses: `NesSpec.T_CART_3_commit_serial`, `NesSpec.T_CART_3_reset_serial`
@@ -79,9 +73,6 @@ A spec is PRIMARY when no other spec's proof uses it, SECONDARY otherwise.
   - used by: no other spec
 - `NesSpec.nmi_stays_pending_until_served` — NesSpec/SPECS_FOR_HUMANS/Correctness/Interrupts.lean
   - uses: `NesSpec.T_CPU_7_B_only_pushed`, `NesSpec.T_CPU_7_entry`, `NesSpec.T_CPU_7_nmi_latency`, `NesSpec.T_CPU_7_nmi_latency_edge`, `NesSpec.T_SYS_4_cpu_projection`, `NesSpec.runFrame_steps`, `NesSpec.runSched_add`, `NesSpec.runSched_const`
-  - used by: no other spec
-- `NesSpec.output_sample_mixes_all_five_channels` — NesSpec/SPECS_FOR_HUMANS/Correctness/Sound.lean
-  - uses: no other spec
   - used by: no other spec
 - `NesSpec.pending_nmi_takes_over_interrupt_vector` — NesSpec/SPECS_FOR_HUMANS/Correctness/Interrupts.lean
   - uses: `NesSpec.T_CPU_7_brk`, `NesSpec.T_CPU_7_entry`, `NesSpec.T_CPU_7_hijack`, `NesSpec.T_CPU_7_hijack_mid`
@@ -99,13 +90,13 @@ A spec is PRIMARY when no other spec's proof uses it, SECONDARY otherwise.
   - uses: `NesSpec.T_REF_4_script_prefix`
   - used by: no other spec
 - `NesSpec.sample_channel_reads_its_length_then_stops` — NesSpec/SPECS_FOR_HUMANS/Correctness/Sound.lean
-  - uses: no other spec
+  - uses: `NesSpec.runFrame_steps`
   - used by: no other spec
 - `NesSpec.save_then_load_restores_state` — NesSpec/SPECS_FOR_HUMANS/Correctness/Console.lean
   - uses: `NesSpec.T_REF_3_roundtrip`
   - used by: no other spec
 - `NesSpec.sound_levels_in_range` — NesSpec/SPECS_FOR_HUMANS/Stability/SoundLevels.lean
-  - uses: `NesSpec.T_APU_2_max`
+  - uses: `NesSpec.T_APU_2_max`, `NesSpec.mixing_function_never_overflows`, `NesSpec.output_sample_mixes_all_five_channels`
   - used by: no other spec
 - `NesSpec.sprite_copy_finishes_in_513_or_514_cycles` — NesSpec/SPECS_FOR_HUMANS/Correctness/Console.lean
   - uses: `NesSpec.T_SYS_2_machine`, `NesSpec.runFrame_steps`
@@ -130,7 +121,7 @@ A spec is PRIMARY when no other spec's proof uses it, SECONDARY otherwise.
 
 - `NesSpec.T_APU_2_max` — NesSpec/SECONDARY_SPECS/SoundMixing.lean
   - uses: no other spec
-  - used by: `NesSpec.sound_levels_in_range`
+  - used by: `NesSpec.mixing_levels_follow_documented_formula`, `NesSpec.sound_levels_in_range`
 - `NesSpec.T_CART_3_commit_serial` — NesSpec/SECONDARY_SPECS/MMC1Chip.lean
   - uses: no other spec
   - used by: `NesSpec.mmc1_loads_registers_one_bit_per_write`
@@ -206,15 +197,24 @@ A spec is PRIMARY when no other spec's proof uses it, SECONDARY otherwise.
 - `NesSpec.clear_phase` — NesSpec/SECONDARY_SPECS/Sprites.lean
   - uses: no other spec
   - used by: `NesSpec.sprite_search_picks_first_eight_on_line`
+- `NesSpec.emulator_mixing_tables_hold_documented_levels` — NesSpec/SECONDARY_SPECS/SoundMixing.lean
+  - uses: no other spec
+  - used by: `NesSpec.mixing_levels_follow_documented_formula`
 - `NesSpec.hj_quiet_run` — NesSpec/SECONDARY_SPECS/Interrupts.lean
   - uses: no other spec
   - used by: `NesSpec.T_CPU_7_hijack_mid`
+- `NesSpec.mixing_function_never_overflows` — NesSpec/SECONDARY_SPECS/SoundMixing.lean
+  - uses: no other spec
+  - used by: `NesSpec.mixing_levels_follow_documented_formula`, `NesSpec.sound_levels_in_range`
+- `NesSpec.output_sample_mixes_all_five_channels` — NesSpec/SECONDARY_SPECS/SoundMixing.lean
+  - uses: no other spec
+  - used by: `NesSpec.mixing_levels_follow_documented_formula`, `NesSpec.sound_levels_in_range`
 - `NesSpec.prefix_spec` — NesSpec/SECONDARY_SPECS/CycleAccurateProcessor.lean
   - uses: no other spec
   - used by: `NesSpec.cycle_model_matches_instruction_model`
 - `NesSpec.runFrame_steps` — NesSpec/SECONDARY_SPECS/FrameRunner.lean
   - uses: no other spec
-  - used by: `NesSpec.cartridge_reads_return_original_bytes`, `NesSpec.clocks_stay_in_step_and_count_frames`, `NesSpec.controller_reads_return_buttons_in_order`, `NesSpec.cycle_model_matches_instruction_model`, `NesSpec.masked_interrupt_requests_never_taken`, `NesSpec.nmi_stays_pending_until_served`, `NesSpec.sprite_copy_finishes_in_513_or_514_cycles`, `NesSpec.video_memory_reads_behave_as_on_chip`
+  - used by: `NesSpec.cartridge_reads_return_original_bytes`, `NesSpec.clocks_stay_in_step_and_count_frames`, `NesSpec.controller_reads_return_buttons_in_order`, `NesSpec.cycle_model_matches_instruction_model`, `NesSpec.masked_interrupt_requests_never_taken`, `NesSpec.nmi_stays_pending_until_served`, `NesSpec.sample_channel_reads_its_length_then_stops`, `NesSpec.sprite_copy_finishes_in_513_or_514_cycles`, `NesSpec.video_memory_reads_behave_as_on_chip`
 - `NesSpec.runSched_add` — NesSpec/SECONDARY_SPECS/Interrupts.lean
   - uses: no other spec
   - used by: `NesSpec.T_CPU_7_hijack_mid`, `NesSpec.T_CPU_7_nmi_latency_edge`, `NesSpec.T_SYS_4_cpu_projection_mem`, `NesSpec.masked_interrupt_requests_never_taken`, `NesSpec.nmi_stays_pending_until_served`

@@ -297,6 +297,12 @@ def registry : List Name :=
   , `Nes.System.Proofs.T_SYS_2_machine
   , `Nes.System.Proofs.T_SYS_2_oam_dma
   , `Nes.System.Proofs.DmaPause.oam_dma_dmc_idle_ram
+  , `Nes.System.Proofs.DmcStall.T_APU_3_stall_used
+  , `Nes.System.Proofs.DmcStall.stall_console
+  , `Nes.System.Proofs.DmcStall.stall_waits_on_write
+  , `Nes.System.Proofs.DmcStall.request_rule
+  , `Nes.System.Proofs.DmcStall.dmc_halt_condition
+  , `Nes.System.Proofs.DmcStall.sample_bytes_in_order
   , `Nes.System.Proofs.SaveState.T_REF_3_roundtrip
   , `Nes.System.Proofs.SaveState.T_REF_3_injective
   , `Nes.System.Proofs.Determinism.T_REF_4_prefix
@@ -325,6 +331,10 @@ def registry : List Name :=
   , `Nes.Apu.Proofs.T_APU_1_five_step
   , `Nes.Apu.Proofs.T_APU_1_irq
   , `Nes.Apu.Proofs.T_APU_1_immediate
+  , `Nes.Apu.Proofs.fcBus_write_bits
+  , `Nes.Apu.Proofs.fcBus_units_clocked
+  , `Nes.System.Proofs.FrameCounterBus.fcBus_console_registers
+  , `Nes.System.Proofs.FrameCounterBus.fcBus_read_clears_in_step
   , `Nes.Apu.Proofs.lengthTable_values
   , `Nes.Apu.Proofs.length_halt
   , `Nes.Apu.Proofs.envelope_decay
@@ -332,6 +342,13 @@ def registry : List Name :=
   , `Nes.Apu.Proofs.pulse1_negate_ones_complement
   , `Nes.Apu.Proofs.pulse2_negate_twos_complement
   , `Nes.Apu.Proofs.noise_lfsr_period
+  , `Nes.Apu.Proofs.length_load
+  , `Nes.Apu.Proofs.length_dec
+  , `Nes.Apu.Proofs.envelope_clock
+  , `Nes.Apu.Proofs.sweep_silences
+  , `Nes.Apu.Proofs.channel_negate_mode
+  , `Nes.Apu.Proofs.noise_uses_mode
+  , `Nes.Apu.Proofs.sweep_up
   , `Nes.Apu.Proofs.T_APU_2_mono_p1
   , `Nes.Apu.Proofs.T_APU_2_mono_p2
   , `Nes.Apu.Proofs.T_APU_2_mono_t
@@ -346,6 +363,8 @@ def registry : List Name :=
   , `Nes.Apu.Proofs.mixSample_runtime_tables
   , `Nes.Apu.Proofs.mixSample_formula
   , `Nes.Apu.Proofs.mixSample_wiring
+  , `Nes.Apu.Proofs.mixSample_monotone
+  , `Nes.Apu.Proofs.mixSample_error
   , `Nes.System.Nes.runFrameAudio_fst
   , `Nes.Ppu.Proofs.T_PPU_7_settled
   , `Nes.Ppu.Proofs.T_PPU_7_back_to_back

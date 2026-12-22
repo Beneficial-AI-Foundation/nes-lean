@@ -36,7 +36,7 @@ The command-line emulator `nes` comes with the app (`LeanNES/bin/nes` on Linux, 
 flowchart LR
   subgraph verified["Verified side: checked Lean proofs"]
     engine["Lean engine, SRC/LEAN/CODE/Nes<br/>Nes.stepCycle (one processor cycle of the console)<br/>and what it calls: processor, picture chip, sound chip,<br/>bus, cartridges; the cartridge loader"]
-    specs["Specs, SRC/LEAN/SPEC<br/>40 user-facing specs in specs.csv:<br/>Privacy & Security 2, Stability 2, Correctness 36<br/>plus the helper specs their proofs use"]
+    specs["Specs, SRC/LEAN/SPEC<br/>37 user-facing specs in specs.csv:<br/>Privacy & Security 2, Stability 2, Correctness 33<br/>plus the helper specs their proofs use"]
     specs -- "state facts about" --> engine
   end
   subgraph trusted["Not verified: trusted"]
@@ -55,7 +55,7 @@ the Lean into a binary, and the system that runs it. Each guarantee is one of th
 
 - **Proved.** A spec in `SRC/LEAN/SPEC` with a proof in `SRC/LEAN/PROOF` that Lean checks and
   that uses only the three standard axioms (`propext`, `Classical.choice`, `Quot.sound`).
-  [`specs.csv`](specs.csv) lists the 40 user-facing ones in plain English. Theorems whose
+  [`specs.csv`](specs.csv) lists the 37 user-facing ones in plain English. Theorems whose
   proofs use `bv_decide` add an axiom of their own and are not counted.
 - **True by construction.** Facts that follow from how the engine is written, not from a spec.
   The engine is made of pure Lean functions, with no `IO` in their types, so what it computes
