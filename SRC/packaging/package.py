@@ -105,7 +105,7 @@ def lean_sources():
 
 
 def compile_program(options, program):
-    """The C files that Lean made, and the window, into one program."""
+    """The C files that Lean made, the window (window.c) and the sound output (audio.c), into one program."""
     toolchain, tcltk = options.toolchain, options.tcltk
     leanc = toolchain / "bin" / ("leanc" + EXE)
     paths = [f"-ffile-prefix-map={ROOT}=.", f"-ffile-prefix-map={toolchain}=lean"]
@@ -139,26 +139,32 @@ def compile_program(options, program):
     objects = [target for _, target in jobs]
 
     include = ["-I", tcltk / "include"]
-    window = BUILD / "o" / ("window.o")
+    # The two C files of SRC/NATIVE, compiled the same way: window.c, and audio.c (which needs none of the
+    # Tcl/Tk and Lean headers).
+    native = [(NATIVE / (name + ".c"), BUILD / "o" / (name + ".o")) for name in ("window", "audio")]
+    native_objects = [target for _, target in native]
     if SYSTEM == "linux":
-        run(leanc, "-c", "-O2", "-DNDEBUG", *paths, *include, "-o", window, NATIVE / "window.c")
-        run(leanc, "-o", program, *objects, window, "-L", toolchain / "lib", "-L", tcltk / "lib",
+        for source, target in native:
+            run(leanc, "-c", "-O2", "-DNDEBUG", *paths, *include, "-o", target, source)
+        run(leanc, "-o", program, *objects, *native_objects, "-L", toolchain / "lib", "-L", tcltk / "lib",
             "-ltcl9tk9.0", "-ltcl9.0", "-ldl", "-Wl,-rpath,$ORIGIN/../lib", "-s")
     elif SYSTEM == "macos":
-        run(leanc, "-c", "-O2", "-DNDEBUG", *paths, *sdk, *include, "-o", window, NATIVE / "window.c")
-        run(leanc, *sdk, "-o", program, *objects, window,
+        for source, target in native:
+            run(leanc, "-c", "-O2", "-DNDEBUG", *paths, *sdk, *include, "-o", target, source)
+        run(leanc, *sdk, "-o", program, *objects, *native_objects,
             "-L", options.compat, "-L", toolchain / "lib", "-L", tcltk / "lib", "-ltcl9.0", "-ltcl9tk9.0",
             "-framework", "AudioToolbox", "-framework", "CoreFoundation",
             "-Wl,-rpath,@executable_path/../Frameworks", "-Wl,-S")
     else:
-        # leanc has no Windows headers: compile the window with the same clang and the MinGW-w64 headers.
+        # leanc has no Windows headers: compile the two files with the same clang and the MinGW-w64 headers.
         headers = sorted((options.sysroot / "lib/clang").glob("*/include"))[-1]
-        run(toolchain / "bin/clang.exe", "--target=x86_64-w64-windows-gnu", "-O2", "-DNDEBUG", *paths, "-nostdinc",
-            "-isystem", headers, "-isystem", options.sysroot / "include", "-I", toolchain / "include", *include,
-            "-c", NATIVE / "window.c", "-o", window)
+        for source, target in native:
+            run(toolchain / "bin/clang.exe", "--target=x86_64-w64-windows-gnu", "-O2", "-DNDEBUG", *paths,
+                "-nostdinc", "-isystem", headers, "-isystem", options.sysroot / "include",
+                "-I", toolchain / "include", *include, "-c", source, "-o", target)
         run(options.sysroot / "bin/windres.exe", "-i", "window.rc", "-O", "coff", "-o", BUILD / "o/icon.o",
             cwd=NATIVE)
-        run(leanc, "-o", program, *objects, window, BUILD / "o/icon.o", "-L", tcltk / "lib",
+        run(leanc, "-o", program, *objects, *native_objects, BUILD / "o/icon.o", "-L", tcltk / "lib",
             "-ltcl90", "-ltcl9tk90", "-Wl,--subsystem,windows", "-Wl,--stack,16777216",
             "-Wl,--no-insert-timestamp", "-Wl,--build-id=none", "-Wl,-s")
 
