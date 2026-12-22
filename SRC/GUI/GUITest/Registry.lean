@@ -13,6 +13,7 @@ import GUITest.App
 import GUITest.Frames
 import GUITest.Golden
 import GUITest.Main
+import GUITest.Measure
 
 /-!
 # The tests `gui-tests` runs
@@ -107,7 +108,10 @@ def registry : List Case := [
   Main.listing,
   Main.reading,
   Main.selftest,
-  Main.sizes
+  Main.sizes,
+  Measure.options,
+  Measure.arithmetic,
+  Measure.toolkit
 ]
 
 end GUITest
