@@ -44,7 +44,7 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
   criterion.
 
 ## Current wave
-(empty)
+Wave 27 (phase W2; W3.1 is of phase W3 and is merged on its branch): W2.9 (wt), W3.1 (wt)
 
 ## Branches and PRs
 | Phase | Branch | Base | PR | State |
@@ -60,7 +60,7 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
 | W0 | `phase-W0-gui-plan` | `origin/main` | [#39](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/39) | ready (2026-12-22) |
 | W1 | `phase-W1-gui-foundations` | `phase-W0-gui-plan` | [#40](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/40) | awaiting-ci |
 | W2 | `phase-W2-gui-shell` | `phase-W1-gui-foundations` | [#41](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/41) | draft |
-| W3 | `phase-W3-gui-linux` | `phase-W2-gui-shell` | — | none |
+| W3 | `phase-W3-gui-linux` | `phase-W2-gui-shell` | [#42](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/42) | draft |
 | W4 | `phase-W4-gui-macos` | `phase-W3-gui-linux` | — | none |
 | W5 | `phase-W5-gui-release` | `phase-W4-gui-macos` | — | none |
 
@@ -265,7 +265,7 @@ Exit criterion checked: [x] (2026-12-22, on Linux arm64: lean-gtk fetched over H
 | W2.5 | Rows 7 to 9: `GUI.Files`: the chooser with `Fx.list` and `Fx.read`, a file dropped on the window, the 16 MiB limit, the alert "This file cannot be played." with `Play.load`'s message, the title. Its own state, messages, update and view | W1.2 | `U/GUI/Files.lean` (new), `U/GUITest/Files.lean` (new) | wt | done (2026-12-22; at size 1 the chooser shows under two rows, D32) |
 | W2.6 | Row 10: `GUI.Menus`: one `MenuCommands` table for File, Game, View and Help with the shortcuts of `window.tcl`; Pause, Reset and Sound enabled only while a game is loaded | W1.2 | `U/GUI/Menus.lean` (new), `U/GUITest/Menus.lean` (new) | wt | done (2026-12-22; Sound is always enabled, D33) |
 | W2.7 | Put it together: `GUI.Shell` embeds Start, Files and Menus. The frame test (exit criterion). Golden pictures of the start screen, the "Paused" box and the error alert. `U/GUITest/README.md` maps rows 1 to 11 to test names | W2.3–W2.6 | `U/GUI/Shell.lean`, `U/GUITest/Frames.lean` (new), `U/GUITest/Golden.lean` (new), `U/GUITest/golden/` (new), `U/GUITest/README.md` (new) | wt | done (2026-12-22; the whole window is `GUI.App`, D35; the frame test runs without the menu bar, for speed) |
-| W2.9 | Q16, D23: prove in the GUI package, for every session, pad and model: a frame message that is due advances the session by exactly `Play.frame` with the buttons held, at most 2 times; the picture and samples handed on are that session's; while paused the session does not change. `Play.frame` is treated as opaque. Quote `#print axioms` (only the three standard ones). Kept beside the frame test of W2.7, outside the certificate's module list | W2.7 | `U/GUI/Spec/` (new), `U/lakefile.lean` | wt | todo |
+| W2.9 | Q16, D23: prove in the GUI package, for every session, pad and model: a frame message that is due advances the session by exactly `Play.frame` with the buttons held, at most 2 times; the picture and samples handed on are that session's; while paused the session does not change. `Play.frame` is treated as opaque. Quote `#print axioms` (only the three standard ones). Kept beside the frame test of W2.7, outside the certificate's module list | W2.7 | `U/GUI/Spec/` (new), `U/lakefile.lean` | wt | doing (2026-12-22) |
 | W2.8 | Phase close | W2.1–W2.7, W2.9 | `PROGRESS.md` | solo | todo |
 
 Exit criterion checked: [ ]
@@ -275,7 +275,7 @@ Exit criterion checked: [ ]
 
 | ID | Task | Needs | Owns | Par | Status |
 |---|---|---|---|---|---|
-| W3.1 | Rows 12, 13: `GUI.Main`, executable `leannes`: `--help`, `--version`, `--selftest <game> <frames> <out.ppm>` (headless), a game file as argument; the effect handler for `Fx.pcm`, `soundClear`, `list` and `read` (the only `IO`); lean-gtk's X11 driver with the application name and icon; the screen's height for the starting size, and size changes on X11 (Q20). `package.py`'s version check also reads the version here | W2.7, W1.4 | `U/GUI/Main.lean` (new), `U/lakefile.lean`, `SRC/packaging/package.py` | wt | todo |
+| W3.1 | Rows 12, 13: `GUI.Main`, executable `leannes`: `--help`, `--version`, `--selftest <game> <frames> <out.ppm>` (headless), a game file as argument; the effect handler for `Fx.pcm`, `soundClear`, `list` and `read` (the only `IO`); lean-gtk's X11 driver with the application name and icon; the screen's height for the starting size, and size changes on X11 (Q20). `package.py`'s version check also reads the version here | W2.7, W1.4 | `U/GUI/Main.lean` (new), `U/apps/Leannes.lean` (new), `U/GUITest/Main.lean` (new), `U/lakefile.lean`, `SRC/packaging/package.py` | wt | doing (2026-12-22) |
 | W3.2 | Row 14: `SRC/scripts/x11-leannes.sh` on a private Xvfb: start, open nes15 through the chooser with the keyboard, press Start, pause, size 2, quit; it checks the window title, that the picture changes, and that the process opens no network socket | W3.1 | `SRC/scripts/x11-leannes.sh` (new) | wt | blocked (after the POC, D22) |
 | W3.3 | Gate conditions 1 and 2 with LeanNES's real frames: `leannes --measure` (frames shown and dropped over 60 s at a given size) and a probe that times only the toolkit's step for a changed frame at size 3. Report the numbers for sizes 1 to 4; the orchestrator records them in `GUI_PLAN.md` section 5 | W3.1 | `U/GUI/Measure.lean` (new), `U/lakefile.lean` | wt | todo |
 | W3.4 | Gate condition 3: `SRC/scripts/selftest-compare.sh` compares `leannes --selftest`, the Tcl/Tk app's `--selftest` and `nes run --ppm` on nes15 at 600 frames and on the release test program | W3.1 | `SRC/scripts/selftest-compare.sh` (new) | wt | blocked (after the POC, D22) |
