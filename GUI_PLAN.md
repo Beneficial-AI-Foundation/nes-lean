@@ -4,7 +4,7 @@ Design document for ledger phases W0 to W6 in [PROGRESS.md](PROGRESS.md). The co
 conventions are in [CLAUDE.md](CLAUDE.md) and [AGENTS.md](AGENTS.md).
 [lean-gtk](https://github.com/Beneficial-AI-Foundation/lean-gtk) is a GUI toolkit written in
 Lean 4: the GTK stack rebuilt, not bound. This plan was written against its commit `d7a0124`
-(22 December 2026, public API frozen as 0.9) and `main` of this repository at `93bdeb0`.
+(22 December 2026, public API frozen as 0.9) and `main` of this repository at `90f754d`.
 
 ## 1. What "the GUI" is today
 
@@ -12,7 +12,7 @@ Lean 4: the GTK stack rebuilt, not bound. This plan was written against its comm
 
 | | Interface | Made of | Runs on |
 |---|---|---|---|
-| A | **LeanNES**, the released desktop app | `SRC/NATIVE/window.c` (722 lines of C) and `SRC/NATIVE/window.tcl` (219 lines) on Tcl/Tk 9.0.4, which every release build compiles from source | Linux, macOS, Windows |
+| A | **LeanNES**, the released desktop app | `SRC/NATIVE/window.c` (722 lines of C) and `SRC/NATIVE/window.tcl` (227 lines) on Tcl/Tk 9.0.4, which every release build compiles from source | Linux, macOS, Windows |
 | B | **`nes-play`**, the developer window | `SRC/LEAN/CODE/Play.lean`, `Play/native.c`, `Play/app.c` on SDL3 | wherever SDL3 is installed; not released |
 | C | **The browser player** | the same `Play/app.c` on Emscripten's SDL3, `SRC/web/shell.html` | GitHub Pages |
 
@@ -163,7 +163,7 @@ Each phase is one pull request to `main`. The W phases stack on each other, not 
 | File | Lines | After W5 |
 |---|---|---|
 | `SRC/NATIVE/window.c` | 722 | Windows only, about 420 lines once the sound code is out |
-| `SRC/NATIVE/window.tcl` | 219 | Windows only |
+| `SRC/NATIVE/window.tcl` | 227 | Windows only |
 | Tcl 9.0.4 and Tk 9.0.4 source archives | — | built for Windows only |
 | `SRC/NATIVE/audio.c` (new) | about 300 | all platforms |
 | `SRC/LEAN/CODE/Play.lean`, `Play/native.c` | 131 | removed |

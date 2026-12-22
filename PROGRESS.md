@@ -57,7 +57,7 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
 | 4 | `phase-4-console-picture` | `phase-3-processor` | [#32](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/32) | ready (2026-12-17) |
 | 5 | `phase-5-sound-programs` | `phase-4-console-picture` | [#33](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/33) | awaiting-ci |
 | 6 | `phase-6-close-out` | `phase-5-sound-programs` | — | none |
-| W0 | `phase-W0-gui-plan` | `origin/main` (`93bdeb0`) | — | none |
+| W0 | `phase-W0-gui-plan` | `origin/main` | [#39](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/39) | ready (2026-12-22) |
 | W1 | `phase-W1-gui-foundations` | `phase-W0-gui-plan` | — | none |
 | W2 | `phase-W2-gui-shell` | `phase-W1-gui-foundations` | — | none |
 | W3 | `phase-W3-gui-linux` | `phase-W2-gui-shell` | — | none |
@@ -469,3 +469,4 @@ Exit criterion checked: [ ]
 * 2026-12-17 — phase 4 milestone: PR #32 marked ready for review (CI green on `c7e5111`, pull_request run)
 * 2026-12-17 — wave 19 (phase 5, PR #33): 5.7 done (solo): D9 applied (three mixer specs moved to SECONDARY, 37 PRIMARY; D15), Correctness and Stability READMEs and the root README's counts brought up to date; exit criterion checked; commit "wave 19: 5.7 — phase 5 close"; PR #33 awaiting CI; PR #32 marked ready
 * 2026-12-22 — phase W0 opened (planning, no wave): `GUI_PLAN.md` and phases W1 to W6 (D16 to D20, Q11 to Q16) for moving the GUI to lean-gtk; survey of `main` at `93bdeb0` (three interfaces: the Tcl/Tk app, `nes-play` on SDL3, the browser player) and of lean-gtk at `d7a0124`; baseline on the development Mac: lean-gtk's `demo-nes` builds in about 30 s, steps in 7.0 ms at size 1 and needs 4.35 s of toolkit time for one changed frame at size 3. No Lean file changed; the build and tests of `SRC/LEAN` were not run.
+* 2026-12-22 — phase W0 milestone: PR #39 marked ready for review; `main` merged in at `90f754d` (#37 changed `window.tcl`, 227 lines now; the plan's rows are unaffected)
