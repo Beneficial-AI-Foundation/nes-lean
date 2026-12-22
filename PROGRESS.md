@@ -44,7 +44,7 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
   criterion.
 
 ## Current wave
-Wave 27 (phase W2; W3.1 is of phase W3 and is merged on its branch): W2.9 (wt), W3.1 (wt)
+Wave 27 (phase W3 part): W3.1 (wt)
 
 ## Branches and PRs
 | Phase | Branch | Base | PR | State |
@@ -59,7 +59,7 @@ Wave 27 (phase W2; W3.1 is of phase W3 and is merged on its branch): W2.9 (wt), 
 | 6 | `phase-6-close-out` | `origin/main` (phases 3 to 5 are merged) | — ([#34](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/34), opened on the branch before any phase 6 commit, was merged on 2026-12-22 with none: phase 6 needs a new pull request) | none |
 | W0 | `phase-W0-gui-plan` | `origin/main` | [#39](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/39) | ready (2026-12-22) |
 | W1 | `phase-W1-gui-foundations` | `phase-W0-gui-plan` | [#40](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/40) | awaiting-ci |
-| W2 | `phase-W2-gui-shell` | `phase-W1-gui-foundations` | [#41](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/41) | draft |
+| W2 | `phase-W2-gui-shell` | `phase-W1-gui-foundations` | [#41](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/41) | awaiting-ci (then held as a draft with #40, D36) |
 | W3 | `phase-W3-gui-linux` | `phase-W2-gui-shell` | [#42](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/42) | draft |
 | W4 | `phase-W4-gui-macos` | `phase-W3-gui-linux` | — | none |
 | W5 | `phase-W5-gui-release` | `phase-W4-gui-macos` | — | none |
@@ -265,10 +265,10 @@ Exit criterion checked: [x] (2026-12-22, on Linux arm64: lean-gtk fetched over H
 | W2.5 | Rows 7 to 9: `GUI.Files`: the chooser with `Fx.list` and `Fx.read`, a file dropped on the window, the 16 MiB limit, the alert "This file cannot be played." with `Play.load`'s message, the title. Its own state, messages, update and view | W1.2 | `U/GUI/Files.lean` (new), `U/GUITest/Files.lean` (new) | wt | done (2026-12-22; at size 1 the chooser shows under two rows, D32) |
 | W2.6 | Row 10: `GUI.Menus`: one `MenuCommands` table for File, Game, View and Help with the shortcuts of `window.tcl`; Pause, Reset and Sound enabled only while a game is loaded | W1.2 | `U/GUI/Menus.lean` (new), `U/GUITest/Menus.lean` (new) | wt | done (2026-12-22; Sound is always enabled, D33) |
 | W2.7 | Put it together: `GUI.Shell` embeds Start, Files and Menus. The frame test (exit criterion). Golden pictures of the start screen, the "Paused" box and the error alert. `U/GUITest/README.md` maps rows 1 to 11 to test names | W2.3–W2.6 | `U/GUI/Shell.lean`, `U/GUITest/Frames.lean` (new), `U/GUITest/Golden.lean` (new), `U/GUITest/golden/` (new), `U/GUITest/README.md` (new) | wt | done (2026-12-22; the whole window is `GUI.App`, D35; the frame test runs without the menu bar, for speed) |
-| W2.9 | Q16, D23: prove in the GUI package, for every session, pad and model: a frame message that is due advances the session by exactly `Play.frame` with the buttons held, at most 2 times; the picture and samples handed on are that session's; while paused the session does not change. `Play.frame` is treated as opaque. Quote `#print axioms` (only the three standard ones). Kept beside the frame test of W2.7, outside the certificate's module list | W2.7 | `U/GUI/Spec/` (new), `U/lakefile.lean` | wt | doing (2026-12-22) |
-| W2.8 | Phase close | W2.1–W2.7, W2.9 | `PROGRESS.md` | solo | todo |
+| W2.9 | Q16, D23: prove in the GUI package, for every session, pad and model: a frame message that is due advances the session by exactly `Play.frame` with the buttons held, at most 2 times; the picture and samples handed on are that session's; while paused the session does not change. `Play.frame` is treated as opaque. Quote `#print axioms` (only the three standard ones). Kept beside the frame test of W2.7, outside the certificate's module list | W2.7 | `U/GUI/Spec/` (new), `U/lakefile.lean` | wt | done (2026-12-22) |
+| W2.8 | Phase close | W2.1–W2.7, W2.9 | `PROGRESS.md` | solo | done (2026-12-22) |
 
-Exit criterion checked: [ ]
+Exit criterion checked: [x] (2026-12-22, on Linux arm64: `gui-tests` 76 of 76 with no display, run in groups; the frame test compares without the menu bar; every row 1 to 11 has tests in `SRC/GUI/GUITest/README.md`)
 
 ## Phase W3 — The Linux app
 `GUI_PLAN.md` section 6, row W3. Exit: `SRC/scripts/x11-leannes.sh` passes on a private Xvfb (open a game through the chooser, play, pause, change size, quit); `leannes --selftest` gives the same picture as the Tcl/Tk app and `nes run`; the numbers of gate conditions 1 and 2 are recorded in `GUI_PLAN.md` section 5.
@@ -448,6 +448,8 @@ Exit criterion checked: [ ]
 * [gui] Headless runs of the whole window: lean-gtk sends no frame message at clock 0 (the first comes one interval later); `FrameInfo.time` is animation time, not the host's clock; send `.resized` when `App.windowSize` changes; every message redraws the window, key releases too, so tests at size 2 are slow.
 * [gui] lean-gtk delivers a button's message before the key event that pressed it: Enter on "Close" would become Start in the game. `App.Msg.key` therefore carries whether the window was covered when the key came.
 * [test] `gui-tests` has 76 tests: 77 s one after another, 24 s in five groups at the same time (`app.endToEnd`; the other `app.*`; `frames.*`; `shell.* golden.* ownership.* menus.*`; the rest). `frames.nes15` needs the test data and fails without it. `gui-tests --update-golden` writes the pictures again.
+* [proofs] In `GUI/Spec`: `unfold Shell.Game.advance` costs the kernel about 3 s (it computes with the clock's large literals); `rw [Shell.Game.advance.eq_1, next]` avoids it. `omega` hits the recursion limit on terms with 1000000000: state the lemma for a variable `unit`.
+* [lean] Private definitions of another module can be unfolded with the local tactic `unfold_private` of `GUI/Spec/Lemmas.lean`. It imports `Lean.*` modules, so an executable imports the modules it needs and not the umbrella `GUI`.
 
 ## Decisions and deviations from the design document
 * D1 (2026-12-14) — `replay`: the parts `T_REF_4_replay` (an equation `x = x`) and `T_REF_4_script_state` (true of any runner) are removed in task 4.2 and replaced by `runScript_eq_runFrames` and `T_REF_4_inputs_applied`. Reason: R1 and R2 show both are trivial.
@@ -485,6 +487,7 @@ Exit criterion checked: [ ]
 * D33 (2026-12-22) — W2.6: Game > Sound is always enabled, as in `window.tcl`; the task's wording enabled it only while a game is loaded. Two small differences from the Tcl/Tk app: holding P or R acts once (Tk repeats it), and P or R with Ctrl or Alt held does nothing.
 * D34 (2026-12-22) — W2.3: a reset keeps the sound already queued, as `window.c` does. D-c's table of effects says `soundClear` on reset; the code follows the C (rows of `GUI_PLAN.md` section 4 are today's behaviour).
 * D35 (2026-12-22) — W2.7: the whole window is its own module, `GUI.App`, above `GUI.Shell`, which stays the game screen. `GUI_PLAN.md` D-c calls the program `GUI.Shell`; the design is otherwise as written. The game goes on, with sound and with the pad released, while a sheet or the chooser is open, as the Tcl/Tk app does on X11 (read in Tk's scripts and `window.c`; not checked for macOS and Windows).
+* D36 (2026-12-22) — PR #41 stays a draft after its milestone, as #40 does (D30): both have the base `main`, so merging #41 would merge #40's `audio.c` before the macOS and Windows builds were made.
 
 ## Blocked / questions for the human
 * Q1 — Pull requests #19 to #22 (macOS release, changelog, `SPEC/Challenge.lean`) were merged into `veriapps/standard-layout`, not `main`. Default: the loop works from `main`. Once `SPEC/Challenge.lean` is on `main`, each phase close must also regenerate it.
@@ -543,3 +546,4 @@ Exit criterion checked: [ ]
 * 2026-12-22 — wave 24 (phase W2, PR #41): W2.1, W2.2, W2.4, W2.5 done (the tasks of the stopped wave 23, and W2.4); none returned. `SRC/GUI`: `lake build` 1046 jobs, `gui-tests` 46 of 46 pass with no display (24 s; 40 new). `SRC/LEAN` unchanged (no difference to `origin/main`): tests PASS, guards 1 to 4 pass (`axioms ok: 37 specs`). `ownership.sharing`: 600 emulated frames, all 401 pictures rendered, no shared session, picture or sound found. The start screen, the chooser and the error box were looked at as rendered pictures. D31, D32. Usage gate 100%: 5-hour 3%, weekly 25% at the start; commit "wave 24: W2.1 W2.2 W2.4 W2.5 — keys, pacing, start screen and files of the lean-gtk window"
 * 2026-12-22 — wave 25 (phase W2, PR #41): W2.3, W2.6 done; none returned. `SRC/GUI`: `lake build` 1070 jobs, `gui-tests` 64 of 64 pass with no display (18 new). `SRC/LEAN` unchanged (no difference to `origin/main`); its tests and guards 1 to 4 were run again and pass. D33, D34, Q20 (no resize of an open X11 window in lean-gtk; checked in its source), Q21. Usage gate 100%: 5-hour 17%, weekly 28% at the start; commit "wave 25: W2.3 W2.6 — the game screen and the menus of the lean-gtk window"
 * 2026-12-22 — wave 26 (phase W2, PR #41): W2.7 done; none returned. `SRC/GUI`: `lake build` 1094 jobs, `gui-tests` 76 of 76 pass with no display (24 s in five groups). `frames.nes15` and `frames.testProgram`: 600 frames each through the whole window; after every message the screen, the picture store and the sound bytes equal those of `Play.frame` called directly, and the sessions are equal at the end; with 0, 1 and 2 frames a message, a pause and a reset. They run without the menu bar; with it `app.endToEnd` and `app.ownership` compare the screen. Golden pictures looked at; none shows a game. `SRC/LEAN` unchanged (no difference to `origin/main`): tests PASS, guards 1 to 4 pass. D35. Usage gate 100%: 5-hour 22%, weekly 29% at the start; commit "wave 26: W2.7 — the whole window, the 600-frame test and golden pictures"
+* 2026-12-22 — wave 27, first part (phase W2, PR #41): W2.9, W2.8 done; phase W2's exit criterion holds. `GUI.Spec` (`GUI/Spec/Frame.lean`): for every state of the window and every frame message, `App.update` runs `Play.frame` once per due frame, at most twice, with the words of the pad's polls, and hands on that session's picture and sound (`frame_running`); a pause changes nothing in the game (`frame_paused`); no other message changes the session but the reply that loads a game (`session_changes_only`); frames run and dropped add up to the time passed (`frames_accounted`). `#print axioms` of all 16 theorems, run again here: none beyond `propext`, `Classical.choice`, `Quot.sound`. `lake build` 1098 jobs, `gui-tests` 76 of 76. `SRC/LEAN` unchanged: tests PASS, guards 1 to 4 pass. D36. Usage gate 100%: 5-hour 29%, weekly 30% at the start
