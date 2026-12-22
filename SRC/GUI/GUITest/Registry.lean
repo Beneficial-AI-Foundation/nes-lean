@@ -1,6 +1,7 @@
 import GUITest.Kit
 import GUITest.Hello
 import GUITest.Emulator
+import GUITest.Audio
 
 /-!
 # The tests `gui-tests` runs
@@ -15,7 +16,10 @@ namespace GUITest
 def registry : List Case := [
   Hello.picture,
   Hello.headless,
-  Emulator.session
+  Emulator.session,
+  Audio.closed,
+  Audio.tone,
+  Audio.pieces
 ]
 
 end GUITest
