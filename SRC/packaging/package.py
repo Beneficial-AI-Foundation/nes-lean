@@ -31,6 +31,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 LEAN = ROOT / "SRC" / "LEAN"
 NATIVE = ROOT / "SRC" / "NATIVE"
+GUI = ROOT / "SRC" / "GUI"
 BUILD = ROOT / "build"
 SYSTEM = {"darwin": "macos", "win32": "windows"}.get(sys.platform, "linux")
 EXE = ".exe" if SYSTEM == "windows" else ""
@@ -56,7 +57,8 @@ def version():
         (NATIVE / "window.c", r'#define VERSION "([^"]+)"'),
         (NATIVE / "window.rc", r'"ProductVersion", "([^"]+)"'),
         (LEAN / "lakefile.lean", r'version := v!"([^"]+)"'),
-        (LEAN / "CODE/Main.lean", r'def version : String := "([^"]+)"')]}
+        (LEAN / "CODE/Main.lean", r'def version : String := "([^"]+)"'),
+        (GUI / "GUI/Main.lean", r'def version : String := "([^"]+)"')]}
     if len(found) != 1:
         sys.exit(f"different versions: {sorted(found)}")
     return found.pop()
