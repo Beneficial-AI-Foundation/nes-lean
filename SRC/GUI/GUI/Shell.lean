@@ -6,9 +6,11 @@ import LeanGtk.App.Program
 import LeanGtk.Widgets.PixelView
 
 /-!
-# The shell: the window with a game in it (GUI_PLAN.md D-c, D-e, section 4 rows 1, 3 and 5)
+# The game screen (GUI_PLAN.md D-c, D-e, section 4 rows 1, 3 and 5)
 
-One pure lean-gtk program: the model, its messages, `update`, the scene and the subscriptions.
+The part of the window that runs a game and shows it: a model, its messages, a pure `update`, the
+scene and the subscriptions. `GUI.App` is the whole window, with the start screen, the menus, the
+sheets and the file chooser around this part.
 The reference is the Tcl/Tk app: `tick`, `nes_load`, `nes_pause`, `nes_reset`, `nes_sound` and
 `nes_size` of `SRC/NATIVE/window.c`, and the key bindings, `toggle_pause` and `set_size` of
 `window.tcl`. As there, a reset does not drop the sound that is waiting: it presses the
@@ -26,16 +28,17 @@ often. The rest of `update` never touches the session, except `start`, which rep
 holds the one reference. So the session comes in through `start`, a function and not a message;
 the picture on the screen is a copy made once for each message that ran a frame; and the scene
 and the subscriptions hold parts of the model that are not the session. The test
-`shell.ownership` runs the compiled code.
+`app.ownership` runs the compiled code.
 
-## What the rest of the window puts in
+## What `GUI.App` puts in
 
-* `start session title` begins a game: the shell's answer to `Files.Outcome.loaded`.
+* `start session title` begins a game: the answer to `Files.Outcome.loaded`.
 * `Places` has a place for the start screen, for a panel over the window, and for a menu bar.
 * `Model.loaded`, `Model.paused`, `Model.sound` and `Model.size` are what the menus show, and
-  `Msg.pause`, `Msg.reset`, `Msg.sound` and `Msg.size` what they send.
-* While a panel has the keyboard, the program must not pass key events on to `Msg.key`, and must
-  release the pad (`Pad.State.releaseAll`) when the panel opens.
+  `Msg.pause`, `Msg.reset`, `Msg.sound` and `Msg.size` what they send. P and R are shortcuts of the
+  menus (`Menus.key`): here a key is only ever a button of the pad.
+* While a panel has the keyboard, no key event may come here, and the pad must be released
+  (`Pad.State.releaseAll`) when the panel opens.
 -/
 
 namespace GUI.Shell
@@ -204,25 +207,18 @@ def pressReset (m : Model) : Model :=
 def setSound (on : Bool) (m : Model) : Model × List Fx :=
   ({ m with sound := on }, if on then [] else [.soundClear])
 
-/-- A key: a button of the pad, or else P for pause and R for reset, with any modifier as in the
-Tcl/Tk app. A repeated press of P or R does nothing. -/
-def key (event : KeyEvent) (m : Model) : Model × List Fx :=
-  if (Pad.button? m.backend event).isSome then
-    ({ m with pad := m.pad.key m.backend event }, [])
-  else if !event.down || event.repeat then (m, [])
-  else match event.logical with
-    | .character 'p' | .character 'P' =>
-      let on := !m.paused
-      setPaused on m
-    | .character 'r' | .character 'R' => (pressReset m, [])
-    | _ => (m, [])
+/-- A key: a button of the pad, or nothing. -/
+def key (event : KeyEvent) (m : Model) : Model :=
+  { m with pad := m.pad.key m.backend event }
 
-/-- One message. The only command that is not an effect is `.quit`, when the window is closed. -/
-def update {μ : Type} (msg : Msg) (m : Model) : Model × List (Cmd μ Fx) :=
-  let run (result : Model × List Fx) : Model × List (Cmd μ Fx) := (result.1, result.2.map .app)
+/-- One message, for a program whose effects wrap `Fx` with `wrap`. The only command that is not an
+effect is `.quit`, when the window is closed. -/
+def update {μ ε : Type} (wrap : Fx → ε) (msg : Msg) (m : Model) : Model × List (Cmd μ ε) :=
+  let run (result : Model × List Fx) : Model × List (Cmd μ ε) :=
+    (result.1, result.2.map (.app ∘ wrap))
   match msg with
   | .frame info => run (frame info.time m)
-  | .key event => run (key event m)
+  | .key event => (key event m, [])
   | .window event =>
     ({ m with pad := m.pad.window event }, if event == .closeRequested then [.quit] else [])
   | .pause on => run (setPaused on m)
@@ -238,12 +234,13 @@ structure Places (μ : Type) where
   start : Nat → View μ := fun n =>
     let size := windowSize n
     (Spacer.frame (width := some size.w) (height := some size.h)).background (Rgba.ofRgb 0 0 0)
-  /-- The height of `bar` in pixels; 0 for a window without a menu bar of its own. -/
+  /-- How much higher `bar` makes the window, in pixels; 0 without a menu bar in the window. -/
   barHeight : Nat := 0
-  /-- The menu bar above the picture, shown if `barHeight` is not 0. -/
-  bar : View μ := Spacer
-  /-- Puts an open panel (a sheet, the file chooser, an open menu) over the window's view, which is
-  given with its size. -/
+  /-- Puts the menu bar above the game or the start screen, which is given with its width and
+  height, and an open menu over it. -/
+  bar : Nat → Nat → View μ → View μ := fun _ _ main => main
+  /-- Puts an open panel (a sheet, the file chooser) over the window's view, which is given with its
+  size, the menu bar included. -/
   panel : Size → View μ → View μ := fun _ base => base
   /-- The file chooser is open; see `shownSize`. -/
   chooserOpen : Bool := false
@@ -274,12 +271,7 @@ def view {μ : Type} (places : Places μ) (m : Model) : View μ :=
   let main : View μ := match m.game with
     | some game => gameView n game.picture game.paused
     | none => places.start n
-  let whole : View μ := if places.barHeight == 0 then main else
-    let size := windowSize n
-    VStack (spacing := 0) do
-      places.bar.frame (width := some size.w) (height := some (.ofPx places.barHeight))
-      main.frame (width := some size.w) (height := some size.h)
-  places.panel (windowSize n places.barHeight) whole
+  places.panel (windowSize n places.barHeight) (places.bar (width * n) (height * n) main)
 
 /-- The window: its title, what is in it, and its fixed size. -/
 def scene {μ : Type} (places : Places μ) (m : Model) : Scene μ :=
@@ -301,14 +293,12 @@ def subscriptions {μ : Type} (wrap : Msg → μ) (m : Model) : List (LeanGtk.Su
   let always := [.rawKeys (wrap ∘ .key), .windowEvents (wrap ∘ .window)]
   if needsFrames m then .frames (wrap ∘ .frame) :: always else always
 
-/-- The window with only the game screen, from a first model without a game. A program that begins
-with a game gets its model from `start` and hands it to `Runtime.startOwned`: a session in `init`
-would have a second owner. The host's `interval` must be `Pace.period`. -/
-def program (first : Model) (places : Model → Places Msg := fun _ => {}) :
-    Program Model Msg Fx Empty where
+/-- The game screen alone, for its tests, from a first model without a game. The app is
+`GUI.App.program`. -/
+def program (first : Model) : Program Model Msg Fx Empty where
   init := (first, [])
-  update := update
-  scene m := scene (places m) m
+  update := update id
+  scene := scene {}
   subscriptions := subscriptions id
 
 end GUI.Shell

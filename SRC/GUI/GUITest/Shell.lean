@@ -8,8 +8,8 @@ import LeanGtk.Tree.BundledFonts
 /-!
 # Tests of `GUI.Shell`: the game screen (GUI_PLAN.md section 4, rows 1, 3 and 5)
 
-Most tests give messages to `update` directly. The pictures and the ownership test run the program
-on lean-gtk's runtime, at size 1, without a display. The game is `GUITest.Pace.game`, whose
+Most tests give messages to `update` directly. The pictures run on lean-gtk's runtime, at size 1,
+without a display. The whole window is tested in `GUITest.App` and `GUITest.Frames`. The game is `GUITest.Pace.game`, whose
 picture and sound depend on the buttons held.
 -/
 
@@ -24,7 +24,7 @@ private def at_ (n : Nat) : Instant := n * GUI.Pace.period
 private def frameAt (n : Nat) : Msg := .frame ⟨at_ n, GUI.Pace.period⟩
 
 /-- Give one message to the shell: the new model and the commands. -/
-private def send (m : Model) (msg : Msg) : Model × List (Cmd Msg Fx) := update msg m
+private def send (m : Model) (msg : Msg) : Model × List (Cmd Msg Fx) := update id msg m
 
 /-- Give messages to the shell in order: the last model, and all effects in order. -/
 private def sendAll (m : Model) (msgs : List Msg) : Model × List Fx :=
@@ -126,7 +126,7 @@ private def script : List Step :=
    { msgs := [arrow 113 .left false], gap := 2, keys := [0x02, 0x02] },
    { gap := 2, keys := [0x82, 0x82] },
    { gap := 5, keys := [0x82, 0x82] },
-   { msgs := [typed 'r'], gap := 2, keys := [0x282, 0x82] },
+   { msgs := [.reset], gap := 2, keys := [0x282, 0x82] },
    { msgs := [.reset], keys := [0x282] }, { keys := [0x82] },
    { msgs := [.window (.focus false)], keys := [0] }] ++
   List.replicate 5 { gap := 2, keys := [0, 0] }
@@ -165,7 +165,7 @@ def byHand : Case where
     check "a message without a due frame changes nothing"
       (fx.isEmpty && seen (← gameOf same).session == seen hand)
 
-/-- Row 5: P and the menu pause a game: the queued sound is dropped, the session stands still, and
+/-- Row 5: a game is paused (`app.keys` has the key P): the queued sound is dropped, the session stands still, and
 the time of the pause is not played afterwards. A key let go in the pause is up after it. -/
 def pause : Case where
   name := "shell.pause"
@@ -173,8 +173,9 @@ def pause : Case where
     let (m, _) := sendAll (← loaded) [frameAt 0, typed 'x', frameAt 1]
     let before := seen (← gameOf m).session
     let clear : List Fx := [.soundClear]
-    for msg in [typed 'p', typed 'P', .pause true] do
-      let (m, fx) := sendAll m [msg]
+    for again in [false, true] do
+      let (m, fx) := sendAll m [.pause true]
+      let m := if again then (sendAll m [.pause true]).1 else m
       check "paused, and the sound is dropped" (m.paused && fx == clear)
       check "no frame messages are needed" (!needsFrames m)
       let (m, _) := sendAll m [typed 'x' false]
@@ -182,7 +183,7 @@ def pause : Case where
       let (m, fx) := sendAll m [frameAt 2, frameAt 3, frameAt 50, frameAt 51]
       check "the game stands still, silently" (fx.isEmpty && seen (← gameOf m).session == before)
       check "the pad has settled" (!needsFrames m && m.pad.pressed == 0)
-      let (m, fx) := sendAll m [typed 'p', frameAt 1000]
+      let (m, fx) := sendAll m [.pause false, frameAt 1000]
       check "it goes on, and the pause is not played"
         (!m.paused && fx.isEmpty && seen (← gameOf m).session == before && needsFrames m)
       let (m, fx) := sendAll m [frameAt 1001]
@@ -190,18 +191,17 @@ def pause : Case where
       check "then one frame runs, with X up"
         (fx.length == 1 && seen game.session == seen (Play.frame (← stateAfterX) 0))
       check "no frame was dropped" (game.clock.dropped == 0)
-    let (m, _) := sendAll m [typed 'p',
-      .key { physical := 200, logical := .character 'p', down := true, «repeat» := true },
-      typed 'p' false]
-    check "holding P pauses once" m.paused
-    let (none', fx) := sendAll (.initial .x11 0) [typed 'p', .pause true, typed 'r', .reset]
+    let (m, fx) := sendAll m [typed 'p', typed 'r']
+    check "P and R are no keys of this part"
+      (fx.isEmpty && !m.paused && !m.game.any (·.reset))
+    let (none', fx) := sendAll (.initial .x11 0) [.pause true, .reset]
     check "nothing to pause or reset without a game"
       (!none'.paused && !none'.loaded && fx.isEmpty)
 where
   /-- The session by hand after one frame with X held. -/
   stateAfterX : IO Play.Session := do return Play.frame (← power) 0x01
 
-/-- Row 5: R and the menu press the console's reset button before the next frame, once; in a pause
+/-- Row 5: the console's reset button is pressed before the next frame, once; in a pause
 when the game goes on. The queued sound is kept, as in the Tcl/Tk app. -/
 def reset : Case where
   name := "shell.reset"
@@ -211,8 +211,8 @@ def reset : Case where
     for _ in [0:9] do hand := Play.frame hand 0
     let pressed := Play.frame hand 0x200
     check "a reset can be told from none" (seen pressed != seen (Play.frame hand 0))
-    for msg in [typed 'r', typed 'R', .reset] do
-      let (m, fx) := sendAll m [msg]
+    for presses in [[Msg.reset], [.reset, .reset]] do
+      let (m, fx) := sendAll m presses
       check "nothing happens before the next frame"
         (fx.isEmpty && seen (← gameOf m).session == seen hand)
       let (after, _) := sendAll m [frameAt 10]
@@ -228,7 +228,7 @@ def newGame : Case where
   name := "shell.newGame"
   run := do
     let (m, _) := sendAll (← loaded) [frameAt 0, frameAt 9, typed 'x', typed 'z', typed 'z' false,
-      typed 'r', typed 'p', frameAt 19, .size 2, .sound false]
+      .reset, .pause true, frameAt 19, .size 2, .sound false]
     check "the old game is paused, with a reset waiting"
       (m.paused && m.game.any (·.reset) && m.game.any (·.clock.dropped == 7))
     let (m, fx) := start (← power) "LeanNES – other" m
@@ -365,7 +365,7 @@ def pausedBox : Case where
       check s!"size {n}: inside the picture" (0 < r.x0 && 0 < r.y0)
       check s!"size {n}: no box while the game runs" (!(← place running).any isText)
     let (p, m) ← launch running
-    let m ← input p m (.native (.key { physical := 33, logical := .character 'p', down := true }))
+    let m ← input p m (.retry [{ message := .pause true }])
     let surface ← get "surface" m.surface
     let picture := opaqueRgba (← gameOf m.state.model).session.rgb
     let pixel (bytes : ByteArray) (x y : Nat) : List UInt8 :=
@@ -385,110 +385,7 @@ def pausedBox : Case where
           check s!"black at {x}, {y}, found {found}" (found == [0, 0, 0, 255])
         else if found == white then letters := letters + 1
     check s!"white letters, found {letters} white pixels" (letters > 20)
-    let m ← input p m (.native (.key { physical := 33, logical := .character 'p', down := false }))
-    let m ← input p m (.native (.key { physical := 33, logical := .character 'p', down := true }))
+    let m ← input p m (.retry [{ message := .pause false }])
     check "the whole picture is back" ((← get "surface" m.surface).bytes == picture)
-
-/-! ## One owner -/
-
-/-- `address` in compiled code. -/
-private unsafe def addressImpl {α : Type} (a : @& α) : USize := ptrAddrUnsafe a
-
-/-- Where a value is in memory. Only for this test: not a function of the value. -/
-@[implemented_by addressImpl]
-private opaque address {α : Type} (a : @& α) : USize
-
-/-- What is looked at between two inputs: the CPU cycles run so far, and the addresses of the
-console's work RAM and of the PPU's frame buffer. `Play.frame` copies a session that has a second
-owner, and then both buffers move. -/
-private structure Look where
-  cycles : UInt64
-  ram : USize
-  picture : USize
-
-/-- Look at a model. An action, so that the compiler cannot move it past the next input and keep
-the model for it, which would itself be a second owner. -/
-@[noinline] private def look (m : @& Model) : IO Look := do
-  match m.game with
-  | none => throw (IO.userError "no game in the model")
-  | some game =>
-    let nes := game.session.nes
-    return { cycles := nes.clkCpu, ram := address nes.ram, picture := address nes.ppu.frame }
-
-/-- Whether the game ran between two looks, and whether a buffer moved. -/
-private def compare (a b : Look) : Bool × Bool :=
-  (a.cycles != b.cycles, a.ram != b.ram || a.picture != b.picture)
-
-/-- What the run on the runtime counted. -/
-private structure Count where
-  sounds : Nat := 0
-  errors : Nat := 0
-
-private abbrev State := Runtime.State Model Msg .default
-
-/-- Hand `event` to the runtime with everything it leads to, acknowledging the effects. The state
-is passed on and never kept. -/
-private partial def drive (p : Program Model Msg Fx Empty) (state : State)
-    (event : HostInput Msg Empty) (count : Count) : State × Count :=
-  let (state, out) := Runtime.step p state event
-  let count := { count with
-    errors := count.errors + out.errors.length
-    sounds := count.sounds + out.effects.size }
-  let (state, count) := out.effects.foldl (init := (state, count)) fun (state, count) (id, _) =>
-    drive p state (.acknowledge id) count
-  match Runtime.continuation (ρ := Empty) state out with
-  | some next => drive p state next count
-  | none => (state, count)
-
-/-- The inputs of the ownership test: readings one and two frames apart, with keys, a pause and
-a reset between them. -/
-private def inputs : List (HostInput Msg Empty) := Id.run do
-  let key (c : Char) (down : Bool) : HostInput Msg Empty :=
-    .native (.key { physical := 200, logical := .character c, down })
-  let mut now := 0
-  let mut out := []
-  for i in [0:120] do
-    now := now + 1 + i % 2
-    if i % 10 == 3 then out := key 'x' true :: out
-    if i % 10 == 6 then out := key 'x' false :: out
-    if i == 50 || i == 60 then out := key 'p' false :: key 'p' true :: out
-    if i == 80 then out := key 'r' false :: key 'r' true :: out
-    out := .clock (at_ now) :: out
-  return out.reverse
-
-/-- The session has one owner through the shell's own `update`, `scene` and `subscriptions` on
-lean-gtk's runtime: over 120 messages the console's buffers are never copied. A model that is
-kept by somebody else shows that the test can see a copy. -/
-def ownership : Case where
-  name := "shell.ownership"
-  run := do
-    let kept := (sendAll (← loaded) [frameAt 0]).1
-    let (next, _) := send kept (frameAt 1)
-    check "the buffers of a shared session move"
-      (compare (← look kept) (← look next) == (true, true))
-    let p := program (.initial .x11 0)
-    let cfg ← config 1
-    -- One frame by hand first: a new console's empty buffers are constants of the program, which
-    -- the first write to them copies.
-    let (state, out) := Runtime.startOwned p cfg
-      (start (Play.frame (← power) 0) "LeanNES – test" (.initial .x11 0)).1
-    check "a first picture without an error" (out.published && out.errors.isEmpty)
-    let mut state := state
-    let mut count : Count := {}
-    let mut ran := 0
-    let mut moved := 0
-    for event in inputs do
-      let before ← look state.model
-      (state, count) := drive p state event count
-      let (hasRun, hasMoved) := compare before (← look state.model)
-      if hasRun then ran := ran + 1
-      if hasMoved then moved := moved + 1
-    check s!"no error of the runtime, found {count.errors}" (count.errors == 0)
-    check s!"about 109 messages ran the game, found {ran}" (ran ≥ 105)
-    check s!"sound for each, found {count.sounds} effects" (count.sounds ≥ ran)
-    check s!"no buffer moved, found {moved} moves" (moved == 0)
-    let some front := state.front | throw (IO.userError "no picture at the end")
-    check "the last picture shown is the session's"
-      (front.surface.bytes == opaqueRgba (← gameOf state.model).session.rgb)
 
 end GUITest.Shell

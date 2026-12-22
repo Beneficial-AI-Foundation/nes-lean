@@ -441,7 +441,8 @@ def view {μ : Type} (window : Size) (base : View μ) (s : State) (send : Msg �
       let size := chooserSize window
       Sheet window base "files.choose" size (chooserView size s.allFiles chooser send)
     | .refused text =>
-      let size : Size := ⟨min 400 window.w, min 240 window.h⟩
+      -- 264 is the height of the smallest window with its menu bar: all of that one is covered.
+      let size : Size := ⟨min 400 window.w, min 264 window.h⟩
       -- Inside the padding of the box, and beside a scroll bar if the text is long.
       let width := size.w.toRat.floor.toNat - 56
       -- The heading's letters are larger than the body's.

@@ -223,8 +223,9 @@ def link (pixels : Nat) (name : String) (lines : List String) (address : String)
     fun node => { node with props := { node.props with draw := some underline } }
 
 /-- The start screen for a window of size `n`: white, #cccccc, #8fc8ff and #999999 on black.
-While a sheet covers it, its links are plain text: lean-gtk draws a disabled link as a box. -/
-def screen (n : Nat) (s : State) : View Msg :=
+While it is `covered`, by a sheet or by something of the surrounding program, its links are plain
+text: lean-gtk draws a disabled link as a box. -/
+def screen (n : Nat) (s : State) (covered : Bool := s.panel.isSome) : View Msg :=
   let grey := Rgba.ofRgb 0xcc 0xcc 0xcc
   let gap : Len := .ofPx (if n ≤ 1 then 3 else 8 * n)
   let content : View Msg := VStack (spacing := gap) do
@@ -235,7 +236,7 @@ def screen (n : Nat) (s : State) : View Msg :=
     (VStack (spacing := 0) do
       (Text freeGamesLine).foreground grey
       for (words, address) in freeGames do
-        let shown : View Msg := if s.panel.isSome
+        let shown : View Msg := if covered
           then (centred n words).insets { top := 4, bottom := 4 } |>.frame (minHeight := 24)
           else link (smallText n) words (breakLines (screenColumns n) words) address
         shown.foreground (Rgba.ofRgb 0x8f 0xc8 0xff))
