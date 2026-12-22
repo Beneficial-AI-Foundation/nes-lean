@@ -14,16 +14,16 @@ The rows are those of `GUI_PLAN.md`, section 4.
 | 4 | The keys of the pad: taps, late release, opposite directions, loss of the keyboard | `pad.keys` `pad.layout` `pad.held` `pad.tap` `pad.release` `pad.autorepeat` `pad.opposite` `pad.focus` `pad.twokeys` `pad.reference` `shell.focus` `app.keys` `app.covered` | A real keyboard and its repeat |
 | 5 | P pauses with the "Paused" box, R resets | `shell.pause` `shell.reset` `shell.pausedBox` `app.keys` `app.endToEnd` `golden.paused` | |
 | 6 | Start screen with the button and three links | `start.links` `main.links` `main.refusedLinks` `main.opener` `start.keyboard` `start.openGame` `start.staleRequest` `start.texts` `start.layout` `app.endToEnd` `golden.start` | That the desktop opens a link |
-| 7 | Opening a file: the chooser, the command line, a file dropped on the window | `files.listing` `files.keyboard` `files.browse` `files.cancel` `files.stale` `files.given` `files.dropped` `main.listing` `app.opened` `app.endToEnd` | A real drop, the native panel of macOS |
-| 8 | A file that cannot be played: the box with the reason; the limit of 16 MiB | `files.refused` `files.limit` `main.reading` `files.breaking` `app.refused` `golden.alert` | Real read errors |
+| 7 | Opening a file: the chooser, the command line, a file dropped on the window | `files.listing` `files.keyboard` `files.browse` `files.cancel` `files.stale` `files.given` `files.dropped` `main.listing` `app.opened` `app.endToEnd` `mac.panel` `mac.refused` | A real drop; the panel of the real AppKit; a file dropped on the app's icon on the Mac, which lean-gtk does not tell |
+| 8 | A file that cannot be played: the box with the reason; the limit of 16 MiB | `files.refused` `files.limit` `main.reading` `files.breaking` `app.refused` `mac.refused` `golden.alert` | Real read errors |
 | 9 | The title with the file's name | `files.title` `shell.window` `app.endToEnd` | |
-| 10 | The menus and their shortcuts | `menus.reference` `menus.status` `menus.conflicts` `menus.pointer` `menus.keyboard` `menus.opened` `menus.layout` `app.menus` `app.keys` `app.endToEnd` | The native menu bar of macOS |
+| 10 | The menus and their shortcuts | `menus.reference` `menus.status` `menus.conflicts` `menus.pointer` `menus.keyboard` `menus.opened` `menus.layout` `app.menus` `app.keys` `app.endToEnd` `mac.menu` `mac.choose` `mac.shortcut` | The menu bar of the real AppKit |
 | 11 | Help > About and Help > Keys | `about.opensAndCloses` `about.link` `about.layout` `keys.opensAndCloses` `keys.layout` `app.covered` `app.endToEnd` | |
 | 12 | `--help`, `--version`, `--selftest`, a game file as argument | `main.options` `main.texts` `main.selftest` | Exit codes of the started program |
 | 13 | The icon | `main.icon` | The icon on a real desktop, the desktop entry, the macOS bundle |
 
 Design D-e, one frame of the app is one frame of the emulator: `frames.nes15` and
-`frames.testProgram` compare 600 frames with `Play.frame`; `ownership.sharing` and `app.ownership`
+`frames.testProgram` compare 600 frames with `Play.frame`; `ownership.sharing`, `app.ownership` and `mac.ownership`
 check that the console is never copied.
 
 The pictures in `golden/` are written by `lake exe gui-tests --update-golden`; see `Golden.lean`.
