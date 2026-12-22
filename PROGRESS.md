@@ -45,7 +45,7 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
   criterion.
 
 ## Current wave
-(empty)
+Wave 30 (phase W4, PR #44), started 2026-12-22: W4.1 (wt).
 
 ## Branches and PRs
 | Phase | Branch | Base | PR | State |
@@ -62,7 +62,7 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
 | W1 | `phase-W1-gui-foundations` | `phase-W0-gui-plan` | [#40](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/40) | awaiting-ci |
 | W2 | `phase-W2-gui-shell` | `phase-W1-gui-foundations` | [#41](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/41) | draft (exit criterion holds, CI green; held with #40, D36) |
 | W3 | `phase-W3-gui-linux` | `phase-W2-gui-shell` | [#42](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/42) | draft |
-| W4 | `phase-W4-gui-macos` | `phase-W3-gui-linux` | — | none |
+| W4 | `phase-W4-gui-macos` | `phase-W3-gui-linux` | [#44](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/44) | draft |
 | W5 | `phase-W5-gui-release` | `phase-W4-gui-macos` | — | none |
 
 States: none · draft · awaiting-ci · ready (<date>) · changes-requested · merged · closed.
@@ -291,7 +291,7 @@ Exit criterion checked: [ ]
 
 | ID | Task | Needs | Owns | Par | Status |
 |---|---|---|---|---|---|
-| W4.1 | Build `leannes` for macOS: link lean-gtk's AppKit worker the way its `scripts/macos-lean.sh --driver` does, in `U/macos-build.sh`; lean-gtk's macOS driver; Core Audio from `audio.c`. Look again at size changes (Q20: lean-gtk allows one window on the Mac) | W3.1 | `U/macos-build.sh` (new), `U/GUI/Main.lean`, `U/lakefile.lean` | wt | todo |
+| W4.1 | Build `leannes` for macOS: link lean-gtk's AppKit worker the way its `scripts/macos-lean.sh --driver` does, in `U/macos-build.sh`; lean-gtk's macOS driver; Core Audio from `audio.c`. Look again at size changes (Q20: lean-gtk allows one window on the Mac) | W3.1 | `U/macos-build.sh` (new), `U/GUI/Main.lean`, `U/lakefile.lean` | wt | doing (2026-12-22) |
 | W4.2 | Rows 7, 10 on macOS: the native menu bar from the W2.6 table; the native open panel; the open-file event (a file dropped on the app's icon, or opened with the app) leads to `Fx.read`. The empty application menu is recorded, not worked around (Q21) | W4.1 | `U/GUI/Mac.lean` (new), `U/GUI/Main.lean` | wt | todo |
 | W4.3 | Row 13: `package.py --gui lean-gtk` makes `LeanNES.app` from the new binary (Info.plist, icon, the `.nes` document type, ad hoc signing), reusing its bundle code. The default stays Tcl/Tk | W4.1 | `SRC/packaging/package.py` | wt | blocked (after the POC, D22) |
 | W4.4 | CI: a macOS job that builds `SRC/GUI`, runs `gui-tests` and a native smoke test with picture read-back (lean-gtk's `scripts/macos-smoke.sh` is the model); skipped without access to lean-gtk (Q11) | W4.1 | `.github/workflows/ci.yml` | new | blocked (after the POC, D22) |
