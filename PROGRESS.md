@@ -44,7 +44,7 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
   criterion.
 
 ## Current wave
-(empty)
+Wave 28 (phase W3): W3.3 (wt), W3.7 (wt)
 
 ## Branches and PRs
 | Phase | Branch | Base | PR | State |
@@ -59,7 +59,7 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
 | 6 | `phase-6-close-out` | `origin/main` (phases 3 to 5 are merged) | — ([#34](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/34), opened on the branch before any phase 6 commit, was merged on 2026-12-22 with none: phase 6 needs a new pull request) | none |
 | W0 | `phase-W0-gui-plan` | `origin/main` | [#39](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/39) | ready (2026-12-22) |
 | W1 | `phase-W1-gui-foundations` | `phase-W0-gui-plan` | [#40](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/40) | awaiting-ci |
-| W2 | `phase-W2-gui-shell` | `phase-W1-gui-foundations` | [#41](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/41) | awaiting-ci (then held as a draft with #40, D36) |
+| W2 | `phase-W2-gui-shell` | `phase-W1-gui-foundations` | [#41](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/41) | draft (exit criterion holds, CI green; held with #40, D36) |
 | W3 | `phase-W3-gui-linux` | `phase-W2-gui-shell` | [#42](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/42) | draft |
 | W4 | `phase-W4-gui-macos` | `phase-W3-gui-linux` | — | none |
 | W5 | `phase-W5-gui-release` | `phase-W4-gui-macos` | — | none |
@@ -277,10 +277,11 @@ Exit criterion checked: [x] (2026-12-22, on Linux arm64: `gui-tests` 76 of 76 wi
 |---|---|---|---|---|---|
 | W3.1 | Rows 12, 13: `GUI.Main`, executable `leannes`: `--help`, `--version`, `--selftest <game> <frames> <out.ppm>` (headless), a game file as argument; the effect handler for `Fx.pcm`, `soundClear`, `list` and `read` (the only `IO`); lean-gtk's X11 driver with the application name and icon; the screen's height for the starting size, and size changes on X11 (Q20). `package.py`'s version check also reads the version here | W2.7, W1.4 | `U/GUI/Main.lean` (new), `U/apps/Leannes.lean` (new), `U/GUITest/Main.lean` (new), `U/lakefile.lean`, `SRC/packaging/package.py` | wt | done (2026-12-22; too slow at the pin for a game whose picture keeps changing, Q23; the links do nothing, Q22) |
 | W3.2 | Row 14: `SRC/scripts/x11-leannes.sh` on a private Xvfb: start, open nes15 through the chooser with the keyboard, press Start, pause, size 2, quit; it checks the window title, that the picture changes, and that the process opens no network socket | W3.1 | `SRC/scripts/x11-leannes.sh` (new) | wt | blocked (after the POC, D22) |
-| W3.3 | Gate conditions 1 and 2 with LeanNES's real frames: `leannes --measure` (frames shown and dropped over 60 s at a given size) and a probe that times only the toolkit's step for a changed frame at size 3. Report the numbers for sizes 1 to 4; the orchestrator records them in `GUI_PLAN.md` section 5 | W3.1 | `U/GUI/Measure.lean` (new), `U/lakefile.lean` | wt | todo |
+| W3.3 | Gate conditions 1 and 2 with LeanNES's real frames: `leannes --measure` (frames shown and dropped over 60 s at a given size) and a probe that times only the toolkit's step for a changed frame at size 3. Report the numbers for sizes 1 to 4; the orchestrator records them in `GUI_PLAN.md` section 5 | W3.1 | `U/GUI/Measure.lean` (new), `U/GUITest/Measure.lean` (new), `U/lakefile.lean`, `U/GUI/Main.lean` (command line only) | wt | doing (2026-12-22) |
 | W3.4 | Gate condition 3: `SRC/scripts/selftest-compare.sh` compares `leannes --selftest`, the Tcl/Tk app's `--selftest` and `nes run --ppm` on nes15 at 600 frames and on the release test program | W3.1 | `SRC/scripts/selftest-compare.sh` (new) | wt | blocked (after the POC, D22) |
 | W3.5 | Wayland: run the app through lean-gtk's Wayland driver under a headless compositor and select it when `WAYLAND_DISPLAY` is set, or record what is missing. A list of what to check by hand on a real desktop (decorations, key repeat, focus, the icon), for the pull request | W3.2 | `U/GUI/Main.lean` | wt | blocked (after the POC, D22) |
-| W3.6 | Phase close | W3.1–W3.5 | `PROGRESS.md`, `GUI_PLAN.md` (section 5 numbers) | solo | todo |
+| W3.7 | Row 14, Q22: the links of the start screen and of About open in the browser: `GUI.Main.program` turns `Cmd.openURI` into an effect that starts `xdg-open` with the address, as `window.tcl` does; only the fixed addresses of the app; a missing `xdg-open` does nothing | W3.1 | `U/GUI/Main.lean` (program and effects), `U/GUITest/Main.lean` | wt | doing (2026-12-22) |
+| W3.6 | Phase close | W3.1–W3.5, W3.7 | `PROGRESS.md`, `GUI_PLAN.md` (section 5 numbers) | solo | todo |
 
 Exit criterion checked: [ ]
 
