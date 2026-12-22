@@ -221,6 +221,13 @@ def registry : List Name :=
   , `Nes.Cart.Cart.ppuRead_chrRam
   , `Nes.Cart.Cnrom.regWrite_bank_lt_all
   , `Nes.Cart.Nrom.nrom_prg_linear
+  , `Nes.Cart.Uxrom.uxrom_prg_banks
+  , `Nes.Cart.Uxrom.uxrom_bank_select
+  , `Nes.Cart.Axrom.axrom_prg_banks
+  , `Nes.Cart.Axrom.axrom_bank_select
+  , `Nes.Cart.Mmc1.mmc1_prg_32k
+  , `Nes.Cart.Mmc1.mmc1_prg_first_fixed
+  , `Nes.Cart.Mmc1.mmc1_prg_last_fixed
   , `Nes.Cart.Cnrom.chrOffset_wrap
   , `Nes.Cart.Mmc3.prgOffset_fixed_last
   , `Nes.Cart.parse_serialize
