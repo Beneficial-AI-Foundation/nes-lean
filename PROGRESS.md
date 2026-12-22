@@ -2,10 +2,10 @@
 
 Maintained by `/next-wave`. The orchestrator is the only writer of this file.
 Parallel limit: 4
-Loop scope: phase W4 only, on the human's Mac (D38). Phases 1–6 and R are finished; W1 to W3 have nothing left that runs before the end of the proof of concept (D22)
+Loop scope: task W5.6 (sound through lean-gtk, PR #45, D45). Phases 1–6 and R are finished; W3 and W4 wait (D22, Q25); the rest of W5 is outside the scope
 Usage gate: 100% (every usage window, set by the human on 2026-12-22, D27; D26's release is over)
 Design document: REVIEW_PLAN.md (phases 0–7); REVIEW/veriapps-2026-12-17.md (phase R); GUI_PLAN.md (phases W0–W6)
-**Current phase: W4** (D38). The `blocked` tasks and unticked exit criterion of W3 do not make W3 the current phase again.
+**Current task: W5.6** (D45), on its own branch. The unticked exit criteria of W3 and W4 do not make them the current phase again.
 Phase order: 0, 1, 2, R, 3, 4, 5, 6, 7. **Phase R is the priority phase**: for selection and
 for stacking it counts as lower than phase 3 and higher than phase 2, so it is the current
 phase until every R task is `done` and its exit criterion is ticked. Phase 3's branch is then
@@ -45,7 +45,7 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
   criterion.
 
 ## Current wave
-(empty)
+Wave 36: W5.6 (solo: one connected change, nothing to run beside it)
 
 ## Branches and PRs
 | Phase | Branch | Base | PR | State |
@@ -314,7 +314,7 @@ Exit criterion checked: [ ]
 | W5.2 | Packaging on the platforms that pass the gate: `package.py` builds, self-tests and packs the lean-gtk app (archive, `.deb` contents, `.app`, `.zip`, `.dmg`); the licence texts of lean-gtk and of the fonts it embeds go into the package; `linux/build-release.sh` and `macos/release.sh` stop building Tcl/Tk; `veriapps-build.toml` gains a `[[source]]` for lean-gtk, keeps the Tcl/Tk sources for Windows only and drops `libx11-dev` and `libxft-dev`; two builds give the same bytes | W5.1 | `SRC/packaging/`, `veriapps-build.toml` | wt | blocked (W5.1; Q11: VeriLib's builders need the lean-gtk archive) |
 | W5.3 | Remove `nes-play`: `SRC/LEAN/CODE/Play.lean`, `Play/native.c`, the lakefile target and its SDL3 flags; `Play/app.c` stays for the browser build; the README section goes | W5.2 | `SRC/LEAN/lakefile.lean`, `SRC/LEAN/CODE/Play.lean`, `SRC/LEAN/CODE/Play/native.c`, `README.md` | wt | blocked (W5.2) |
 | W5.4 | README, the packaging READMEs and the release notes: the new app, what changes for users (an in-window file chooser on Linux; a game file can be dropped on the window), which platforms still use Tcl/Tk; the version | W5.2 | `README.md`, `SRC/packaging/*/README.txt`, `.github/workflows/release.yml` | new | blocked (W5.2) |
-| W5.6 | D29: the lean-gtk app plays its sound through lean-gtk instead of `audio.c`: `GUI.Audio` and `U/c/` go, the executables no longer link `audio.c`, the tests of W1.4 hold on the new path. `N/audio.c` stays for the Tcl/Tk app | W4.10 | `U/GUI/Audio.lean`, `U/GUI/Main.lean`, `U/GUI/MacRun.lean`, `U/GUI/Hello.lean`, `U/c/gui_audio.c`, `U/lakefile.lean`, `U/GUITest/Audio.lean`, `SRC/scripts/fetch-lean-gtk.sh`, `.github/workflows/ci.yml` | wt | todo (lean-gtk's PR #18 is merged; D45; not started: the human asked for no code yet) |
+| W5.6 | D29: the lean-gtk app plays its sound through lean-gtk instead of `audio.c`: `GUI.Audio` and `U/c/` go, the executables no longer link `audio.c`, the tests of W1.4 hold on the new path. `N/audio.c` stays for the Tcl/Tk app | W4.10 | `U/GUI/Audio.lean`, `U/GUI/Main.lean`, `U/GUI/MacRun.lean`, `U/GUI/Hello.lean`, `U/c/gui_audio.c`, `U/lakefile.lean`, `U/GUITest/Audio.lean`, `SRC/scripts/fetch-lean-gtk.sh`, `.github/workflows/ci.yml` | solo | doing (2026-12-22) |
 | W5.5 | Phase close | W5.1–W5.4, W5.6 | `PROGRESS.md` | solo | blocked (W5.1) |
 
 Exit criterion checked: [ ]
