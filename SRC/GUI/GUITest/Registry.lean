@@ -2,6 +2,7 @@ import GUITest.Kit
 import GUITest.Hello
 import GUITest.Emulator
 import GUITest.Audio
+import GUITest.Pad
 
 /-!
 # The tests `gui-tests` runs
@@ -19,7 +20,17 @@ def registry : List Case := [
   Emulator.session,
   Audio.closed,
   Audio.tone,
-  Audio.pieces
+  Audio.pieces,
+  Pad.keys,
+  Pad.layout,
+  Pad.held,
+  Pad.tap,
+  Pad.release,
+  Pad.autoRepeat,
+  Pad.opposite,
+  Pad.focus,
+  Pad.twoKeys,
+  Pad.reference
 ]
 
 end GUITest
