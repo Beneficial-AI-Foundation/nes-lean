@@ -1,5 +1,6 @@
 import GUI.Audio
 import GUI.Hello
+import GUI.Pace
 
 /-!
 # The LeanNES window on lean-gtk
