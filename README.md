@@ -1,6 +1,7 @@
 # LeanNES
 
-A NES emulator for your computer, written in Lean 4, with proofs about the console it emulates.
+A NES emulator for your computer, written in Lean 4. Many properties of the emulated console are
+proved and checked by Lean; that games run as on a real NES is tested, not proved.
 The emulator is a pure state machine; the app LeanNES shows its picture in a window, plays its
 sound and reads the keyboard as the control pad. (The repository is called nes-lean.)
 
@@ -31,6 +32,23 @@ The command-line emulator `nes` comes with the app (`LeanNES/bin/nes` on Linux, 
 `LeanNES.exe` on Windows, `LeanNES.app/Contents/MacOS/nes` on the Mac); see "Run" below.
 
 ## What is verified
+
+- **Proved**, about the Lean functions the emulator runs or about models of parts of it (each spec
+  says which): 37 specs in [`specs.csv`](specs.csv). A frame (`Nes.runFrame`, used by `nes run` and
+  the players) is a run of single clock steps (`Nes.stepCycle`), and several specs hold for such runs:
+  for example, a game cannot change its cartridge data, the clocks stay in step, and the same inputs
+  give the same run. The other specs are about parts: the loader (`Cart.load`), the processor and its
+  interrupts, the cartridge chips, frame timing, video memory reads and sprite search of the picture
+  chip, and the sound units and their mixing. The specs that check whole instructions use a plain
+  64 KB memory, not the console's own memory map.
+- **Tested, not proved:** agreement with the real console. `lake test` runs nestest, blargg's test
+  programs and SingleStepTests cases. It also compares pictures of some homebrew programs with
+  fingerprints recorded from this emulator after a look at each picture: that catches changes, but
+  it does not show agreement with a real NES.
+- **Neither proved nor shown by these tests:** that the picture as a whole is drawn as on a real NES,
+  that every game works, and that the app's window, keyboard, sound output and file access are right.
+  A release build only compares the app's last picture of one small test program with that of `nes`
+  and checks that there was sound.
 
 ```mermaid
 flowchart LR
