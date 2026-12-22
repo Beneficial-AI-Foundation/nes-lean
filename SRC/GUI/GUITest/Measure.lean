@@ -4,7 +4,7 @@ import GUITest.Frames
 /-!
 # Tests of `GUI.Measure`: what `leannes --measure` computes and prints
 
-No test runs the app on a display. `measure.toolkit` times the toolkit for two pictures without the
+No test runs the app on a display. `measure.toolkit` times the toolkit for a few pictures without the
 menu bar, where lean-gtk copies pixels: that is quick. It checks no time, only that the
 pictures drawn are those of the game, which `GUI.Measure.toolkit` itself compares.
 -/
@@ -61,6 +61,11 @@ def toolkit : Case where
     let t ← GUI.Measure.toolkit game .mac 1 2
     check s!"two pictures of some frames, found {t.steps.size} of {t.frames.size}"
       (t.steps.size == 2 && t.pictures.size == 2 && t.frames.size ≥ 3)
+    let t ← GUI.Measure.toolkit game .mac 1 1 (scale := 2)
+    check "one with two pixels a point" (t.steps.size == 1)
+    let stills ← GUI.Measure.stills game 1 1
+    check s!"the still pictures, found {stills}"
+      (stills.map (·.1) == ["start", "start+keys", "paused", "game+about"])
     let same := GUI.Measure.enlarged ⟨Array.replicate (3 * 256 * 240) 7⟩ 2
     check "an enlarged picture" (same.size == 4 * 512 * 480 && same[0]! == 7 && same[3]! == 255)
 

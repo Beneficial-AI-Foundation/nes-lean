@@ -316,8 +316,10 @@ def appKit (desk : IO.Ref Desk) : GUI.Main.AppKit where
     let d ← desk.get
     let some (width, height, title, pictures) := d.windows.back?
       | throw (IO.userError "a picture without a window")
-    check s!"a pixel for each point, found {w} by {h} in {width} by {height}"
-      (w.toNat == width && h.toNat == height && pixels.size == 4 * width * height)
+    -- Only the start screen, whose window has no game in its title, uses the screen's own pixels.
+    let scale := if title == "LeanNES" then 2 else 1
+    check s!"{scale} pixels a point in \"{title}\", found {w} by {h} in {width} by {height}"
+      (w.toNat == scale * width && h.toNat == scale * height && pixels.size == 4 * w.toNat * h.toNat)
     let close := d.windows.size == 4 && pictures == 2
     desk.set { d with
       picture := pixels, windows := d.windows.pop.push (width, height, title, pictures + 1)
@@ -336,7 +338,7 @@ def resizing (p : Program GUI.Main.Model App.Msg GUI.Main.Fx Files.Reply) :
 
 /-- Row 1 on the Mac: each size, and each title, has its own window. The game goes on in the next
 window where it was: the sound of all windows together is that of `Play.frame`. On a Retina screen too
-a point is one pixel. Closing the window ends the program. -/
+a point is one pixel while a game runs; the start screen has two. Closing the window ends the program. -/
 def mac : Case where
   name := "main.mac"
   run := IO.FS.withTempDir fun dir => do
@@ -356,7 +358,7 @@ def mac : Case where
       | .app fx => GUI.Main.perform fx
       | .openLink _ => throw (IO.userError "a link is opened")
     let stats ← GUI.Main.runMac (appKit desk) p (GUI.Main.windowKey ·.app) GUI.Main.restartClock
-      GUI.App.host effect (readBack := true)
+      (GUI.Main.still ·.app) GUI.App.host effect (readBack := true)
     let desk ← desk.get
     let found := desk.windows.map fun (w, h, title, _) => (w, h, title)
     let title := "LeanNES – test"
@@ -374,6 +376,25 @@ def mac : Case where
       wanted := wanted ++ session.ds.out
       frames := frames + 1
     check s!"the game goes on, {frames} frames" (frames > 8 && wanted == sound)
+
+/-- Row 2: the waits of `GUI.Main.paced`. lean-gtk asks for the time to the next frame, rounded up, from the
+time it was told; the wait ends at that frame time, however late lean-gtk is, and never before it. -/
+def waits : Case where
+  name := "main.waits"
+  run := do
+    let period := Pace.period
+    let start := 1000 * period
+    check "the latest frame time" ([0, 1, period - 1].all (fun k => GUI.Main.frameTime (start + k) == start) &&
+      GUI.Main.frameTime (start + period) == start + period)
+    let ms := Mac.Loop.timeout start (some (start + period))
+    check s!"lean-gtk asks for 17 ms, found {ms}" (ms == 17)
+    for late in [0, 1, 500000, 5000000, 16000000, period - 1] do
+      let wait := (GUI.Main.waitFor start (start + late) ms).toNat * 1000000
+      check s!"a wait of {wait} ns, {late} ns late" (late + wait ≥ period && late + wait < period + 1000000)
+    check "no wait when the frame is due" (GUI.Main.waitFor start (start + period) ms == 0)
+    check "a short wait stays short" (GUI.Main.waitFor start (start + 1000) 2 == 2)
+    check "0 and no limit stay"
+      (GUI.Main.waitFor start start 0 == 0 && GUI.Main.waitFor start start 0xffffffff == 0xffffffff)
 
 /-! ## Links -/
 

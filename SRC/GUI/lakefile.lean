@@ -14,7 +14,8 @@ A second Lake package beside the emulator. It requires the emulator (`SRC/LEAN`,
 * `GUI.lean`, `GUI/`  the window's code, modules `GUI.*`.
 * `GUITest/`  the tests, modules `GUITest.*`; `GUITest/Registry.lean` lists them.
 * `apps/`  the executables' root modules: a `main` and nothing else.
-* `c/`  C files of this package: `gui_audio.c`, the C side of `GUI.Audio`.
+* `c/`  C files of this package: `gui_audio.c`, the C side of `GUI.Audio`, and `gui_mac.m`, what
+  `GUI.MacRun` needs from macOS (only for `leannes-mac`).
 * `scripts/`  checks that need a real X server; they start a private one (`x11-hello.sh`).
 * `macos-build.sh`  builds the native Mac program, `leannes-mac` below.
 
@@ -174,12 +175,19 @@ target appKitBridge pkg : FilePath := do
     #["-isystem", (← getLeanIncludeDir).toString, "-I", dir.toString]
     #["-std=c11", "-Wall", "-Wextra", macosTarget] "cc" getLeanTrace
 
+/-- The functions of our own that `GUI.MacRun` declares, `c/gui_mac.m`. -/
+target macGlue pkg : FilePath := do
+  let src ← inputTextFile (pkg.dir / "c" / "gui_mac.m")
+  buildO (pkg.buildDir / "c" / "gui_mac.o") src
+    #["-isystem", (← getLeanIncludeDir).toString, "-isysroot", sdk]
+    #["-std=c11", "-Wall", "-Wextra", "-fobjc-arc", "-fblocks", macosTarget] "cc" getLeanTrace
+
 /-- LeanNES in a native Mac window. Not a default target: `macos-build.sh` builds it. AppKit has the
 program's `main`, so that of the root gets the name under which AppKit calls it. -/
 lean_exe «leannes-mac» where
   srcDir := "apps"
   root := `LeannesMac
   moreLeancArgs := #["-Dmain=lgtk_appkit_client_main"]
-  moreLinkObjs := #[appKit, appKitBridge]
+  moreLinkObjs := #[appKit, appKitBridge, macGlue]
   moreLinkArgs := #["-lobjc", "-framework", "AppKit", "-framework", "QuartzCore",
     "-framework", "CoreGraphics", "-framework", "Foundation", "-framework", "CoreFoundation"]
