@@ -15,6 +15,7 @@ A second Lake package beside the emulator. It requires the emulator (`SRC/LEAN`,
 * `GUITest/`  the tests, modules `GUITest.*`; `GUITest/Registry.lean` lists them.
 * `apps/`  the executables' root modules: a `main` and nothing else.
 * `c/`  C files of this package: `gui_audio.c`, the C side of `GUI.Audio`.
+* `scripts/`  checks that need a real X server; they start a private one (`x11-hello.sh`).
 
 Both libraries are found by globs, so a new `GUI.*` or `GUITest.*` module needs no line here; a
 new executable or C object does. A module is never both a library module and an executable
