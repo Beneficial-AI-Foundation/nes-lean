@@ -5,6 +5,9 @@ import SPEC.NesSpec.SECONDARY_SPECS.InterruptWiring
 
 namespace NesProofs
 
+theorem T_SYS_4_cpu_projection : NesSpec.T_SYS_4_cpu_projection :=
+  @Nes.System.Proofs.T_SYS_4_cpu_projection
+
 theorem T_SYS_4_cpu_projection_mem : NesSpec.T_SYS_4_cpu_projection_mem :=
   @Nes.System.Proofs.T_SYS_4_cpu_projection_mem
 

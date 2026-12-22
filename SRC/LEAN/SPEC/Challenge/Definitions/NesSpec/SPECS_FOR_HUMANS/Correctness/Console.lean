@@ -24,6 +24,7 @@ import SPEC.NesSpec.Model.Ppu.Timing
 import SPEC.NesSpec.Model.System.Clock
 import SPEC.NesSpec.Model.System.Dma
 import SPEC.NesSpec.Model.System.Interrupts
+import SPEC.NesSpec.SECONDARY_SPECS.InterruptWiring
 
 -- Hypotheses are named as in the original theorems, even where the statement does not use the name.
 set_option linter.unusedVariables false
@@ -196,14 +197,6 @@ end Nes.System.Proofs
 
 namespace Nes.System.Proofs
 open Nes.System Nes.Cpu Nes.Cpu.Proofs MicroState
-/-- One part of `NesSpec.interrupt_lines_wired_as_on_console`: With the reset line off and no memory copy running, the processor inside the whole console after k cycles is the processor model driven by the interrupt lines and data the console presents. -/
-def _root_.NesSpec.Parts.interrupt_lines_wired_as_on_console.T_SYS_4_cpu_projection : Prop :=
-  ∀ (n : Nes) (k : Nat) (hrst : n.resetLine = false) (hdma : ∀ i, i < k → (Nes.runCycles i n).dma.active = false) (hdmc : ∀ i, i < k → (Nes.runCycles i n).dmcBusy = false),
-    (Nes.runCycles k n).cpu = coreRun (sysLines n) (sysData n) n.cpu k
-end Nes.System.Proofs
-
-namespace Nes.System.Proofs
-open Nes.System Nes.Cpu Nes.Cpu.Proofs MicroState
 /-- One part of `NesSpec.interrupt_lines_wired_as_on_console`: Inside the whole console, when the picture chip raises its end-of-frame interrupt during an instruction (with the processor's interrupt detectors idle, no reset, no memory copy, constant interrupt requests and consistent memory reads), the processor starts the interrupt handler from the address stored at $FFFA, with interrupts masked, within a bounded number of cycles. -/
 def _root_.NesSpec.Parts.interrupt_lines_wired_as_on_console.T_SYS_4_nmi : Prop :=
   ∀ (n : Nes) (irq : Bool) (m : Mem) (j : Nat) (hpos : n.cpu.ms.pos = 0) (hint : n.cpu.ms.intPending = false) (hh : n.cpu.ms.cpu.halted = false) (hrstp : n.cpu.ints.resetPending = false) (hprev : n.cpu.ints.nmiPrev = false) (hpend : n.cpu.ints.nmiPending = false) (hpoll : n.cpu.ints.pollNmi = false) (hpirq : n.cpu.ints.pollIrq = false) (hj : 1 ≤ j) (hrst : n.resetLine = false) (hnmi : ∀ i, i < (j - 1) + ((maxCycles - (j - 1)) + maxCycles + 7) →
@@ -232,7 +225,7 @@ def NesSpec.interrupt_lines_wired_as_on_console : Prop :=
   NesSpec.Parts.interrupt_lines_wired_as_on_console.T_SYS_4_apuIrq
   ∧ NesSpec.Parts.interrupt_lines_wired_as_on_console.T_SYS_4_irq_wiring
   ∧ NesSpec.Parts.interrupt_lines_wired_as_on_console.T_SYS_4_dots
-  ∧ NesSpec.Parts.interrupt_lines_wired_as_on_console.T_SYS_4_cpu_projection
+  ∧ NesSpec.T_SYS_4_cpu_projection
   ∧ NesSpec.Parts.interrupt_lines_wired_as_on_console.T_SYS_4_nmi
 
 namespace Nes.Input.Proofs

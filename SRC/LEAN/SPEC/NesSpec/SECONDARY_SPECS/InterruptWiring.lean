@@ -40,6 +40,16 @@ it, so every name in it means exactly what it means there; the spec itself is `N
 namespace Nes.System.Proofs
 open Nes.System Nes.Cpu Nes.Cpu.Proofs MicroState
 /--SECONDARY SPEC
+With the reset line off and no sprite-memory copy or sample fetch in progress, the processor inside the whole console after k cycles is the clocked processor core driven by the interrupt lines and data bytes the console presents.
+-/
+def _root_.NesSpec.T_SYS_4_cpu_projection : Prop :=
+  ∀ (n : Nes) (k : Nat) (hrst : n.resetLine = false) (hdma : ∀ i, i < k → (Nes.runCycles i n).dma.active = false) (hdmc : ∀ i, i < k → (Nes.runCycles i n).dmcBusy = false),
+    (Nes.runCycles k n).cpu = coreRun (sysLines n) (sysData n) n.cpu k
+end Nes.System.Proofs
+
+namespace Nes.System.Proofs
+open Nes.System Nes.Cpu Nes.Cpu.Proofs MicroState
+/--SECONDARY SPEC
 If, in addition, the interrupt lines follow a given schedule and every byte the processor reads agrees with a flat memory image, the processor inside the console equals the processor-only model run on that memory, in every cycle up to k.
 -/
 def _root_.NesSpec.T_SYS_4_cpu_projection_mem : Prop :=
