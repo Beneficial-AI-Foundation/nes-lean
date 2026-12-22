@@ -1,0 +1,269 @@
+import GUI.Main
+import GUITest.App
+import GUITest.Frames
+
+/-!
+# Tests of `GUI.Main`: the program `leannes`
+
+They need no display and open no sound device: no test calls `GUI.Main.runWindow`, `runX11` or
+`GUI.Audio.openDevice`. Real files and folders are made in a temporary folder.
+
+`main.sizes` runs `GUI.Main.program` on lean-gtk's runtime for several windows, the one its X11
+client uses, with a made-up X server around it: it says of each new window that it is on the screen,
+and throws away an answer to a window that is gone, as the client does.
+-/
+
+namespace GUITest.Main
+
+open LeanGtk GUI
+
+/-! ## The command line -/
+
+/-- Row 12: every form of the command line, and what is not understood. -/
+def options : Case where
+  name := "main.options"
+  run := do
+    let cases : List (List String × GUI.Main.Command) := [
+      ([], .window none), ([""], .window none), (["a b.nes"], .window (some "a b.nes")),
+      (["--help"], .help), (["-h"], .help), (["--version"], .version),
+      (["--selftest", "g", "5", "o"], .selftest "g" "5" "o"),
+      (["--selftest"], .wrong "unknown option"), (["-x"], .wrong "unknown option"),
+      (["--selftest", "g", "5"], .wrong "give at most one game file"),
+      (["a", "b"], .wrong "give at most one game file"),
+      (["--version", "a"], .wrong "give at most one game file")]
+    for (args, wanted) in cases do
+      check s!"{args} is {repr wanted}, found {repr (GUI.Main.parse args)}"
+        (GUI.Main.parse args == wanted)
+
+/-- What a run of the program printed, and its exit code. -/
+def outcome (args : List String) : IO (UInt32 × String × String) := do
+  let out ← IO.mkRef {}
+  let err ← IO.mkRef {}
+  let code ← IO.withStdout (.ofBuffer out) <| IO.withStderr (.ofBuffer err) <| GUI.Main.main args
+  let text := fun (b : IO.FS.Stream.Buffer) => get "UTF-8" (match String.fromUTF8? b.data with
+    | some s => .ok s
+    | none => .error "output that is not UTF-8")
+  return (code, ← text (← out.get), ← text (← err.get))
+
+/-- Row 12: the texts of `--help` and `--version`, the same as in `window.c`, and the exit codes. -/
+def texts : Case where
+  name := "main.texts"
+  run := do
+    let source ← IO.FS.readFile ((← Frames.repository) / "SRC" / "NATIVE" / "window.c")
+    let some rest := (source.splitOn "static const char *const USAGE =\n")[1]?
+      | throw (IO.userError "no USAGE in window.c")
+    let some literal := (rest.splitOn ";\n\n")[0]? | throw (IO.userError "no end of USAGE")
+    let theirs := ((literal.replace "\" VERSION \"" "1.0.0").splitOn "\n").map fun line =>
+      ((line.trimAscii.toString.drop 1).toString.dropEnd 1).toString.replace "\\n" "\n"
+    check "the help text is that of window.c" ("".intercalate theirs == GUI.Main.usage)
+    check "the version is that of window.c"
+      (source.contains s!"#define VERSION \"{GUI.Main.version}\"")
+    check "--help" ((← outcome ["--help"]) == (0, GUI.Main.usage, ""))
+    check "--version" ((← outcome ["--version"]) == (0, s!"LeanNES {GUI.Main.version}\n", ""))
+    check "an unknown option"
+      ((← outcome ["--what"]) == (2, "", s!"LeanNES: unknown option\n\n{GUI.Main.usage}"))
+
+/-- Row 13: the icon built into the program is `assets/icon/leannes.ico`, and its pictures are read. -/
+def icon : Case where
+  name := "main.icon"
+  run := do
+    let file ← IO.FS.readBinFile ((← Frames.repository) / "assets" / "icon" / "leannes.ico")
+    check "the icon in the program is the icon file" (GUI.Main.iconFile () == file)
+    let images ← get "icon" (GUI.Main.iconImages file)
+    check s!"its sizes, found {images.map (·.w)}"
+      (images.map (fun i => (i.w, i.h)) == #[16, 24, 32, 48, 64, 128].map fun n => (n, n))
+    check "a broken file is an error"
+      (GUI.Main.iconImages (file.extract 0 3000) matches .error _)
+
+/-! ## Files and folders -/
+
+/-- Row 7: a real folder is listed as `Files.Fx.list` says. -/
+def listing : Case where
+  name := "main.listing"
+  run := IO.FS.withTempDir fun dir => do
+    IO.FS.writeFile (dir / "a.nes") "a"
+    IO.FS.writeFile (dir / "ü – 日本.nes") "b"
+    IO.FS.createDir (dir / "folder")
+    unless System.Platform.isWindows do
+      -- A link to a file, a link to a folder, a broken link, a pipe, a name that is not UTF-8.
+      let made ← IO.Process.output { cmd := "sh", cwd := dir, args := #["-c",
+        "ln -s a.nes link.nes; ln -s folder link; ln -s nowhere broken; mkfifo pipe; \
+         touch \"$(printf 'bad\\377.nes')\" || true"] }
+      check s!"the files are made: {made.stderr}" (made.exitCode == 0)
+    let entries ← GUI.Main.listFolder dir.toString
+    unless System.Platform.isWindows do
+      -- Lean cannot name this file, so it could not remove the folder with it.
+      discard <| IO.Process.output { cmd := "sh", cwd := dir, args := #["-c", "rm -f ./bad*"] }
+    let some entries := entries | throw (IO.userError "the folder is not listed")
+    let kinds := fun (kind : FileChooser.Kind) =>
+      ((entries.filter (·.kind == kind)).map (·.name)).qsort (· < ·)
+    let links := !System.Platform.isWindows
+    check s!"the files, found {kinds .file}"
+      (kinds .file == if links then #["a.nes", "link.nes", "ü – 日本.nes"] else #["a.nes", "ü – 日本.nes"])
+    check s!"the folders, found {kinds .directory}"
+      (kinds .directory == if links then #["folder", "link"] else #["folder"])
+    check "a folder that is not there" (← GUI.Main.listFolder (dir / "no").toString).isNone
+    check "a file is not a folder" (← GUI.Main.listFolder (dir / "a.nes").toString).isNone
+
+/-- Rows 7 and 8: real files are read as `Files.Fx.read` says. A pipe and a device do not block. -/
+def reading : Case where
+  name := "main.reading"
+  run := IO.FS.withTempDir fun dir => do
+    let read := fun (name : String) => GUI.Main.readGame (dir / name).toString
+    let refused := fun (name reason : String) => do
+      match ← read name with
+      | .ok bytes => throw (IO.userError s!"{name}: {bytes.size} bytes are read")
+      | .error found => check s!"{name}: \"{reason}\", found \"{found}\"" (found == reason)
+    IO.FS.writeBinFile (dir / "game.nes") Frames.testProgram
+    check "a file is read whole" ((← read "game.nes").toOption == some Frames.testProgram)
+    IO.FS.writeBinFile (dir / "empty.nes") .empty
+    check "an empty one too" ((← read "empty.nes").toOption == some .empty)
+    refused "missing.nes" "the file does not exist"
+    IO.FS.createDir (dir / "folder.nes")
+    refused "folder.nes" "this is a folder"
+    unless System.Platform.isWindows do
+      let made ← IO.Process.output { cmd := "mkfifo", args := #[(dir / "pipe.nes").toString] }
+      check "a pipe is made" (made.exitCode == 0)
+      refused "pipe.nes" "this is not an ordinary file"
+      check "a device is refused" ((← GUI.Main.readGame "/dev/zero") matches .error _)
+    -- Longer than allowed, by a megabyte: one byte more than the limit is read.
+    IO.FS.withFile (dir / "long.nes") .write fun file => do
+      let piece := ByteArray.mk (Array.replicate 1048576 0)
+      for _ in [0:17] do file.write piece
+    let long ← read "long.nes"
+    check "of a long file one byte too many is read"
+      (long.toOption.map (·.size) == some (Files.maxBytes + 1))
+    match Files.loadBytes long with
+    | .ok _ => throw (IO.userError "the long file is loaded")
+    | .error reason => check s!"and it is refused as too large, found {reason}" (reason == Files.tooLarge)
+
+/-! ## `--selftest` -/
+
+/-- Row 12: `--selftest` writes the picture that `Play.frame` makes, and counts its sound; its
+failures have a reason and the exit code 1. -/
+def selftest : Case where
+  name := "main.selftest"
+  run := IO.FS.withTempDir fun dir => do
+    let game := (dir / "test.nes").toString
+    let out := (dir / "out.ppm").toString
+    IO.FS.writeBinFile game Frames.testProgram
+    let frames := 120
+    let (session, sound) := Frames.runDirect (← get "game" (Play.load Frames.testProgram))
+      (.replicate frames 0)
+    let samples := (List.range (sound.size / 2)).map fun k =>
+      sound[2 * k]! != 0 || sound[2 * k + 1]! != 0
+    let line := s!"selftest: {frames} frames, {samples.length} sound samples, \
+      {samples.countP id} of them not silent\n"
+    let found ← outcome ["--selftest", game, toString frames, out]
+    check s!"\"{line}\", found {found}" (found == (0, line, ""))
+    check "the picture is that of Play.frame"
+      ((← IO.FS.readBinFile out) == Nes.Frontend.ppm session.rgb 256 240)
+    IO.FS.writeFile (dir / "bad.nes") "no game"
+    for (args, reason) in [
+        ([(dir / "no.nes").toString, "5", out], "the file does not exist"),
+        ([(dir / "bad.nes").toString, "5", out], "not an iNES file"),
+        ([game, "many", out], "the number of frames is not a whole number"),
+        ([game, "1", (dir / "no" / "out.ppm").toString], "cannot write the picture")] do
+      let (code, said, wrong) ← outcome ("--selftest" :: args)
+      check s!"{args}: exit code 1 and \"{reason}\", found {code} and \"{wrong}\""
+        (code == 1 && said.isEmpty && wrong.startsWith "LeanNES: selftest: " && wrong.contains reason)
+
+/-! ## A window for each size -/
+
+/-- The app on the runtime for several windows. -/
+structure Running where
+  round : Headless.Multi.Round GUI.Main.Model App.Msg App.Fx Files.Reply .default
+  /-- How many windows were opened. -/
+  opened : Nat := 0
+  /-- Answers that came for a window that was gone. -/
+  lost : Nat := 0
+  exit : Option UInt32 := none
+
+/-- The program of this test. -/
+def program (folder : String) : Program GUI.Main.Model App.Msg App.Fx Files.Reply :=
+  GUI.Main.program { folder, version := "1.2.3" }
+
+mutual
+
+/-- What the X server and the effect handler do after an input. -/
+partial def settle (p : Program GUI.Main.Model App.Msg App.Fx Files.Reply) (r : Running) :
+    IO Running := do
+  let mut r := r
+  for step in r.round.steps do
+    if let some e := step.output.errors[0]? then throw (IO.userError s!"runtime error: {e}")
+    if let some code := step.output.exit then r := { r with exit := some code }
+    for (owner, id, fx) in step.output.effects do
+      let reply ← GUI.Main.perform fx
+      if r.round.machine.state.roster.live owner then
+        r ← send p r (match reply with
+          | some reply => .effectDone owner id reply
+          | none => .acknowledge owner id)
+      else if reply.isSome then r := { r with lost := r.lost + 1 }
+    for owner in step.output.added do
+      r := { r with opened := r.opened + 1 }
+      if r.round.machine.state.roster.live owner then
+        r ← send p r (.native owner (.window .mapped))
+  return r
+
+/-- One input and everything that follows. -/
+partial def send (p : Program GUI.Main.Model App.Msg App.Fx Files.Reply) (r : Running)
+    (input : Windows.Input App.Msg Files.Reply) : IO Running := do
+  settle p { r with round := ← get "input" (Headless.Multi.send p r.round input) }
+
+end
+
+/-- The one window that is open. -/
+def window (r : Running) : IO WindowRoster.Owner := do
+  let [owner] := r.round.machine.state.roster.owners | throw (IO.userError "not one window")
+  return owner
+
+/-- Row 1 on X11, and row 7 with a real folder at size 1: each size has its own window; the old one
+goes, the program goes on, and the keys are released. The chooser, which needs size 2, gets its
+folder, and the game chosen in it starts, though the window changes between question and answer. -/
+def sizes : Case where
+  name := "main.sizes"
+  run := IO.FS.withTempDir fun dir => do
+    IO.FS.writeBinFile (dir / "test.nes") Pace.game
+    let p := program dir.toString
+    let cfg : Runtime.Config App.Msg .default := {
+      context := { fonts := (← App.fonts), constraints := .tight ⟨256, 264⟩ }
+      target := { w := 256, h := 264 }, host := GUI.App.host }
+    let mut r ← settle p { round := ← get "start" (Headless.Multi.start p cfg) }
+    let model := fun (r : Running) => r.round.machine.state.model
+    let looks := fun (what : String) (n : Nat) (r : Running) => do
+      let owner ← window r
+      let s ← get "surface" (r.round.surface owner.key)
+      check s!"{what}: a window of size {n}, found {s.w} by {s.h}"
+        (s.w == 256 * n && s.h == 240 * n + 24)
+      check s!"{what}: nothing waits, no answer is lost, the program runs"
+        (!(model r).waiting && (model r).held.isEmpty && r.lost == 0 && r.exit.isNone)
+    looks "at first" 1 r
+    let tell := fun (r : Running) (msg : App.Msg) => do
+      send p r (.service (← window r) msg)
+    let first ← window r
+    r ← tell r (.files .open)
+    looks "the chooser" 2 r
+    check "in another window" ((← window r) != first && r.opened == 2)
+    let .choosing chooser := (model r).app.files.panel | throw (IO.userError "no chooser")
+    check s!"the chooser shows the folder, found {repr chooser.listing}"
+      (chooser.listing == .ready #[⟨"test.nes", .file⟩])
+    r ← tell r (.files (.choose (.user chooser.ticket (.select "test.nes"))))
+    r ← tell r (.files (.choose (.user chooser.ticket (.confirm "test.nes"))))
+    looks "the game" 1 r
+    check "it is loaded" ((model r).app.shell.title == "LeanNES – test" && r.opened == 3)
+    r ← send p r (.native (← window r) (App.keyEvent .left true))
+    check "Left is held" ((model r).app.shell.pad.pressed != 0)
+    r ← tell r (.menus (.choose (.size 2)))
+    looks "View > Size 2" 2 r
+    check "the key is released" ((model r).app.shell.pad.pressed == 0)
+    let same ← window r
+    r ← tell r (.menus (.choose (.size 2)))
+    check "the same size keeps the window" ((← window r) == same)
+    let ran := (model r).app.shell.game.map (·.session.nes.clkCpu)
+    for k in [1, 2, 3] do r ← send p r (.clock (k * Pace.period))
+    check "the game runs in the new window"
+      ((model r).app.shell.game.map (·.session.nes.clkCpu) != ran)
+    r ← send p r (.native (← window r) (.window .closeRequested))
+    check s!"closing the window ends the program, found {r.exit}" (r.exit == some 0)
+
+end GUITest.Main

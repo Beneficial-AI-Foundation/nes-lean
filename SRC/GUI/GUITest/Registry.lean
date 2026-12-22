@@ -12,6 +12,7 @@ import GUITest.Menus
 import GUITest.App
 import GUITest.Frames
 import GUITest.Golden
+import GUITest.Main
 
 /-!
 # The tests `gui-tests` runs
@@ -99,7 +100,14 @@ def registry : List Case := [
   Frames.testProgramFrames,
   Golden.startCase,
   Golden.pausedCase,
-  Golden.alertCase
+  Golden.alertCase,
+  Main.options,
+  Main.texts,
+  Main.icon,
+  Main.listing,
+  Main.reading,
+  Main.selftest,
+  Main.sizes
 ]
 
 end GUITest
