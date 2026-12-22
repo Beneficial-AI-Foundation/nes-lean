@@ -6,6 +6,8 @@ import GUI.Menus
 import GUI.Pad
 import GUI.Pace
 import GUI.Shell
+import GUI.Spec.Frame
+import GUI.Spec.Lemmas
 import GUI.Start
 
 /-!
