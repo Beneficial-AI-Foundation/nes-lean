@@ -45,7 +45,7 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
   criterion.
 
 ## Current wave
-(empty)
+Wave 33 (phase W4, PR #44), started 2026-12-22: W4.10 (wt).
 
 ## Branches and PRs
 | Phase | Branch | Base | PR | State |
@@ -295,7 +295,7 @@ Exit criterion checked: [ ]
 | W4.2 | Rows 7, 10 on macOS: the native menu bar from the W2.6 table, so that size, pause, sound and open can be reached; the native open panel leads to `Fx.read`. `runMac` already takes lean-gtk's `services`; `runOnMac` needs the argument. Check that a shortcut does not act twice (`Menus.key` and lean-gtk's own table). The empty application menu is recorded, not worked around (Q21) | W4.1 | `U/GUI/Mac.lean` (new), `U/GUI/Main.lean`, `U/GUI/MacRun.lean`, `U/GUITest/Main.lean`, `U/GUITest/Registry.lean` | wt | done (2026-12-22; File > Open Game chosen in the menu opens the in-window chooser, Q29; tested with a made-up AppKit, nobody has clicked the real menu or panel yet) |
 | W4.8 | Row 7, split from W4.2: the open-file event (a file dropped on the app's icon, or opened with the app) leads to `App.openPath` | W4.2 | `U/GUI/Mac.lean`, `U/GUI/MacRun.lean` | wt | blocked (lean-gtk at the pin has no such event: Q25) |
 | W4.9 | New pin, asked for by the human on 2026-12-22: lean-gtk at its `main`, `61ee9b01cfccf9189694eec2d1f6b73b7f6e9986` (its phase 16, fast kernels); build, all tests, the speed gate's numbers again | W4.1 | `SRC/scripts/fetch-lean-gtk.sh`, `GUI_PLAN.md` (section 5 numbers) | solo | done (2026-12-22) |
-| W4.10 | What the new pin makes possible on the Mac: the starting size of row 1 (needs the screen's height, which lean-gtk does not tell), a sharp picture on a Retina screen (`onePixelAPoint` was there only for speed, D39), and the reason why about 54 instead of 60 pictures a second are shown (some frame messages run two frames; the interval of the Mac loop is the first suspect) | W4.2, W4.9 | `U/GUI/Main.lean`, `U/GUI/MacRun.lean`, `U/c/`, `U/lakefile.lean`, `U/GUITest/Main.lean` | wt | todo |
+| W4.10 | What the new pin makes possible on the Mac: the starting size of row 1 (needs the screen's height, which lean-gtk does not tell), a sharp picture on a Retina screen (`onePixelAPoint` was there only for speed, D39), and the reason why about 54 instead of 60 pictures a second are shown (some frame messages run two frames; the interval of the Mac loop is the first suspect) | W4.2, W4.9 | `U/GUI/Main.lean`, `U/GUI/MacRun.lean`, `U/c/`, `U/lakefile.lean`, `U/GUITest/Main.lean` | wt | doing (2026-12-22) |
 | W4.3 | Row 13: `package.py --gui lean-gtk` makes `LeanNES.app` from the new binary (Info.plist, icon, the `.nes` document type, ad hoc signing), reusing its bundle code. The default stays Tcl/Tk | W4.1 | `SRC/packaging/package.py` | wt | blocked (after the POC, D22) |
 | W4.4 | CI: a macOS job that builds `SRC/GUI`, runs `gui-tests` and a native smoke test with picture read-back (lean-gtk's `scripts/macos-smoke.sh` is the model); skipped without access to lean-gtk (Q11) | W4.1 | `.github/workflows/ci.yml` | new | blocked (after the POC, D22) |
 | W4.6 | Q19, D30: build today's Tcl/Tk app, which now compiles `audio.c`, with `SRC/packaging/macos/release.sh <deps_dir> <out_dir>` on this Mac; quote its self-test lines. `<out_dir>` is outside the repository; nothing is published. The result goes into PR #40's gaps. A fix to `audio.c` or `window.c` becomes a task on W1's branch, merged forward. The Windows half of D30 stays open | W1.3 | nothing in the repository | solo | todo |
