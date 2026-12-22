@@ -13,7 +13,7 @@ They need no display and open no sound device: no test calls `GUI.Main.runWindow
 client uses, with a made-up X server around it: it says of each new window that it is on the screen,
 and throws away an answer to a window that is gone, as the client does.
 
-`main.mac` runs `GUI.Main.runOnMac`, lean-gtk's AppKit loop included, with a made-up `AppKit`. No Mac is
+`main.mac` runs `GUI.Main.runMac`, lean-gtk's AppKit loop included, with a made-up `AppKit`. No Mac is
 needed.
 -/
 
@@ -351,10 +351,12 @@ def mac : Case where
     let p := resizing (GUI.Main.program { backend := .mac, version := "1.2.3", game := some game })
     let desk ← IO.mkRef {}
     let sound ← IO.mkRef ByteArray.empty
-    let stats ← GUI.Main.runOnMac (appKit desk) p (readBack := true) fun
+    let effect : GUI.Main.Fx → IO (Option Files.Reply) := fun
       | .app (.shell (.pcm bytes)) => do sound.modify (· ++ bytes); return none
       | .app fx => GUI.Main.perform fx
       | .openLink _ => throw (IO.userError "a link is opened")
+    let stats ← GUI.Main.runMac (appKit desk) p (GUI.Main.windowKey ·.app) GUI.Main.restartClock
+      GUI.App.host effect (readBack := true)
     let desk ← desk.get
     let found := desk.windows.map fun (w, h, title, _) => (w, h, title)
     let title := "LeanNES – test"
