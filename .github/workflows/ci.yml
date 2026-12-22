@@ -69,3 +69,75 @@ jobs:
           build: true
           test: true
           use-github-cache: true
+
+  # The LeanNES window on lean-gtk (GUI_PLAN.md, task W4.4): the tests without a display, and the
+  # program in native windows on the runner's own desktop.
+  macos-gui:
+    name: macOS window (SRC/GUI)
+    runs-on: macos-15
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      # The script's default address is SSH, which needs a key. lean-gtk is public.
+      LEAN_GTK_URL: https://github.com/Beneficial-AI-Foundation/lean-gtk.git
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Root lean-toolchain matches SRC/GUI/lean-toolchain
+        run: diff lean-toolchain SRC/GUI/lean-toolchain
+
+      - name: No `sorry` in SRC/GUI
+        run: |
+          if grep -rnw --include='*.lean' --exclude-dir=.lake "sorry" SRC/GUI; then
+            echo "::error::'sorry' found in SRC/GUI"
+            exit 1
+          fi
+
+      - name: Install elan v4.4.0 for Apple silicon
+        run: |
+          scratch="$(mktemp -d "$RUNNER_TEMP/elan.XXXXXXXX")"
+          curl -sSfL https://github.com/leanprover/elan/releases/download/v4.4.0/elan-aarch64-apple-darwin.tar.gz -o "$scratch/elan.tar.gz"
+          echo "27af24edeace839730e8c9119783f12d5f694327d4771605021ca09db1ab0a87  $scratch/elan.tar.gz" | shasum -a 256 -c -
+          tar -xzf "$scratch/elan.tar.gz" -C "$scratch" elan-init
+          "$scratch/elan-init" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      # What Lake built of the emulator, the window and lean-gtk. Lake checks it by content.
+      - name: Cache Lake builds
+        uses: actions/cache@v4
+        with:
+          path: |
+            SRC/LEAN/.lake
+            SRC/GUI/.lake
+            deps/lean-gtk
+          key: gui-macos-15-${{ hashFiles('lean-toolchain', 'SRC/scripts/fetch-lean-gtk.sh') }}-${{ hashFiles('SRC/LEAN/CODE/**/*.lean', 'SRC/LEAN/lakefile.lean', 'SRC/GUI/**/*.lean', 'SRC/GUI/c/**', 'SRC/NATIVE/audio.*') }}
+          restore-keys: |
+            gui-macos-15-${{ hashFiles('lean-toolchain', 'SRC/scripts/fetch-lean-gtk.sh') }}-
+
+      - name: Fetch lean-gtk at its pinned commit
+        run: bash SRC/scripts/fetch-lean-gtk.sh
+
+      # nes15 and spritecans; not the large set of processor tests.
+      - name: Fetch test ROMs
+        run: bash SRC/scripts/fetch-testdata.sh --no-harte
+
+      - name: Build
+        run: |
+          (cd SRC/GUI && lake build)
+          bash SRC/GUI/macos-build.sh
+
+      - name: Tests without a display
+        timeout-minutes: 15
+        run: cd SRC/GUI && lake exe gui-tests
+
+      # Opens windows at sizes 1 to 4, reads every picture back and compares it with what was drawn;
+      # fails if one differs, if a window has no menu bar or if its picture is not enlarged in squares.
+      - name: Native windows with picture read-back
+        timeout-minutes: 5
+        run: |
+          mkdir "$RUNNER_TEMP/windows"
+          SRC/GUI/.lake/build/macos/leannes --check-window "$RUNNER_TEMP/windows" \
+            SRC/LEAN/testdata/nes-test-roms/spritecans-2011/spritecans.nes
