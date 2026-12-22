@@ -110,10 +110,68 @@ def _root_.NesSpec.Parts.cartridge_reads_return_original_bytes.nrom_prg_linear :
 def _root_.NesSpec.Parts.cartridge_reads_return_original_bytes.mmc3_reset_vector_bank : Prop :=
   ∀ (rom : Rom) (s : Mmc3.State) (a : UInt16) (k : Nat), 1 ≤ k → rom.prg.size = 8192 * 2 ^ k →
     0xE000 ≤ a → (Mmc3.prgOffset rom s a).val = rom.prg.size - 8192 + (a.toNat - 0xE000)
+
+/-- One part of `NesSpec.cartridge_reads_return_original_bytes`: On UxROM, $8000–$BFFF reads the selected 16 KB program bank, wrapping at the program size, and with a whole number of 16 KB banks $C000–$FFFF always reads the last one. -/
+def _root_.NesSpec.Parts.cartridge_reads_return_original_bytes.uxrom_prg_banks : Prop :=
+  ∀ (rom : Rom) (s : Uxrom.State) (a : UInt16),
+    (0x8000 ≤ a → a < 0xC000 → (Uxrom.prgOffset rom s a).val =
+      (s.bank.toNat * 16384 + (a.toNat - 0x8000)) % rom.prg.size) ∧
+    (0xC000 ≤ a → rom.prg.size % 16384 = 0 → (Uxrom.prgOffset rom s a).val =
+      rom.prg.size - 16384 + (a.toNat - 0xC000))
+
+/-- One part of `NesSpec.cartridge_reads_return_original_bytes`: On UxROM, a write at $8000 or above selects the bank whose number is the written value, ANDed with the program byte read at that address unless the file header names submapper 1 (no bus conflict). -/
+def _root_.NesSpec.Parts.cartridge_reads_return_original_bytes.uxrom_bank_select : Prop :=
+  ∀ (c : Cart) (s : Uxrom.State) (a : UInt16) (v ob : UInt8) (cyc : UInt64),
+    c.st.mapper = .uxrom s → 0x8000 ≤ a →
+    (c.cpuWrite a v cyc).st.mapper =
+      .uxrom { bank := if c.rom.header.submapper = 1 then v else v &&& c.cpuRead a ob }
+
+/-- One part of `NesSpec.cartridge_reads_return_original_bytes`: On AxROM, $8000–$FFFF reads the 32 KB program bank given by the low three register bits, wrapping at the program size. -/
+def _root_.NesSpec.Parts.cartridge_reads_return_original_bytes.axrom_prg_banks : Prop :=
+  ∀ (rom : Rom) (s : Axrom.State) (a : UInt16), 0x8000 ≤ a →
+    (Axrom.prgOffset rom s a).val =
+      (s.reg.toNat % 8 * 32768 + (a.toNat - 0x8000)) % rom.prg.size
+
+/-- One part of `NesSpec.cartridge_reads_return_original_bytes`: On AxROM, a write at $8000 or above stores bits 0–2 (program bank) and 4 (screen page) of the written value, first ANDed with the program byte read at that address only if the file header names submapper 2 (bus conflict). -/
+def _root_.NesSpec.Parts.cartridge_reads_return_original_bytes.axrom_bank_select : Prop :=
+  ∀ (c : Cart) (s : Axrom.State) (a : UInt16) (v ob : UInt8) (cyc : UInt64),
+    c.st.mapper = .axrom s → 0x8000 ≤ a →
+    (c.cpuWrite a v cyc).st.mapper =
+      .axrom { reg := (if c.rom.header.submapper = 2 then v &&& c.cpuRead a ob else v) &&& 0x17 }
+
+/-- One part of `NesSpec.cartridge_reads_return_original_bytes`: On MMC1 in program modes 0 and 1 (control bits 2–3), $8000–$FFFF reads one 32 KB bank, chosen by the program register's low four bits with the lowest ignored; above 256 KB of program, bit 4 of the first graphics register adds 256 KB; the place wraps at the program size. -/
+def _root_.NesSpec.Parts.cartridge_reads_return_original_bytes.mmc1_prg_32k : Prop :=
+  ∀ (rom : Rom) (s : Mmc1.State) (a : UInt16), s.control.toNat / 4 % 4 ≤ 1 → 0x8000 ≤ a →
+    let outer := if 262144 < rom.prg.size then s.chr0.toNat / 16 % 2 * 262144 else 0
+    (Mmc1.prgOffset rom s a).val =
+      (outer + s.prg.toNat % 16 / 2 * 32768 + (a.toNat - 0x8000)) % rom.prg.size
+
+/-- One part of `NesSpec.cartridge_reads_return_original_bytes`: On MMC1 in program mode 2, with a whole number of 16 KB banks, $8000–$BFFF reads the first 16 KB bank (above 256 KB of program, the first of the 256 KB half chosen by bit 4 of the first graphics register), and $C000–$FFFF reads the selected 16 KB bank of that half, wrapping at the program size. -/
+def _root_.NesSpec.Parts.cartridge_reads_return_original_bytes.mmc1_prg_first_fixed : Prop :=
+  ∀ (rom : Rom) (s : Mmc1.State) (a : UInt16), s.control.toNat / 4 % 4 = 2 →
+    let outer := if 262144 < rom.prg.size then s.chr0.toNat / 16 % 2 * 262144 else 0
+    (0x8000 ≤ a → a < 0xC000 → rom.prg.size % 16384 = 0 → (Mmc1.prgOffset rom s a).val =
+      outer + (a.toNat - 0x8000)) ∧
+    (0xC000 ≤ a → (Mmc1.prgOffset rom s a).val =
+      (outer + s.prg.toNat % 16 * 16384 + (a.toNat - 0xC000)) % rom.prg.size)
+
+/-- One part of `NesSpec.cartridge_reads_return_original_bytes`: On MMC1 in program mode 3, $8000–$BFFF reads the selected 16 KB bank (of the chosen 256 KB half), wrapping at the program size; with a whole number of 16 KB banks, $C000–$FFFF reads the last bank up to 256 KB of program, and above that bank 15 or, with bit 4 of the first graphics register set, bank 31, wrapping at the program size (at 512 KB, bank 31 is the last). -/
+def _root_.NesSpec.Parts.cartridge_reads_return_original_bytes.mmc1_prg_last_fixed : Prop :=
+  ∀ (rom : Rom) (s : Mmc1.State) (a : UInt16), s.control.toNat / 4 % 4 = 3 →
+    let outer := if 262144 < rom.prg.size then s.chr0.toNat / 16 % 2 * 262144 else 0
+    (0x8000 ≤ a → a < 0xC000 → (Mmc1.prgOffset rom s a).val =
+      (outer + s.prg.toNat % 16 * 16384 + (a.toNat - 0x8000)) % rom.prg.size) ∧
+    (0xC000 ≤ a → rom.prg.size % 16384 = 0 →
+      (rom.prg.size ≤ 262144 → (Mmc1.prgOffset rom s a).val =
+        rom.prg.size - 16384 + (a.toNat - 0xC000)) ∧
+      (262144 < rom.prg.size → s.chr0.toNat / 16 % 2 = 0 → (Mmc1.prgOffset rom s a).val =
+        15 * 16384 + (a.toNat - 0xC000)) ∧
+      (262144 < rom.prg.size → s.chr0.toNat / 16 % 2 = 1 → (Mmc1.prgOffset rom s a).val =
+        (31 * 16384 + (a.toNat - 0xC000)) % rom.prg.size))
 end Nes.Cart
 
 /--PRIMARY SPEC
-After any sequence of cartridge reads and writes, a processor read from $8000 upward returns the game's original program byte, and a picture-chip read the original graphics ROM byte (when the game has graphics ROM), at the place the cartridge's current bank settings select; the console sends these reads to the cartridge, runs each frame as clock steps and, outside memory copies, gives the processor the data on the bus. Which byte that is: on NROM, the program byte counted from $8000, wrapping at the program size (so 16 KB of program appears twice); on CNROM, the graphics byte at the selected 8 KB bank plus the address, wrapping at the end of graphics memory; on MMC3 with a power-of-two number of 8 KB program banks (at least two), $E000 to $FFFF reads the last bank. Other bank layouts (MMC1, UxROM, AxROM) are not pinned down, and with 24 KB of CNROM graphics no bank-select write reaches the middle bank (Correctness README, Cartridge scope).
+After any sequence of cartridge reads and writes, a processor read from $8000 upward returns the game's original program byte, and a picture-chip read the original graphics ROM byte (when the game has graphics ROM), at the place the cartridge's current bank settings select; the console sends these reads to the cartridge, runs each frame as clock steps and, outside memory copies, gives the processor the data on the bus. Which byte that is: on NROM, the program byte counted from $8000, wrapping at the program size (so 16 KB of program appears twice); on CNROM, the graphics byte at the selected 8 KB bank plus the address, wrapping at the end of graphics memory; on MMC3 with a power-of-two number of 8 KB program banks (at least two), $E000 to $FFFF reads the last bank; on UxROM, $8000 to $BFFF reads the selected 16 KB program bank and $C000 to $FFFF always the last one; on AxROM, $8000 to $FFFF reads the selected 32 KB bank, one of eight. On MMC1 the program mode decides: modes 0 and 1 read one 32 KB bank at $8000 (the lowest bit of the bank number is ignored), mode 2 keeps the first 16 KB bank at $8000 and reads the selected one at $C000, and mode 3 reads the selected one at $8000 and keeps the last at $C000. With more than 256 KB of program, MMC1 does this inside the first or second 256 KB, as bit 4 of its first graphics register says, so the fixed banks are then the first and the sixteenth bank of that part. A selected bank beyond the end of the program wraps around at the program size, as does the sixteenth bank of the second 256 KB when the program is shorter than 512 KB. The statements about the fixed first and last banks of UxROM and MMC1 are for programs that are a whole number of 16 KB banks, as in every iNES 1.0 file. On UxROM and AxROM, a write at $8000 or above selects the bank: UxROM takes the whole written value as the bank number, AxROM its lowest three bits. The value is first ANDed with the program byte at the written address (a bus conflict) on UxROM unless the file header says submapper 1, and on AxROM only if it says submapper 2. Still not pinned down are, among others, the graphics banks of MMC1 and MMC3 and the other program banks of MMC3, and with 24 KB of CNROM graphics no bank-select write reaches the middle bank (Correctness README, Cartridge scope).
 -/
 def NesSpec.cartridge_reads_return_original_bytes : Prop :=
   NesSpec.Parts.cartridge_reads_return_original_bytes.run_cpuRead_prg_nrom
@@ -128,6 +186,13 @@ def NesSpec.cartridge_reads_return_original_bytes : Prop :=
   ∧ NesSpec.runFrame_steps
   ∧ NesSpec.Parts.cartridge_reads_return_original_bytes.nrom_prg_linear
   ∧ NesSpec.Parts.cartridge_reads_return_original_bytes.mmc3_reset_vector_bank
+  ∧ NesSpec.Parts.cartridge_reads_return_original_bytes.uxrom_prg_banks
+  ∧ NesSpec.Parts.cartridge_reads_return_original_bytes.uxrom_bank_select
+  ∧ NesSpec.Parts.cartridge_reads_return_original_bytes.axrom_prg_banks
+  ∧ NesSpec.Parts.cartridge_reads_return_original_bytes.axrom_bank_select
+  ∧ NesSpec.Parts.cartridge_reads_return_original_bytes.mmc1_prg_32k
+  ∧ NesSpec.Parts.cartridge_reads_return_original_bytes.mmc1_prg_first_fixed
+  ∧ NesSpec.Parts.cartridge_reads_return_original_bytes.mmc1_prg_last_fixed
 
 namespace Nes.Cart.Mmc1
 /-- One part of `NesSpec.mmc1_loads_registers_one_bit_per_write`: On the MMC1 cartridge chip, five register writes with bit 7 clear, starting from an empty shift register, store the five data bits (first write = lowest bit) into the register chosen by the fifth write's address, and leave the shift register empty. -/

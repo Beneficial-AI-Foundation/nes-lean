@@ -82,10 +82,11 @@ def usage : String :=
   nes --bench [N]
   nes --version
 
-run: power on with <rom.nes> (iNES), run N frames (default 60, at least 1; a frame ends at
-  vblank start), then write the final frame as PNG/PPM and print its FNV-1a 64 frame hash (the
-  golden-hash definition, over the 256x240 palette-index bytes) and the frames/s achieved. Use the
-  hash to check that two runs produced exactly the same picture.
+run: power on with <rom.nes> (iNES), run N frames (default 60, at least 1; a frame ends when the
+  picture chip goes back to the top of the picture, after vblank), then write the final frame as
+  PNG/PPM and print its FNV-1a 64 frame hash (the golden-hash definition, over the 256x240
+  palette-index bytes) and the frames/s achieved. Use the hash to check that two runs produced
+  exactly the same picture.
   Output paths are checked before the run starts. An output that is the ROM or the input
   script (by name, through a symbolic link, or as a hard link) is refused, and so are two
   outputs that are the same file; other files are overwritten. Each option may be given once.
