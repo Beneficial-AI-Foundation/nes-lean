@@ -223,20 +223,29 @@ def checkedAnswer (answer : ByteArray) : ByteArray :=
 
 /-! ## Running it -/
 
+/-- The height of the screen for `App.Settings.screenHeight`, when the inside of a window can be `usable`
+points high. `Shell.startingSize` leaves 140 for the title bar and the desktop's bars, which are already taken
+off here. -/
+def screenHeight (usable : Nat) : Nat := usable + 140
+
 /-- For each new window: see `Main.restartClock`. A panel closes with its window, and lean-gtk then says
 nothing more about it. -/
 def moved (m : Model) : Model :=
   let ⟨main, _, _⟩ := m
   { main := Main.restartClock main }
 
+/-- Everything between lean-gtk and AppKit: the clock of `Main.paced`, `checkedAnswer` and `keepMenu`. -/
+def adapted (kit : Main.AppKit) : IO Main.AppKit := do
+  let kit ← Main.paced kit
+  keepMenu { kit with
+    transfer := fun op serial expiry data cap =>
+      return checkedAnswer (← kit.transfer op serial expiry data cap) }
+
 /-- Run `p`, which is `Main.program`, on the Mac with the menu bar and the panel; see `Main.runMac`. -/
 def runOnMac (kit : Main.AppKit) (p : Program Main.Model App.Msg Main.Fx Files.Reply)
     (effect : Main.Fx → IO (Option Files.Reply)) (readBack : Bool := false) :
     IO Mac.Loop.Stats := do
-  let kit := { kit with
-    transfer := fun op serial expiry data cap =>
-      return checkedAnswer (← kit.transfer op serial expiry data cap) }
-  Main.runMac (← keepMenu kit) (program p) (Main.windowKey ·.main.app) moved App.host effect services
-    readBack
+  Main.runMac (← adapted kit) (program p) (Main.windowKey ·.main.app) moved
+    (Main.still ·.main.app) App.host effect services readBack
 
 end GUI.Mac

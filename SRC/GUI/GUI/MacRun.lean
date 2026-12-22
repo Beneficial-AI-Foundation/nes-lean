@@ -11,19 +11,20 @@ this module gives it lean-gtk's native functions, and the command line of the Ma
 **Only the root `apps/LeannesMac.lean` may import this module.** The functions declared here are C
 functions of lean-gtk's `c/macos/lgtk_appkit_lean.c`, which only `leannes-mac` is linked with; every
 other program that imported it would not link. `LeanGtk.Driver.Mac` declares the same functions, but
-privately, and its `run` leaves no place for `Main.onePixelAPoint`. A new pin of lean-gtk must
-compare the two.
+privately, and its `run` leaves no place for what `Mac.adapted` and `Main.runMac` put between lean-gtk and
+AppKit. A new pin of lean-gtk must compare the two. The functions named `gui_mac_` are our own, from
+`c/gui_mac.m`; `gui_mac_picture` relies on how `lgtk_appkit.m` builds its window.
 
 ## The size at the start
 
-lean-gtk does not say how high the screen is. The window therefore starts at size 1, which fits
-every screen.
+The largest size up to 3 whose window fits between the menu bar and the Dock. lean-gtk does not say how
+high the screen is, so `gui_mac_usable_height` asks AppKit. If there is no answer the window starts at size 1.
 
 ## `--check-window <folder> [<game.nes>]`
 
 A check for developers, not in `--help`. It opens the app, with the sound device, stays a second at each of the
 sizes 1 to 4, and quits. Every picture is read back from the window and compared with what was drawn.
-AppKit must also have taken a menu bar for each window; that it looks right, and what a choice in it
+AppKit must also have taken a menu bar for each window, and enlarge its picture in squares; that the menu looks right, and what a choice in it
 does, is not checked. The last picture of window `k` is written to `<folder>/window-<k>.ppm`, and one line
 for each window and one for the whole is printed. -/
 
@@ -46,13 +47,24 @@ private opaque transfer (op : UInt32) (serial expiry : UInt64) (data : @& ByteAr
 @[extern "lgtk_mac_lean_ax"]
 private opaque publish (revision : UInt64) (rows : @& Mac.Ax.Rows) : IO Unit
 
-/-- The real AppKit. -/
-def appKit : Main.AppKit :=
-  { now, openWindow, closeWindow, next, present, readback, service, transfer, publish }
+@[extern "gui_mac_usable_height"] private opaque usableHeight : IO UInt32
+@[extern "gui_mac_picture"] private opaque setPicture : IO Bool
+@[extern "gui_mac_interactive"] private opaque interactive : IO Unit
 
-/-- What the app is started with. No height of the screen is given, which means size 1. -/
+/-- The real AppKit, with a window whose picture is enlarged in squares, not smoothly, and is shown without
+a conversion of its colours; if that cannot be had the picture is only less sharp and slower. With the first
+window the program also asks macOS not to slow it down in the background (`gui_mac_interactive`). -/
+def appKit : Main.AppKit := {
+  now, closeWindow, next, present, readback, service, transfer, publish
+  openWindow := fun w h title => do
+    interactive
+    openWindow w h title
+    discard setPicture }
+
+/-- What the app is started with. -/
 def settings (game : Option String) (soundDevice : Bool) : IO App.Settings :=
   return { backend := .mac, version := Main.version, game, soundDevice
+           screenHeight := Mac.screenHeight (← usableHeight).toNat
            folder := (← IO.currentDir).toString }
 
 /-- Open the window and run it until it is closed. -/
@@ -65,7 +77,8 @@ def runWindow (game : Option String) : IO UInt32 := do
 
 /-! ## `--measure` -/
 
-/-- `Measure.measureApp` on AppKit. -/
+/-- `Measure.measureApp` on AppKit: the app as `runWindow` runs it, with the menu bar and the panel around
+it, but without a sound device. -/
 def measureApp (game : String) (size seconds : Nat) : IO Measure.Summary := do
   discard <| Measure.load game
   let settings ← settings (some game) false
@@ -77,9 +90,13 @@ def measureApp (game : String) (size seconds : Nat) : IO Measure.Summary := do
     appKit.present w h pixels
     let time ← IO.monoNanosNow
     shown.modify fun times => some ((times.elim time (·.1)), time) }
-  let stats ← Main.runMac kit (Measure.program (Main.program settings) size)
-    (Main.windowKey ·.main.app) (fun m => { m with main := Main.restartClock m.main }) App.host
+  let p := Mac.program (Measure.sized (Main.program settings) size)
+  let stats ← Main.runMac (← Mac.adapted kit) (Measure.program p (·.main.app))
+    (Main.windowKey ·.main.main.app) (fun ⟨main, tally⟩ => ⟨Mac.moved main, tally⟩)
+    (Main.still ·.main.main.app) App.host
     (Measure.perform (Main.carryOut started) watch (seconds * 1000000000))
+    { menu := Mac.services.menu.map fun table m => table (m.map (·.main))
+      title := Mac.services.title, panel := Mac.services.panel }
   let watch ← watch.get
   if watch.elapsed == 0 then throw (.userError "the window was closed before two frames were run")
   let (first, last) := (← shown.get).getD (0, 0)
@@ -92,6 +109,8 @@ structure Seen where
   width : UInt32
   height : UInt32
   title : String
+  /-- Its picture is enlarged in squares. -/
+  squares : Bool
   /-- Pictures shown, and the last one as it was read back, with its size. -/
   pictures : Nat := 0
   last : UInt32 × UInt32 × ByteArray := (0, 0, .empty)
@@ -117,6 +136,9 @@ def checkWindow (folder : String) (game : Option String) : IO UInt32 := do
   try
     let sound ← Audio.openDevice
     let settings ← settings game sound
+    let start := Shell.startingSize settings.screenHeight
+    -- The tour begins at size 1, whatever fits.
+    let settings := { settings with screenHeight := 0 }
     let started ← IO.mkRef []
     let seen : IO.Ref (Array Seen) ← IO.mkRef #[]
     let samples ← IO.mkRef 0
@@ -124,7 +146,8 @@ def checkWindow (folder : String) (game : Option String) : IO UInt32 := do
     let kit := { appKit with
       openWindow := fun width height title => do
         appKit.openWindow width height title
-        seen.modify (·.push { width, height, title })
+        let squares ← setPicture
+        seen.modify (·.push { width, height, title, squares })
       present := fun w h pixels => do
         appKit.present w h pixels
         change fun s => { s with pictures := s.pictures + 1 }
@@ -146,10 +169,11 @@ def checkWindow (folder : String) (game : Option String) : IO UInt32 := do
       IO.FS.writeBinFile (System.FilePath.mk folder / s!"window-{k}.ppm")
         (Nes.Frontend.ppm (rgbOf bytes) w.toNat h.toNat)
       IO.println s!"window {k}: {s.width}x{s.height} \"{s.title}\" pictures={s.pictures} \
-        menus={s.menus} {s.headings}"
-    IO.println s!"check: windows={k} pictures={stats.frames} read_back={stats.checked} \
+        last={w}x{h} squares={s.squares} menus={s.menus} {s.headings}"
+    IO.println s!"check: usable_height={← usableHeight} starting_size={start} windows={k} pictures={stats.frames} read_back={stats.checked} \
       sound={if sound then "ready" else "none"} samples={← samples.get} code={stats.code}"
     unless stats.checked == stats.frames do throw (.userError "not every picture was read back")
+    unless (← seen.get).all (·.squares) do throw (.userError "a picture is enlarged smoothly")
     if (← seen.get).any (·.menus == 0) then throw (.userError "a window had no menu bar")
     return stats.code
   catch e => Main.fail s!"check-window: {e}"

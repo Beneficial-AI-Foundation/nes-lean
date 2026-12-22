@@ -34,7 +34,9 @@ that puts a new picture of the real game into the app's model, after `--toolkit-
 `apps/NesShellDemo.lean`. The emulator runs outside the timed step, and so does the conversion of
 its picture to lean-gtk's `PixelStore`; both are timed on their own. What a real display adds, the
 runtime for several windows and the way to the X server, is not in it. The pixels drawn are compared with
-the game's picture after each step, so the work is known to be done.
+the game's picture after each step, so the work is known to be done. It is measured with the menu bar in the
+window (X11), without it (the Mac), and without it on a Retina screen, where a point is two pixels wide.
+Then come the times for one whole picture of what stands still or covers the game (`stills`).
 -/
 
 namespace GUI.Measure
@@ -167,9 +169,9 @@ def Summary.line (s : Summary) : String :=
 
 /-! ## `--measure`: the app on a display -/
 
-/-- The app's model and the count. -/
-structure Model where
-  main : Main.Model
+/-- The app's model and the count. The app is `Main.program`, or that with something around it. -/
+structure Model (σ : Type) where
+  main : σ
   tally : Tally := {}
 
 /-- An effect of the app. With the first one of a frame message goes the count so far. -/
@@ -178,8 +180,8 @@ structure Fx (ε : Type) where
   tally : Option Tally := none
 
 /-- An answer to the app, or the end of the measurement. -/
-inductive Reply where
-  | inner (reply : Files.Reply)
+inductive Reply (ρ : Type) where
+  | inner (reply : ρ)
   | stop
 
 /-- The app's commands as commands of the program below. -/
@@ -203,48 +205,51 @@ private def wrap {ε : Type} (tally : Option Tally) :
   | .quit :: rest => .quit :: wrap tally rest
 
 /-- The bytes of the picture that is shown. A copy of the session's, so holding it copies nothing. -/
-private def shown (m : Main.Model) : Option ByteArray :=
-  m.app.shell.game.bind fun game => game.picture.map (·.image.bytes)
+private def shown (m : App.Model) : Option ByteArray :=
+  m.shell.game.bind fun game => game.picture.map (·.image.bytes)
 
 /-- The game's clock. -/
-private def clock (m : Main.Model) : Pace.Clock :=
-  (m.app.shell.game.map (·.clock)).getD {}
+private def clock (m : App.Model) : Pace.Clock :=
+  (m.shell.game.map (·.clock)).getD {}
 
-/-- One message for the app `p`, and the count. The model is taken apart, so that the session keeps
-its one owner. -/
-def update {ε : Type} (p : Program Main.Model App.Msg ε Files.Reply) (msg : App.Msg) (m : Model) :
-    Model × List (Cmd App.Msg (Fx ε)) :=
+/-- One message for the app `p`, whose model holds that of `GUI.App` at `app`, and the count. The model is
+taken apart, so that the session keeps its one owner. -/
+def update {σ ε ρ : Type} (p : Program σ App.Msg ε ρ) (app : σ → App.Model) (msg : App.Msg)
+    (m : Model σ) : Model σ × List (Cmd App.Msg (Fx ε)) :=
   let ⟨main, tally⟩ := m
   match msg with
   | .shell (.frame info) =>
-    let due := ((clock main).advance info.time).2
-    let before := shown main
+    let due := ((clock (app main)).advance info.time).2
+    let before := shown (app main)
     let (main, cmds) := p.update msg main
     let tally := {
-      messages := tally.messages + 1, run := tally.run + due, dropped := (clock main).dropped
-      changed := if shown main == before then tally.changed else tally.changed + 1 }
+      messages := tally.messages + 1, run := tally.run + due, dropped := (clock (app main)).dropped
+      changed := if shown (app main) == before then tally.changed else tally.changed + 1 }
     (⟨main, tally⟩, wrap (some tally) cmds)
   | msg =>
     let (main, cmds) := p.update msg main
     (⟨main, tally⟩, wrap none cmds)
 
-/-- The app `p` with the count, starting at this size. -/
-def program {ε : Type} (p : Program Main.Model App.Msg ε Files.Reply) (size : Nat) :
-    Program Model App.Msg (Fx ε) Reply where
-  init :=
-    let (main, cmds) := p.init
-    ({ main := { main with app.shell.size := size } }, wrap none cmds)
-  update := update p
+/-- The app `p` with the count. -/
+def program {σ ε ρ : Type} (p : Program σ App.Msg ε ρ) (app : σ → App.Model) :
+    Program (Model σ) App.Msg (Fx ε) (Reply ρ) where
+  init := let (main, cmds) := p.init; ({ main }, wrap none cmds)
+  update := update p app
   scene m := p.scene m.main
   subscriptions m := p.subscriptions m.main
   onEffect id
     | .inner reply => p.onEffect id reply
     | .stop => some (.menus (.choose .quit))
 
+/-- `Main.program` starting at this size. -/
+def sized (p : Program Main.Model App.Msg Main.Fx Files.Reply) (size : Nat) :
+    Program Main.Model App.Msg Main.Fx Files.Reply :=
+  { p with init := let (main, cmds) := p.init; ({ main with app.shell.size := size }, cmds) }
+
 /-- Carry out an effect with the app's own handler, and read the clock when a count comes with it.
 After `limit` nanoseconds the answer ends the program. -/
-def perform {ε : Type} (inner : ε → IO (Option Files.Reply)) (watch : IO.Ref Watch) (limit : Nat)
-    (fx : Fx ε) : IO (Option Reply) := do
+def perform {ε ρ : Type} (inner : ε → IO (Option ρ)) (watch : IO.Ref Watch) (limit : Nat)
+    (fx : Fx ε) : IO (Option (Reply ρ)) := do
   let reply ← inner fx.inner
   if let some tally := fx.tally then
     -- lean-gtk can be many frames late with an answer, so the end is not the end of the messages.
@@ -268,7 +273,7 @@ def measureApp (game : String) (size seconds : Nat) : IO Summary := do
   let watch ← IO.mkRef {}
   let icons := (Main.iconImages (Main.iconFile ())).toOption.getD #[]
   let started ← IO.mkRef []
-  let stats ← Main.runX11 (program (Main.program settings) size) icons App.host
+  let stats ← Main.runX11 (program (sized (Main.program settings) size) (·.app)) icons App.host
     (perform (Main.carryOut started) watch (seconds * 1000000000))
   let watch ← watch.get
   if watch.elapsed == 0 then throw (.userError "the window was closed before two frames were run")
@@ -324,18 +329,27 @@ structure Toolkit where
   /-- `Shell.pictureOf`, for each changed picture. -/
   pictures : Array Nat := #[]
 
+/-- lean-gtk's runtime for a window of the app in this state, where a point is `scale` pixels wide. -/
+private def runtime (m : App.Model) (scale : Nat) : IO (Runtime.Config App.Msg .default) := do
+  let window := App.windowSize m
+  let some factor := Scale.ofRat? scale | throw (.userError "a scale of 0")
+  let pixels := fun (length : Len) => (Scale.one.edge length).toNat * scale
+  return {
+    context := { fonts := ← Driver.startupFonts none, scale := factor, constraints := .tight window }
+    target := { w := pixels window.w, h := pixels window.h }, host := App.host }
+
 /-- Time `samples` changed pictures of the game, after one that is not counted. With the backend
-`.x11` there is a menu bar above the picture, with `.mac` there is none. -/
-def toolkit (game : String) (backend : Pad.Backend) (size samples : Nat) : IO Toolkit := do
+`.x11` there is a menu bar above the picture, with `.mac` there is none. A point is `scale` pixels
+wide. -/
+def toolkit (game : String) (backend : Pad.Backend) (size samples : Nat) (scale : Nat := 1) :
+    IO Toolkit := do
   let app := (App.init { backend, version := Main.version }).1
   let (shell, _) := Shell.start (← load game) "measure" { app.shell with size }
   let first := { app with shell }
-  let window := App.windowSize first
-  let bar := Menus.barHeight backend
-  let (w, h) := (Shell.width * size, Shell.height * size + bar)
-  let config : Runtime.Config App.Msg .default := {
-    context := { fonts := ← Driver.startupFonts none, constraints := .tight window }
-    target := { w, h }, host := App.host }
+  let bar := Menus.barHeight backend * scale
+  let zoom := size * scale
+  let (w, h) := (Shell.width * zoom, Shell.height * zoom + bar)
+  let config ← runtime first scale
   let checked := fun (out : HostOutput App.Msg App.Fx) => do
     if let some e := out.errors.head? then throw (IO.userError (toString e))
   let start := replay first (first.shell.game.bind (·.picture))
@@ -366,8 +380,8 @@ def toolkit (game : String) (backend : Pad.Backend) (size samples : Nat) : IO To
     let some front := state.front | throw (.userError "nothing is shown")
     let place := 4 * w * bar
     unless stepped.2.published && front.surface.w == w && front.surface.h == h &&
-        front.surface.bytes.extract place (place + 4 * w * size * Shell.height)
-          == enlarged last size do
+        front.surface.bytes.extract place (place + 4 * w * zoom * Shell.height)
+          == enlarged last zoom do
       throw (.userError s!"frame {n}: the window does not show the game's picture")
     -- The first one warms up.
     if ticks > 2 then
@@ -378,12 +392,28 @@ def toolkit (game : String) (backend : Pad.Backend) (size samples : Nat) : IO To
   return result
 
 /-- One line for people and programs. -/
-def Toolkit.line (t : Toolkit) (size : Nat) (bar : Bool) : String :=
-  s!"toolkit: size={size} menu_bar={if bar then "yes" else "no"} changed={t.steps.size} \
+def Toolkit.line (t : Toolkit) (size : Nat) (bar : Bool) (scale : Nat := 1) : String :=
+  s!"toolkit: size={size} pixels_a_point={scale} menu_bar={if bar then "yes" else "no"} changed={t.steps.size} \
     of_frames={t.frames.size} step_median_ms={ms (median t.steps)} \
     convert_median_ms={ms (median t.pictures)} emulator_median_ms={ms (median t.frames)} \
     emulator_max_ms={ms (t.frames.foldl max 0)} \
     step_samples_ms={",".intercalate (t.steps.toList.map ms)}"
+
+/-- What can cover the window or take the place of the game, with its name: the time for one whole picture
+of each, in nanoseconds. These pictures stand still, except for a sheet over a running game. -/
+def stills (game : String) (size scale : Nat) : IO (List (String × Nat)) := do
+  let empty := (App.init { backend := .mac, version := Main.version }).1
+  let empty := { empty with shell.size := size }
+  let (shell, _) := Shell.start (← load game) "measure" empty.shell
+  let playing := { empty with shell }
+  let paused := (App.update (.shell (.pause true)) playing).1
+  [("start", empty), ("start+keys", (App.update (.start (.show .keys)) empty).1), ("paused", paused),
+      ("game+about", (App.update (.start (.show .about)) playing).1)].mapM fun (name, m) => do
+    let config ← runtime m scale
+    let ((state, out), time) ← timed (Runtime.start (replay m (m.shell.game.bind (·.picture)))) config
+    if let some e := out.errors.head? then throw (IO.userError (toString e))
+    unless state.front.isSome do throw (.userError "nothing is shown")
+    return (name, time)
 
 /-! ## The program -/
 
@@ -394,7 +424,13 @@ def run (request : Request) : IO UInt32 := do
     | .app game size seconds => IO.println (← measureApp game size seconds).line
     | .toolkit game size =>
       for backend in [Pad.Backend.x11, .mac] do
-        IO.println ((← toolkit game backend size 10).line size (Menus.barHeight backend != 0))
+        for scale in if backend == .mac then [1, 2] else [1] do
+          let t ← toolkit game backend size 10 scale
+          IO.println (t.line size (Menus.barHeight backend != 0) scale)
+          (← IO.getStdout).flush
+      for scale in [1, 2] do
+        let times := (← stills game size scale).map fun (name, time) => s!" {name}_ms={ms time}"
+        IO.println s!"stills: size={size} pixels_a_point={scale}{"".intercalate times}"
         (← IO.getStdout).flush
     return 0
   catch e => Main.fail s!"measure: {e}"

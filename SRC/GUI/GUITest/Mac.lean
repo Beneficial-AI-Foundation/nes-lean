@@ -29,6 +29,10 @@ structure Desk where
   opened : Bool := false
   /-- Pictures shown in the open window. -/
   pictures : Nat := 0
+  /-- When each picture of the open window was shown. -/
+  times : Array Nat := #[]
+  /-- The width in pixels of the picture in the window. -/
+  drawn : Nat := 0
   /-- The menus that the open window was given, with their numbers. -/
   menus : Array (UInt64 × Mac.Service.Rows) := #[]
   /-- The number of the open panel. -/
@@ -54,6 +58,8 @@ inductive Act where
   | answer (status : UInt32) (path : String := "")
   /-- Look at the desk. -/
   | look (what : String) (ok : Desk → Bool)
+  /-- Take the window to a screen where a point is `scale` pixels wide. -/
+  | move (scale : UInt32)
 
 /-- A key's record. -/
 def keyRecord (tag code : UInt32) (text : String) (flags again : UInt32 := 0) : ByteArray :=
@@ -84,9 +90,10 @@ structure Ran where
   files : List String
 
 /-- Run the app with this user, who quits by closing the window after the last step. A picture takes
-the app `cost` nanoseconds. With `keep` off lean-gtk talks to AppKit directly. -/
-def play (game : Option String) (acts : List Act) (cost : Nat := 0) (keep : Bool := true) :
-    IO Ran := do
+the app `cost` nanoseconds, and every wait ends `late` nanoseconds late. With `keep` off lean-gtk talks
+to AppKit directly. -/
+def play (game : Option String) (acts : List Act) (cost : Nat := 0) (keep : Bool := true)
+    (late : Nat := 0) : IO Ran := do
   let desk : IO.Ref Desk ← IO.mkRef {}
   let todo ← IO.mkRef acts
   -- What the present wait goes on until: pictures left and the end of the time.
@@ -114,12 +121,16 @@ def play (game : Option String) (acts : List Act) (cost : Nat := 0) (keep : Bool
       check "a panel is open to be answered" d.panel.isSome
       desk.set { d with answer := some (status, path) }
     | .look what ok => check what (ok d)
+    | .move scale =>
+      let some (w, h, _) := d.windows.back? | throw (IO.userError "no window")
+      let bytes := geometry w.toUInt32 h.toUInt32
+      give [bytes.extract 0 32 ++ (record [64 * scale]).extract 0 4 ++ bytes.extract 36 128]
   let kit : GUI.Main.AppKit := {
     now := return (← desk.get).now
     openWindow := fun w h title => do
       check "one window at a time" (!(← desk.get).opened)
       desk.modify fun d => { d with
-        opened := true, windows := d.windows.push (w.toNat, h.toNat, title), pictures := 0
+        opened := true, windows := d.windows.push (w.toNat, h.toNat, title), pictures := 0, times := #[]
         menus := #[], records := [geometry w h, record [2], record [5]] }
     closeWindow := do
       let d ← desk.get
@@ -142,10 +153,11 @@ def play (game : Option String) (acts : List Act) (cost : Nat := 0) (keep : Bool
       match d.records with
       | first :: rest => desk.set { d with records := rest }; return some first
       | [] =>
-        desk.set { d with now := d.now + min (ms.toNat * 1000000) Pace.period }
+        desk.set { d with now := d.now + min (ms.toNat * 1000000) Pace.period + if ms == 0 then 0 else late }
         return none
-    present := fun _ _ _ => do
-      desk.modify fun d => { d with pictures := d.pictures + 1, now := d.now + cost }
+    present := fun width _ _ => do
+      desk.modify fun d => { d with
+        pictures := d.pictures + 1, now := d.now + cost, times := d.times.push d.now, drawn := width.toNat }
       waiting.modify (·.map fun (pictures, stop) => (pictures - 1, stop))
     readback := fun _ _ _ => throw (IO.userError "nothing is read back")
     service := fun number rows => do
@@ -180,8 +192,8 @@ def play (game : Option String) (acts : List Act) (cost : Nat := 0) (keep : Bool
       GUI.Main.perform fx
     | .openLink _ => throw (IO.userError "a link is opened")
   let stats ← if keep then GUI.Mac.runOnMac kit p effect else
-    GUI.Main.runMac kit (GUI.Mac.program p) (GUI.Main.windowKey ·.main.app) GUI.Mac.moved GUI.App.host
-      effect GUI.Mac.services
+    GUI.Main.runMac kit (GUI.Mac.program p) (GUI.Main.windowKey ·.main.app) GUI.Mac.moved
+      (GUI.Main.still ·.main.app) GUI.App.host effect GUI.Mac.services
   check "every step was taken" (← todo.get).isEmpty
   let desk ← desk.get
   check s!"the user ended the program, found {repr stats}" (stats.code == 0 && !desk.opened)
@@ -337,6 +349,44 @@ def refused : Case where
       check "nothing is read" (ran.files == [game])
     let ran ← play (some game) [.wait 3, openKey, .wait 3]
     check "the panel goes with its window" (ran.desk.revoked == 1 && ran.desk.windows.size == 2)
+
+/-! ## The clock and the pixels -/
+
+/-- Row 2: a picture for every frame of the game, 60.0988 in a second, although each takes 12 ms and every
+wait ends 1.3 ms late. Without `GUI.Main.paced` the delays add up; that shows that the test can see it. -/
+def pace : Case where
+  name := "mac.pace"
+  run := withGames fun game _ => do
+    let shown := 50
+    for paced in [true, false] do
+      let ran ← play (some game) [.wait 25, .wait 30] 12000000 paced 1300000
+      let times := ran.desk.times
+      check s!"enough pictures, found {times.size}" (times.size > shown)
+      let took := times.back! - times[times.size - 1 - shown]!
+      let exact := shown * Pace.period
+      if paced then
+        check s!"{shown} pictures in {took} ns" (took + 1500000 ≥ exact && took ≤ exact + 1500000)
+      else check s!"late without the clock: {took} ns" (took > exact + shown * 1300000)
+
+/-- Row 1: on a Retina screen the start screen and a paused game are drawn with the screen's own pixels, a
+running game with one a point; the window can go to another screen and back; and the first size is the
+largest that fits. -/
+def sharp : Case where
+  name := "mac.sharp"
+  run := withGames fun game _ => do
+    discard <| play none [
+      .wait 1, .look "the start screen" (·.drawn == 512), .move 1, .wait 1,
+      .look "on another screen" (·.drawn == 256), .move 2, .wait 1, .look "and back" (·.drawn == 512)]
+    discard <| play (some game) [
+      .wait 3, .look "a running game" (fun d => d.drawn == 256 && titles d == ["LeanNES", gameTitle]),
+      .tap 35 "p", .wait 3, .look "a paused one" (fun d => d.drawn == 512 && d.offers "✓ Pause   P"),
+      .move 1, .wait 1, .look "on another screen" (·.drawn == 256),
+      .move 2, .wait 1, .look "and back" (·.drawn == 512),
+      .choose "✓ Pause   P", .wait 5, .look "it goes on" (fun d => d.drawn == 256 && d.offers "Pause   P"),
+      .move 1, .wait 3, .tap 35 "p", .wait 3, .look "paused there" (·.drawn == 256)]
+    let size := fun (usable : Nat) => GUI.Shell.startingSize (GUI.Mac.screenHeight usable)
+    let found := [0, 479, 480, 719, 720, 977, 5000].map size
+    check s!"the first size, found {found}" (found == [1, 1, 2, 2, 3, 3, 3])
 
 /-! ## One owner of the session -/
 
