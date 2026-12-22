@@ -30,3 +30,13 @@
 - veriapps-build.toml builds offline from pinned [[source]] files only; no URLs, no downloads.
 - No game ROMs in the repository or in a release, ever. Test ROMs are fetched into the
   gitignored SRC/LEAN/testdata by SRC/scripts/fetch-testdata.sh.
+- SRC/GUI is a second Lake package: the LeanNES window on lean-gtk (GUI_PLAN.md). Its modules
+  are `GUI.*` and `GUITest.*`, with the executables' root modules in SRC/GUI/apps. It requires
+  SRC/LEAN and lean-gtk by path. SRC/LEAN requires nothing, and CODE, SPEC and PROOF never
+  import `GUI.*`. Nothing in SRC/GUI is a spec in specs.csv or a module of the certificate.
+  Build and test it in SRC/GUI with `lake build` and `lake exe gui-tests`.
+- lean-gtk is not in the repository: SRC/scripts/fetch-lean-gtk.sh puts it at one pinned commit
+  into the gitignored deps/lean-gtk. It is never edited from here.
+- SRC/NATIVE holds the C of the released Tcl/Tk app (window.c, window.tcl) and the sound output
+  (audio.c, audio.h: no Tcl, Tk or Lean header), which both apps link. The Tcl/Tk app stays the
+  release until the gate of GUI_PLAN.md section 5 holds.
