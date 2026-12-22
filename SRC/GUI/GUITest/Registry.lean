@@ -109,6 +109,7 @@ def registry : List Case := [
   Main.reading,
   Main.selftest,
   Main.sizes,
+  Main.mac,
   Measure.options,
   Measure.arithmetic,
   Measure.toolkit,
