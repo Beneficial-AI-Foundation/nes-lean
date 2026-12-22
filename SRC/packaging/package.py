@@ -139,6 +139,10 @@ def build_lean_gtk(options, program):
     built = BUILD / "leannes-mac"
     run("/bin/bash", GUI / "macos-build.sh", built,
         env=dict(os.environ, PATH=str(options.toolchain / "bin") + os.pathsep + os.environ["PATH"]))
+    # lean-gtk compiles one C file that puts the path of lean.h, in the toolchain's folder, into the program. It is
+    # written as lean/lean.h, with zeros up to the old length. The app is signed after this.
+    path = str(options.toolchain / "include/lean/lean.h").encode()
+    built.write_bytes(built.read_bytes().replace(path, b"lean/lean.h".ljust(len(path), b"\0")))
     shutil.move(built, program)
 
 
