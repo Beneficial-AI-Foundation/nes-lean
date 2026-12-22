@@ -1,9 +1,10 @@
+import GUI.Mac
 import GUI.Measure
 
 /-!
 # LeanNES in a native Mac window (GUI_PLAN.md, phase W4)
 
-The program of `leannes-mac`, which `macos-build.sh` builds. The window itself is `GUI.Main.runMac`;
+The program of `leannes-mac`, which `macos-build.sh` builds. The window itself is `GUI.Mac.runOnMac`;
 this module gives it lean-gtk's native functions, and the command line of the Mac program: that of
 `GUI.Measure.main`, with the window and `--measure` on AppKit instead of X11, and `--check-window`.
 
@@ -16,14 +17,15 @@ compare the two.
 ## The size at the start
 
 lean-gtk does not say how high the screen is. The window therefore starts at size 1, which fits
-every screen. It is also the only size at which a game runs at full speed at this pin.
+every screen.
 
 ## `--check-window <folder> [<game.nes>]`
 
 A check for developers, not in `--help`. It opens the app, with the sound device, stays a second at each of the
 sizes 1 to 4, and quits. Every picture is read back from the window and compared with what was drawn.
-The last picture of window `k` is written to `<folder>/window-<k>.ppm`, and one line for each window
-and one for the whole is printed. -/
+AppKit must also have taken a menu bar for each window; that it looks right, and what a choice in it
+does, is not checked. The last picture of window `k` is written to `<folder>/window-<k>.ppm`, and one line
+for each window and one for the whole is printed. -/
 
 namespace GUI.MacRun
 
@@ -58,7 +60,7 @@ def runWindow (game : Option String) : IO UInt32 := do
   try
     let settings ← settings game (← Audio.openDevice)
     let started ← IO.mkRef []
-    return (← Main.runOnMac appKit (Main.program settings) (Main.carryOut started)).code
+    return (← Mac.runOnMac appKit (Main.program settings) (Main.carryOut started)).code
   catch e => Main.fail (toString e)
 
 /-! ## `--measure` -/
@@ -93,6 +95,9 @@ structure Seen where
   /-- Pictures shown, and the last one as it was read back, with its size. -/
   pictures : Nat := 0
   last : UInt32 × UInt32 × ByteArray := (0, 0, .empty)
+  /-- Menu bars given to AppKit, and the headings of the last one. -/
+  menus : Nat := 0
+  headings : List String := []
 
 /-- RGBA as packed RGB. -/
 def rgbOf (rgba : ByteArray) : ByteArray :=
@@ -126,21 +131,26 @@ def checkWindow (folder : String) (game : Option String) : IO UInt32 := do
       readback := fun w h budget => do
         let bytes ← appKit.readback w h budget
         change fun s => { s with last := (w, h, bytes) }
-        return bytes }
+        return bytes
+      service := fun number rows => do
+        appKit.service number rows
+        change fun s => { s with menus := s.menus + 1, headings := (rows.map (·.1)).toList } }
     let effect := fun (fx : Main.Fx) => do
       if let .app (.shell (.pcm bytes)) := fx then samples.modify (· + bytes.size / 2)
       Main.carryOut started fx
-    let stats ← Main.runOnMac kit (touring (Main.program settings)) effect (readBack := true)
+    let stats ← Mac.runOnMac kit (touring (Main.program settings)) effect (readBack := true)
     let mut k := 0
     for s in ← seen.get do
       k := k + 1
       let (w, h, bytes) := s.last
       IO.FS.writeBinFile (System.FilePath.mk folder / s!"window-{k}.ppm")
         (Nes.Frontend.ppm (rgbOf bytes) w.toNat h.toNat)
-      IO.println s!"window {k}: {s.width}x{s.height} \"{s.title}\" pictures={s.pictures}"
+      IO.println s!"window {k}: {s.width}x{s.height} \"{s.title}\" pictures={s.pictures} \
+        menus={s.menus} {s.headings}"
     IO.println s!"check: windows={k} pictures={stats.frames} read_back={stats.checked} \
       sound={if sound then "ready" else "none"} samples={← samples.get} code={stats.code}"
     unless stats.checked == stats.frames do throw (.userError "not every picture was read back")
+    if (← seen.get).any (·.menus == 0) then throw (.userError "a window had no menu bar")
     return stats.code
   catch e => Main.fail s!"check-window: {e}"
 

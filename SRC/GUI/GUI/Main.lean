@@ -47,7 +47,8 @@ pixels wide, size 1 would be drawn like size 2, much too slowly at this pin. So 
 point is one pixel (`onePixelAPoint`), as `runX11` does, and macOS enlarges the picture.
 
 This module declares none of the native functions, which only the Mac program is linked with: they
-come in as an `AppKit`. So the tests can run `runMac` with a made-up one.
+come in as an `AppKit`. So the tests can run `runMac` with a made-up one. The native menu bar and the
+open panel are in `GUI.Mac`.
 
 ## Why not `Driver.run`
 
@@ -500,11 +501,6 @@ def restartClock (m : Model) : Model :=
   let ⟨shell, start, files, menus, soundDevice, version⟩ := app
   let shell := { shell with game := shell.game.map fun game => { game with clock := game.clock.restart } }
   ⟨⟨shell, start, files, menus, soundDevice, version⟩, waiting, held⟩
-
-/-- `runMac` for `program`: see there. -/
-def runOnMac (kit : AppKit) (p : Program Model App.Msg Fx Files.Reply)
-    (effect : Fx → IO (Option Files.Reply)) (readBack : Bool := false) : IO Mac.Loop.Stats :=
-  runMac kit p (windowKey ·.app) restartClock App.host effect (readBack := readBack)
 
 /-- Say what went wrong. The exit code is 1. -/
 def fail (what : String) : IO UInt32 := do
