@@ -205,6 +205,32 @@ Condition 2, `leannes --measure` in a native window, spritecans, no sound device
 The gate asks for 60 s and 60.0988 pictures a second within 1%: the picture rate is too low, and there
 is no valid run of 60 s yet (task W4.7).
 
+Measured again after task W4.10, at the same pin and on the same Mac, 22 December 2026, 1-minute load
+4 to 10, other programs running (task W4.7). **Conditions 1 and 2 hold on macOS**, measured without a sound
+device. Condition 3 is open (rows 7 and 13). X11, with the menu bar in the window, still fails condition 1.
+
+Condition 1, `leannes --measure-toolkit`, median of 10. The emulator takes 8.3 ms a frame and the conversion of
+its picture 0.5 ms. A running game is drawn with one pixel a point.
+
+| Game | Size | With the menu bar in the window | Without it (as on macOS) | Gate |
+|---|---|---|---|---|
+| spritecans | 1 | 29 ms | 2.8 ms | |
+| spritecans | 2 | 92 ms | 0.92 ms | |
+| spritecans | 3 | 184 ms | 0.22 ms | 2 ms |
+| nes15, with buttons pressed | 3 | 188 ms | 0.23 ms | 2 ms |
+| spritecans | 4 | 327 ms | 1.3 ms | |
+
+Condition 2, `leannes --measure` in a native window with the menu bar and the panel's service. The rate counts the
+pictures handed to macOS; when they reach the glass is not measured. It includes about 0.2 s of loading.
+
+| Game | Size | Seconds | Frames due | Run | Dropped | Pictures a second | Longest gap |
+|---|---|---|---|---|---|---|---|
+| spritecans | 1 | 8 | 481 | 481 | 0 | 59.4 | 22 ms |
+| spritecans | 2 | 8 | 481 | 481 | 0 | 59.3 | 19 ms |
+| spritecans | 3 | 60 | 3606 | 3606 | 0 | 59.98 | 20 ms |
+| nes15 | 3 | 60 | 3606 | 3607 | 0 | 59.98 | 21 ms |
+| spritecans | 4 | 8 | 481 | 481 | 0 | 59.1 | 19 ms |
+
 ## 6. Milestones
 
 Each phase is one pull request to `main`. The W phases stack on each other, not on phase 6.
