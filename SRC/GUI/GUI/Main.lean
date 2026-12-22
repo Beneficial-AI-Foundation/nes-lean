@@ -1,6 +1,7 @@
 import CODE.Nes.Frontend.Image
 import GUI.App
 import GUI.Audio
+import LeanGtk.Backend.Mac.Loop
 import LeanGtk.Driver.Run
 import LeanGtk.Graphics.Png.Decode
 
@@ -9,7 +10,7 @@ import LeanGtk.Graphics.Png.Decode
 
 The only module of the app with `IO`. It reads the command line, carries out the effects of
 `GUI.App` (sound, one folder's names, one file's bytes), hands a link to the desktop, and runs the window on lean-gtk's X11
-client. The reference is `main`, `selftest` and the texts of `SRC/NATIVE/window.c`.
+client or, for `GUI.MacRun`, on its AppKit loop. The reference is `main`, `selftest` and the texts of `SRC/NATIVE/window.c`.
 
 It opens the files it is asked for, the sound device, and local connections to the X server. It
 opens no other connection, so not the desktop's message bus either. The only other program it
@@ -33,6 +34,20 @@ another key for each size: lean-gtk then closes the old window and opens a new o
 effect goes to the window that asked, and is thrown away when that window is gone. The file chooser
 needs this care: at size 1 it opens a window of size 2 and at once asks for a folder's names. So
 `program` keeps such an effect back until the new window says that it is on the screen.
+
+## The window on the Mac
+
+lean-gtk's AppKit loop has one window, which it can neither resize nor give another title. So there the
+window's key names the size and the title, and `runMac` does what the X11 client does for a new key:
+it ends the loop, which closes the window, and starts another one with the same model
+(`inOneWindow`). The new window is in the middle of the screen, wherever the old one was.
+
+lean-gtk draws a window with as many pixels as the screen has: on a Retina screen, where a point is two
+pixels wide, size 1 would be drawn like size 2, much too slowly at this pin. So `runMac` tells lean-gtk that a
+point is one pixel (`onePixelAPoint`), as `runX11` does, and macOS enlarges the picture.
+
+This module declares none of the native functions, which only the Mac program is linked with: they
+come in as an `AppKit`. So the tests can run `runMac` with a made-up one.
 
 ## Why not `Driver.run`
 
@@ -189,6 +204,24 @@ def carryOut (started : IO.Ref (List Opener)) : Fx → IO (Option Files.Reply)
   | .app fx => perform fx
   | .openLink address => do openAddress started address; return none
 
+/-- The command with another type of effects. -/
+def mapEffect {μ ε φ : Type} (f : ε → φ) : Cmd μ ε → Cmd μ φ
+  | .app fx => .app (f fx)
+  | .task job => .task job
+  | .after delay message => .after delay message
+  | .clipboardWrite act text => .clipboardWrite act text
+  | .clipboardRead reply => .clipboardRead reply
+  | .openURI act address => .openURI act address
+  | .notify act request => .notify act request
+  | .removeNotification act id => .removeNotification act id
+  | .openDialog act request => .openDialog act request
+  | .startDrag act text => .startDrag act text
+  | .focus id => .focus id
+  | .scrollTo id offset animation => .scrollTo id offset animation
+  | .announce text => .announce text
+  | .closeWindow => .closeWindow
+  | .quit => .quit
+
 /-- The token of a message that is a gesture of the user which can press a control. -/
 def gesture : App.Msg → Option UserActivation
   | .start (.gesture event token) => if Start.canPress event then some token else none
@@ -200,20 +233,7 @@ No other command changes. -/
 def translate (token : Option UserActivation) : Cmd App.Msg App.Fx → Option (Cmd App.Msg Fx)
   | .openURI act address =>
     if token == some act && mayOpen address then some (.app (.openLink address)) else none
-  | .app fx => some (.app (.app fx))
-  | .task job => some (.task job)
-  | .after delay message => some (.after delay message)
-  | .clipboardWrite act text => some (.clipboardWrite act text)
-  | .clipboardRead reply => some (.clipboardRead reply)
-  | .notify act request => some (.notify act request)
-  | .removeNotification act id => some (.removeNotification act id)
-  | .openDialog act request => some (.openDialog act request)
-  | .startDrag act text => some (.startDrag act text)
-  | .focus id => some (.focus id)
-  | .scrollTo id offset animation => some (.scrollTo id offset animation)
-  | .announce text => some (.announce text)
-  | .closeWindow => some .closeWindow
-  | .quit => some .quit
+  | cmd => some (mapEffect .app cmd)
 
 /-! ## The icon -/
 
@@ -263,23 +283,22 @@ def iconImages (file : ByteArray) : Result (Array Image) := do
 structure Model where
   /-- The window's state. It holds the only reference to the session. -/
   app : App.Model
-  /-- The size has changed, and the window for it is not yet on the screen. -/
+  /-- The window's key has changed, and the window for it is not yet on the screen. -/
   waiting : Bool := false
   /-- Effects with an answer, kept back until then, in order. -/
   held : List (Cmd App.Msg Fx) := []
 
-/-- The key of the window: on X11 one for each size that is shown. -/
+/-- The key of the window: one for each size that is shown, and on the Mac for each title too. -/
 def windowKey (m : App.Model) : WindowKey :=
-  if m.shell.backend == .x11 then
-    .named s!"size {Shell.shownSize m.shell.size m.choosing}"
-  else .main
+  let size := s!"size {Shell.shownSize m.shell.size m.choosing}"
+  .named (if m.shell.backend == .mac then s!"{size} {m.shell.title}" else size)
 
 /-- Whether a command is an effect whose answer matters. -/
 def answered : Cmd App.Msg Fx → Bool
   | .app (.app (.files _)) => true
   | _ => false
 
-/-- One message: `App.update`, with its links as effects. When the size changes, the keys are released, as their release goes
+/-- One message: `App.update`, with its links as effects. When the window's key changes, the keys are released, as their release goes
 to a window that is no more, and effects with an answer wait for the new window. The model is taken
 apart so that the session keeps its one owner. -/
 def update (msg : App.Msg) (m : Model) : Model × List (Cmd App.Msg Fx) :=
@@ -379,6 +398,113 @@ def runX11 {σ μ ε ρ : Type} (p : Program σ μ ε ρ) (icons : Array Image)
     Driver.Posix.withSocket number fun socket =>
       Driver.XHost.run ops socket p cfg name token .ordinary none .display
   finally (← jobs.get).cleanup ops.jobs
+
+/-! ## The Mac -/
+
+/-- lean-gtk's native side on the Mac, as `LeanGtk.Driver.Mac` declares it: a clock in nanoseconds, one
+window, its input records, its picture, and the services. `GUI.MacRun` has the real one. -/
+structure AppKit where
+  now : IO Nat
+  openWindow : UInt32 → UInt32 → String → IO Unit
+  closeWindow : IO Unit
+  /-- Wait at most so many milliseconds for an input record. -/
+  next : UInt32 → IO (Option ByteArray)
+  /-- Show a picture of this width and height, in RGBA. -/
+  present : UInt32 → UInt32 → ByteArray → IO Unit
+  /-- The picture that the window holds, of this width and height, at most so many bytes. -/
+  readback : UInt32 → UInt32 → UInt32 → IO ByteArray
+  service : UInt64 → Mac.Service.Rows → IO Unit
+  transfer : UInt32 → UInt64 → UInt64 → ByteArray → UInt32 → IO ByteArray
+  publish : UInt64 → Mac.Ax.Rows → IO Unit
+
+/-- An input record of lean-gtk's `c/macos/lgtk_appkit.h` that tells the window's size (tag 1) then says
+that a point is one pixel: its field `scale64`, the four bytes from 32 on, becomes 64. Any other
+record stays as it is. -/
+def onePixelAPoint (record : ByteArray) : ByteArray :=
+  if record.size == 128 && record.extract 0 4 == ⟨#[1, 0, 0, 0]⟩ then
+    record.extract 0 32 ++ ⟨#[64, 0, 0, 0]⟩ ++ record.extract 36 128
+  else record
+
+/-- An effect of a program that runs in one window after another. -/
+inductive Step (σ ε : Type) where
+  /-- An effect of the program itself. -/
+  | inner (fx : ε)
+  /-- The window is to be closed, and the program goes on from this model in another one. -/
+  | leave (model : σ)
+
+/-- The program `p` from this start until `key` of its model changes. Then it hands its model over and
+quits. The model is `none` after that: it has moved into the effect, so that the session keeps its
+one owner. Messages that still come are dropped. -/
+def inOneWindow {σ μ ε ρ : Type} (p : Program σ μ ε ρ) (key : σ → WindowKey) (start : σ × List (Cmd μ ε)) :
+    Program (Option σ) μ (Step σ ε) ρ where
+  init := (some start.1, start.2.map (mapEffect .inner))
+  update msg
+    | none => (none, [])
+    | some m =>
+      let before := key m
+      let (m, cmds) := p.update msg m
+      let cmds := cmds.map (mapEffect .inner)
+      if key m == before then (some m, cmds) else (none, cmds ++ [.app (.leave m), .quit])
+  scene
+    | none => Window "" Spacer
+    | some m => p.scene m
+  subscriptions
+    | none => []
+    | some m => p.subscriptions m
+  onEffect := p.onEffect
+
+/-- Run a program on the Mac until it quits, in a new window whenever `key` of its model, the key of its
+window, changes. `moved` is applied to the model for each new window: there lean-gtk's clock begins at 0 again.
+`services` are lean-gtk's, for a native menu bar and panels. With `readBack` every picture is read back
+from the window and compared; a difference is an error. The result adds up all windows.
+
+lean-gtk's loop keeps the program it was started with, and so the model with which the window was opened.
+The first frame in a new window therefore copies the console, once, and the old copy stays in memory
+until the window is closed. -/
+def runMac {σ μ ε ρ : Type} (kit : AppKit) (p : Program σ μ ε ρ)
+    (key : σ → WindowKey) (moved : σ → σ) (host : Host.Config μ .default) (effect : ε → IO (Option ρ))
+    (services : Mac.Service.Config (Option σ) μ := {}) (readBack : Bool := false) :
+    IO Mac.Loop.Stats := do
+  let left : IO.Ref (Option σ) ← IO.mkRef none
+  let ops : Mac.Loop.Ops IO μ (Step σ ε) ρ (_root_.Task μ) := {
+    now := kit.now, openWindow := kit.openWindow, closeWindow := kit.closeWindow
+    next := fun ms => return (← kit.next ms).map onePixelAPoint
+    present := kit.present, readback := kit.readback
+    jobs := Driver.jobOps fun
+      | .inner fx => effect fx
+      | .leave model => do left.set (some model); return none }
+  let cfg : Mac.Loop.Config μ .default := {
+    backend := {
+      fonts := ← Driver.startupFonts none, background := .ofRgb 0 0 0, host
+      applicationName := "LeanNES" }
+    checkFrames := readBack }
+  let mut start := p.init
+  let mut total : Mac.Loop.Stats := {}
+  repeat
+    let first ← Driver.checked (Mac.Loop.start (inOneWindow p key start) cfg .ordinary services)
+    let stats ← Driver.drive first
+      (fun s => do Driver.checked (← Mac.Loop.perform ops s (some (Mac.Service.send kit.service))
+        (some (Mac.Service.transfer kit.transfer)) (some kit.publish)))
+      (Mac.Loop.cleanup ops)
+    total := { frames := total.frames + stats.frames, checked := total.checked + stats.checked
+               code := stats.code }
+    match ← left.swap none with
+    | none => break
+    | some model => start := (moved model, [])
+  return total
+
+/-- `moved` for `program`: the game's clock takes a new starting point. The pad needs nothing, as
+`update` has released its keys. -/
+def restartClock (m : Model) : Model :=
+  let ⟨app, waiting, held⟩ := m
+  let ⟨shell, start, files, menus, soundDevice, version⟩ := app
+  let shell := { shell with game := shell.game.map fun game => { game with clock := game.clock.restart } }
+  ⟨⟨shell, start, files, menus, soundDevice, version⟩, waiting, held⟩
+
+/-- `runMac` for `program`: see there. -/
+def runOnMac (kit : AppKit) (p : Program Model App.Msg Fx Files.Reply)
+    (effect : Fx → IO (Option Files.Reply)) (readBack : Bool := false) : IO Mac.Loop.Stats :=
+  runMac kit p (windowKey ·.app) restartClock App.host effect (readBack := readBack)
 
 /-- Say what went wrong. The exit code is 1. -/
 def fail (what : String) : IO UInt32 := do
