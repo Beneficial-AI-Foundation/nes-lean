@@ -9,8 +9,8 @@ Phase order: 0, 1, 2, R, 3, 4, 5, 6, 7. **Phase R is the priority phase**: for s
 for stacking it counts as lower than phase 3 and higher than phase 2, so it is the current
 phase until every R task is `done` and its exit criterion is ticked. Phase 3's branch is then
 cut from `phase-R-veriapps-review` (or from `origin/main` once #R is merged).
-The W phases (`GUI_PLAN.md`, moving the GUI to lean-gtk) come after phase 6 in the order
-(Q15). They are a stack of their own: W1's branch is cut from `phase-W0-gui-plan` (or from
+The W phases (`GUI_PLAN.md`, moving the GUI to lean-gtk) come **before** phase 6 in the order
+(D21): W1 to W4 are selected first, as a proof of concept (D22). They are a stack of their own: W1's branch is cut from `phase-W0-gui-plan` (or from
 `origin/main` once #W0 is merged), never from a numbered phase's branch. A W task changes no
 file under `SRC/LEAN/CODE/Nes`, `SPEC` or `PROOF`.
 
@@ -247,7 +247,7 @@ Exit criterion checked: [x] (2026-12-22)
 | W1.2 | D-a: the Lake package `SRC/GUI`: `lakefile.lean` (`require nes from "../LEAN"`, `require «lean-gtk» from "../../deps/lean-gtk"`), `lean-toolchain` (the same line as `SRC/LEAN/lean-toolchain`), library `GUI`, executable `leannes-hello` (`GUI/Hello.lean`: one window with a fixed 256×240 RGB24 test picture in a `PixelView`, through lean-gtk's driver), test library `GUITest` and executable `gui-tests` with one test on the headless runtime. Report the build time, whether `CODE.Nes` is built again for this package, and any module-name clash | W1.1 | `U/` (new) | wt | todo |
 | W1.3 | D-d: move the three sound back ends out of `N/window.c` into `N/audio.c` and `N/audio.h` (`nes_audio_open`, `nes_audio_push`, `nes_audio_clear`), behaviour unchanged; `window.c` calls them; `package.py` compiles both files. Check with the macOS release script if the pinned Tcl/Tk archives are at hand; otherwise compile both files against the Tk headers and say what was not run | — | `N/window.c`, `N/audio.c` (new), `N/audio.h` (new), `SRC/packaging/package.py` | wt | todo |
 | W1.4 | `GUI.Audio`: `@[extern]` bindings to the three sound functions; `audio.c` linked into the package's executables; `leannes-hello --tone` plays one second of a 440 Hz tone | W1.2, W1.3 | `U/GUI/Audio.lean` (new), `U/lakefile.lean` | wt | todo |
-| W1.5 | CI: a job `gui` on Linux that runs the fetch script, builds `SRC/GUI` and runs `gui-tests`. It is skipped, not failed, when the workflow has no access to lean-gtk (Q11). A step that fails when `SRC/GUI/lean-toolchain` differs from the root `lean-toolchain` | W1.2 | `.github/workflows/ci.yml` | new | todo |
+| W1.5 | CI: a job `gui` on Linux that runs the fetch script, builds `SRC/GUI` and runs `gui-tests`. It is skipped, not failed, when the workflow has no access to lean-gtk (Q11). A step that fails when `SRC/GUI/lean-toolchain` differs from the root `lean-toolchain` | W1.2 | `.github/workflows/ci.yml` | new | blocked (after the POC, D22) |
 | W1.6 | `CLAUDE.md` and `AGENTS.md`: the GUI package, its commands (`lake build` and `lake exe gui-tests` in `SRC/GUI`), the fetch script, and the rules of phase W0 above | W1.2 | `CLAUDE.md`, `AGENTS.md` | new | todo |
 | W1.7 | Phase close: build and tests of both packages, guards 1 to 4 on `SRC/LEAN`, the exit criterion | W1.1–W1.6 | `PROGRESS.md` | solo | todo |
 
@@ -275,10 +275,10 @@ Exit criterion checked: [ ]
 | ID | Task | Needs | Owns | Par | Status |
 |---|---|---|---|---|---|
 | W3.1 | Rows 12, 13: `GUI.Main`, executable `leannes`: `--help`, `--version`, `--selftest <game> <frames> <out.ppm>` (headless), a game file as argument; the effect handler for `Fx.pcm`, `soundClear`, `list` and `read` (the only `IO`); lean-gtk's X11 driver with the application name and icon. `package.py`'s version check also reads the version here | W2.7, W1.4 | `U/GUI/Main.lean` (new), `U/lakefile.lean`, `SRC/packaging/package.py` | wt | todo |
-| W3.2 | Row 14: `SRC/scripts/x11-leannes.sh` on a private Xvfb: start, open nes15 through the chooser with the keyboard, press Start, pause, size 2, quit; it checks the window title, that the picture changes, and that the process opens no network socket | W3.1 | `SRC/scripts/x11-leannes.sh` (new) | wt | todo |
+| W3.2 | Row 14: `SRC/scripts/x11-leannes.sh` on a private Xvfb: start, open nes15 through the chooser with the keyboard, press Start, pause, size 2, quit; it checks the window title, that the picture changes, and that the process opens no network socket | W3.1 | `SRC/scripts/x11-leannes.sh` (new) | wt | blocked (after the POC, D22) |
 | W3.3 | Gate conditions 1 and 2 with LeanNES's real frames: `leannes --measure` (frames shown and dropped over 60 s at a given size) and a probe that times only the toolkit's step for a changed frame at size 3. Report the numbers for sizes 1 to 4; the orchestrator records them in `GUI_PLAN.md` section 5 | W3.1 | `U/GUI/Measure.lean` (new), `U/lakefile.lean` | wt | todo |
-| W3.4 | Gate condition 3: `SRC/scripts/selftest-compare.sh` compares `leannes --selftest`, the Tcl/Tk app's `--selftest` and `nes run --ppm` on nes15 at 600 frames and on the release test program | W3.1 | `SRC/scripts/selftest-compare.sh` (new) | wt | todo |
-| W3.5 | Wayland: run the app through lean-gtk's Wayland driver under a headless compositor and select it when `WAYLAND_DISPLAY` is set, or record what is missing. A list of what to check by hand on a real desktop (decorations, key repeat, focus, the icon), for the pull request | W3.2 | `U/GUI/Main.lean` | wt | todo |
+| W3.4 | Gate condition 3: `SRC/scripts/selftest-compare.sh` compares `leannes --selftest`, the Tcl/Tk app's `--selftest` and `nes run --ppm` on nes15 at 600 frames and on the release test program | W3.1 | `SRC/scripts/selftest-compare.sh` (new) | wt | blocked (after the POC, D22) |
+| W3.5 | Wayland: run the app through lean-gtk's Wayland driver under a headless compositor and select it when `WAYLAND_DISPLAY` is set, or record what is missing. A list of what to check by hand on a real desktop (decorations, key repeat, focus, the icon), for the pull request | W3.2 | `U/GUI/Main.lean` | wt | blocked (after the POC, D22) |
 | W3.6 | Phase close | W3.1–W3.5 | `PROGRESS.md`, `GUI_PLAN.md` (section 5 numbers) | solo | todo |
 
 Exit criterion checked: [ ]
@@ -290,8 +290,8 @@ Exit criterion checked: [ ]
 |---|---|---|---|---|---|
 | W4.1 | Build `leannes` for macOS: link lean-gtk's AppKit worker the way its `scripts/macos-lean.sh --driver` does, in `U/macos-build.sh`; lean-gtk's macOS driver; Core Audio from `audio.c` | W3.1 | `U/macos-build.sh` (new), `U/GUI/Main.lean` | wt | todo |
 | W4.2 | Rows 7, 10 on macOS: the native menu bar from the W2.6 table; the native open panel; the open-file event (a file dropped on the app's icon, or opened with the app) leads to `Fx.read` | W4.1 | `U/GUI/Mac.lean` (new) | wt | todo |
-| W4.3 | Row 13: `package.py --gui lean-gtk` makes `LeanNES.app` from the new binary (Info.plist, icon, the `.nes` document type, ad hoc signing), reusing its bundle code. The default stays Tcl/Tk | W4.1 | `SRC/packaging/package.py` | wt | todo |
-| W4.4 | CI: a macOS job that builds `SRC/GUI`, runs `gui-tests` and a native smoke test with picture read-back (lean-gtk's `scripts/macos-smoke.sh` is the model); skipped without access to lean-gtk (Q11) | W4.1 | `.github/workflows/ci.yml` | new | todo |
+| W4.3 | Row 13: `package.py --gui lean-gtk` makes `LeanNES.app` from the new binary (Info.plist, icon, the `.nes` document type, ad hoc signing), reusing its bundle code. The default stays Tcl/Tk | W4.1 | `SRC/packaging/package.py` | wt | blocked (after the POC, D22) |
+| W4.4 | CI: a macOS job that builds `SRC/GUI`, runs `gui-tests` and a native smoke test with picture read-back (lean-gtk's `scripts/macos-smoke.sh` is the model); skipped without access to lean-gtk (Q11) | W4.1 | `.github/workflows/ci.yml` | new | blocked (after the POC, D22) |
 | W4.5 | Phase close; gate conditions 1 and 2 measured on the Mac and recorded | W4.1–W4.4 | `PROGRESS.md`, `GUI_PLAN.md` (section 5 numbers) | solo | todo |
 
 Exit criterion checked: [ ]
@@ -423,6 +423,8 @@ Exit criterion checked: [ ]
 * D18 (2026-12-22) — The Tcl/Tk app stays the release until the gate of `GUI_PLAN.md` section 5 holds on a platform. W1 to W4 add the lean-gtk app beside it; only W5 changes what is released.
 * D19 (2026-12-22) — Sound stays in C (`SRC/NATIVE/audio.c`, taken out of `window.c`) and is shared by both apps: lean-gtk has no sound by design.
 * D20 (2026-12-22) — Windows and the browser player are not moved in phases W1 to W5: lean-gtk has no Windows and no web backend (W6, blocked).
+* D21 (2026-12-22) — Q15: the W phases run now, ahead of phase 6. Asked for by the human on 2026-12-22.
+* D22 (2026-12-22) — Q14: W1 to W4 are a proof of concept, not a release: see whether it works, then continue once lean-gtk is fast enough. Tasks that only harden or package the app wait until then: W1.5, W3.2, W3.4, W3.5, W4.3 and W4.4 are `blocked (after the POC, D22)`. The exit criteria of W3 and W4 stay unticked until those tasks are done. The development machine is a Mac, so W4.1 follows W3.1 directly.
 
 ## Blocked / questions for the human
 * Q1 — Pull requests #19 to #22 (macOS release, changelog, `SPEC/Challenge.lean`) were merged into `veriapps/standard-layout`, not `main`. Default: the loop works from `main`. Once `SPEC/Challenge.lean` is on `main`, each phase close must also regenerate it.
@@ -435,11 +437,11 @@ Exit criterion checked: [ ]
 * Q8 — Store side: VA-1 (both certificate pages 404 on VeriLib), STORE-1/2/3 (listing copy) and VAL-4 (package summary). **Answered 2026-12-17: nothing to do in the repository**; the human handles verilib.org and veriapps.org. R.9's Response lines for these say "store side".
 * Q9 — VA-11: `--bench` is now labelled and its memory uniquely referenced (R.5), but it reaches only 0.67x real time because the JSR case of `Nes.Cpu.exec` reads memory after its pushes and so copies the 64 KiB memory on every JSR. Reordering that one read (same value) gave about 60x in an experiment. It is a CODE change (D7: no behaviour change, but proofs that unfold `exec`'s JSR case may need touching). Default: leave the code as is in phase R and add a task to phase 3 (processor) if the human agrees.
 * Q10 — The comment on `Apu.read4015` (`SRC/LEAN/CODE/Nes/Apu/Apu.lean` line 189) says the frame interrupt flag is cleared "unless set this cycle", but the code clears it unconditionally (found in 5.4; the spec English describes the code). It is a comment-only CODE change, but every CODE edit rebuilds everything and phases 1 to 6 change no CODE (D7). Default: leave it for the human or phase 7.
-* Q11 — lean-gtk is a private repository; this one, its CI and VeriLib's builders are not. Make lean-gtk public, give CI and VeriLib read access, or hold back? Default: W1 to W4 run with the developer's own access and CI's GUI jobs are skipped without it; W5 waits for the answer.
-* Q12 — Windows: keep the Tcl/Tk window there until lean-gtk has a Windows backend (default), or release Windows with the command-line emulator only?
-* Q13 — The browser player: keep it on SDL3 and Emscripten until lean-gtk has a web backend (default)?
-* Q14 — The gate for switching the release (`GUI_PLAN.md` section 5): wait for size 3 at full speed (default), or release the lean-gtk app earlier at a smaller size?
-* Q15 — Phase order: the W phases come after phase 6 (default). Run them first?
+* Q11 — lean-gtk is a private repository; this one, its CI and VeriLib's builders are not. Make lean-gtk public, give CI and VeriLib read access, or hold back? Default: W1 to W4 run with the developer's own access and CI's GUI jobs are skipped without it; W5 waits for the answer. **Answered 2026-12-22: the human makes lean-gtk public by W5.**
+* Q12 — Windows: keep the Tcl/Tk window there until lean-gtk has a Windows backend (default), or release Windows with the command-line emulator only? **Answered 2026-12-22: keep Tcl/Tk on Windows.**
+* Q13 — The browser player: keep it on SDL3 and Emscripten until lean-gtk has a web backend (default)? **Answered 2026-12-22: keep the SDL3 player; the human plans a web backend for lean-gtk later.**
+* Q14 — The gate for switching the release (`GUI_PLAN.md` section 5): wait for size 3 at full speed (default), or release the lean-gtk app earlier at a smaller size? **Answered 2026-12-22: no release now; W1 to W4 as a proof of concept (D22).**
+* Q15 — Phase order: the W phases come after phase 6 (default). Run them first? **Answered 2026-12-22: run the W phases now (D21).**
 * Q16 — "One frame of the app is one frame of the emulator": a test (default, W2.7), or also a theorem about `GUI.Shell.update` (W6.3)?
 
 ## Log (append-only; one line per integrated wave)
