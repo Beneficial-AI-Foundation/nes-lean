@@ -45,7 +45,7 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
   criterion.
 
 ## Current wave
-Wave 36: W5.6 (solo: one connected change, nothing to run beside it)
+(empty)
 
 ## Branches and PRs
 | Phase | Branch | Base | PR | State |
@@ -63,7 +63,7 @@ Wave 36: W5.6 (solo: one connected change, nothing to run beside it)
 | W2 | `phase-W2-gui-shell` | `phase-W1-gui-foundations` | [#41](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/41) | draft (exit criterion holds, CI green; held with #40, D36) |
 | W3 | `phase-W3-gui-linux` | `phase-W2-gui-shell` | [#42](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/42) | draft |
 | W4 | `phase-W4-gui-macos` | `phase-W3-gui-linux` | [#44](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/44) | draft |
-| W5.6 | `phase-W5-sound` | `phase-W4-gui-macos` | [#45](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/45) | draft |
+| W5.6 | `phase-W5-sound` | `phase-W4-gui-macos` | [#45](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/45) | awaiting-ci |
 | W5 | `phase-W5-gui-release` | `phase-W4-gui-macos` | — | none |
 
 States: none · draft · awaiting-ci · ready (<date>) · changes-requested · merged · closed.
@@ -314,7 +314,7 @@ Exit criterion checked: [ ]
 | W5.2 | Packaging on the platforms that pass the gate: `package.py` builds, self-tests and packs the lean-gtk app (archive, `.deb` contents, `.app`, `.zip`, `.dmg`); the licence texts of lean-gtk and of the fonts it embeds go into the package; `linux/build-release.sh` and `macos/release.sh` stop building Tcl/Tk; `veriapps-build.toml` gains a `[[source]]` for lean-gtk, keeps the Tcl/Tk sources for Windows only and drops `libx11-dev` and `libxft-dev`; two builds give the same bytes | W5.1 | `SRC/packaging/`, `veriapps-build.toml` | wt | blocked (W5.1; Q11: VeriLib's builders need the lean-gtk archive) |
 | W5.3 | Remove `nes-play`: `SRC/LEAN/CODE/Play.lean`, `Play/native.c`, the lakefile target and its SDL3 flags; `Play/app.c` stays for the browser build; the README section goes | W5.2 | `SRC/LEAN/lakefile.lean`, `SRC/LEAN/CODE/Play.lean`, `SRC/LEAN/CODE/Play/native.c`, `README.md` | wt | blocked (W5.2) |
 | W5.4 | README, the packaging READMEs and the release notes: the new app, what changes for users (an in-window file chooser on Linux; a game file can be dropped on the window), which platforms still use Tcl/Tk; that sound on Linux needs PulseAudio or PipeWire (D45, Q35); the version | W5.2 | `README.md`, `SRC/packaging/*/README.txt`, `.github/workflows/release.yml` | new | blocked (W5.2) |
-| W5.6 | D29: the lean-gtk app plays its sound through lean-gtk instead of `audio.c`: `GUI.Audio` and `U/c/` go, the executables no longer link `audio.c`, the tests of W1.4 hold on the new path. `N/audio.c` stays for the Tcl/Tk app | W4.10 | `U/GUI/Audio.lean`, `U/GUI/Main.lean`, `U/GUI/MacRun.lean`, `U/GUI/Hello.lean`, `U/c/gui_audio.c`, `U/lakefile.lean`, `U/GUITest/Audio.lean`, `SRC/scripts/fetch-lean-gtk.sh`, `.github/workflows/ci.yml` | solo | doing (2026-12-22) |
+| W5.6 | D29: the lean-gtk app plays its sound through lean-gtk instead of `audio.c`: `GUI.Audio` and `U/c/` go, the executables no longer link `audio.c`, the tests of W1.4 hold on the new path. `N/audio.c` stays for the Tcl/Tk app | W4.10 | `U/GUI/Audio.lean`, `U/GUI/Main.lean`, `U/GUI/MacRun.lean`, `U/GUI/Hello.lean`, `U/c/gui_audio.c`, `U/lakefile.lean`, `U/GUITest/Audio.lean`, `SRC/scripts/fetch-lean-gtk.sh`, `.github/workflows/ci.yml` | solo | done (2026-12-22; built and run on Linux and, by CI, on macOS; nobody has listened yet: Q36) |
 | W5.5 | Phase close | W5.1–W5.4, W5.6 | `PROGRESS.md` | solo | blocked (W5.1) |
 
 Exit criterion checked: [ ]
@@ -498,6 +498,7 @@ Exit criterion checked: [ ]
 * [gui] Private sound server: `deps/lean-gtk/scripts/with-pulse.sh CMD` (`SRC/GUI/scripts/pulse-tone.sh` uses it). Its pipe sink renders as fast as the pipe is read and the pipe holds seconds of silence: make the pipe small (`F_SETPIPE_SZ`) and read at 88200 bytes a second, or the sound is not there yet (0 bytes) or is buried in gigabytes of silence.
 * [lean] `lake env lean --run` on anything that runs the emulator interprets it and takes minutes: put such an experiment into a compiled test.
 * [gui] `deps/lean-gtk` is a shallow clone: to compare two pins fetch the old one by its full id (`git fetch --depth 1 <url> <40 digits>`). From `61ee9b0` to `1c74823` nothing changed in lean-gtk's `Driver.lean`, `Driver/Mac.lean` or AppKit C files, so `GUI.MacRun`'s declarations still agree.
+* [gui] To run all of `gui-tests` in groups take the names from a full run's `PASS` lines (CI's log), not from a grep for `name :=`: the case of `frames.nes15` is not caught by one, since its name holds digits. 102 tests at W5.6.
 
 ## Decisions and deviations from the design document
 * D1 (2026-12-14) — `replay`: the parts `T_REF_4_replay` (an equation `x = x`) and `T_REF_4_script_state` (true of any runner) are removed in task 4.2 and replaced by `runScript_eq_runFrames` and `T_REF_4_inputs_applied`. Reason: R1 and R2 show both are trivial.
@@ -583,6 +584,7 @@ Exit criterion checked: [ ]
 * Q33 — Also missing in lean-gtk, found by W4.3: its `main` (`c/macos/lgtk_appkit.m`) must not end when `setActivationPolicy:` returns NO and the app is already a normal one (D44); its lakefile compiles `lgtk_posix.c` without `-ffile-prefix-map`, so the builder's home folder gets into every program. Default: recorded for lean-gtk.
 * Q34 — For a person to try with `LeanNES.app`: open it from the Finder (does it come to the front and take keys? in two of four starts from a script it did not), the icon, the Dock, the menus and the open panel. Two starts showed about 100% CPU in front at one sample; the orchestrator measured the start screen in front again and it used almost none (0.02 s in 4.5 s), so this is unexplained. The app links Lean's own GMP and libuv, built for macOS 15; no symbol newer than macOS 14 was found, and nobody has run it on macOS 14. Lean's `LICENSES` does not name libuv: its text is added for this app, and the Linux and Windows packages of the Tcl/Tk app should be checked.
 * Q35 — W5.6, Linux: lean-gtk plays through PulseAudio or PipeWire only, where `audio.c` uses ALSA. A Linux computer without a sound server would have sound in the Tcl/Tk app and none in the lean-gtk app. Accept that? Default: yes, and the README says so.
+* Q36 — W5.6: a person must listen to the lean-gtk app, on a Mac (`bash SRC/GUI/macos-build.sh`, then the program with a game) and on Linux with PulseAudio or PipeWire. Listen for gaps, delay, and silence right after a pause. The tests show that the right samples reach the device, not how they sound.
 
 ## Log (append-only; one line per integrated wave)
 * 2026-12-14 — wave 0 (phase 0, PR #23): 0.1–0.4 done; baseline on `359e024`: `lake build` green (434 jobs), guards 1 to 4 pass, `lake test` not run (no test data in `SRC/LEAN/testdata`); commit "wave 0: ledger — plan for answering the three spec reviews"
@@ -632,3 +634,4 @@ Exit criterion checked: [ ]
 * 2026-12-22 — wave 34 (phase W4, PR #44): W4.6 done (solo); none returned; Q32. The four archives match `veriapps-build.toml`; `SRC/packaging/macos/release.sh` in a separate checkout of `bb6d35d`: exit 0 after 287 s, `selftest: 120 frames, 88054 sound samples, 86632 of them not silent`, `test: the app and nes show the same picture; the app makes sound`, signature verified after unpacking; `LeanNES-macos-arm64.zip` 72a5d4237e33bf0e336ede495ba84d792823d18ea5f622f82d86472dd8f17f9b, not published. Not run: a second build to compare the bytes. No runnable task is left in W4: W4.3 and W4.4 wait for Q28, W4.8 for lean-gtk (Q25), W4.5 for these
 * 2026-12-22 — wave 35 (phase W4, PR #44): W4.3 (wt), W4.4 (orchestrator) done; none returned; D43, D44, Q33, Q34. `package.py --gui lean-gtk`: exit 0, `axioms ok: 37 specs`, `tests: PASS`, `selftest: 120 frames, 88054 sound samples, 86632 of them not silent`, `test: the app and nes show the same picture; the app makes sound`; the unpacked app's signature is valid, no file names the home folder, `--check-window` 250 of 250 pictures read back. CI job `macOS window (SRC/GUI)` at `b79bdc0`, run 51189547975, macos-15: success in 15 min without a cache; `gui-tests: 99 test(s), 0 failed`; native windows 57 of 57 pictures read back, starting size 2 from 656 points. Main checkout: `gui-tests` 99 of 99, `SRC/LEAN` tests PASS (154 s), guards 1 to 4 pass. W4 waits only for W4.8 (Q25)
 * 2026-12-22 — W5.6 prepared, no wave run and no code: branch `phase-W5-sound` cut from `phase-W4-gui-macos` (`7497300`); D45, Q35
+* 2026-12-22 — wave 36 (W5.6, PR #45): W5.6 done; none returned. Pin `61ee9b0` → `1c74823`; `GUI.Sound` replaces `GUI.Audio` and its C glue. Linux: build 1283 jobs, `gui-tests` 102 of 102, `pulse-tone.sh` 3 of 3 (88200 bytes in one piece), `leannes` heard by a private server and silent without one. macOS (CI run 51201142210): `gui-tests` 102 of 102; `--check-window` with sound: 90990 samples accepted and delivered, 0 dropped, 8 underruns (its pictures are read back, so frames come late). `SRC/LEAN` untouched (498 jobs up to date); D46, Q36; commit "wave 36: W5.6 — the lean-gtk app's sound goes through lean-gtk"
