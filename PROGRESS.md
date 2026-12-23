@@ -59,11 +59,11 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
 | 5 | `phase-5-sound-programs` | `phase-4-console-picture` | [#33](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/33) | merged |
 | 6 | `phase-6-close-out` | `origin/main` (phases 3 to 5 are merged; [#34](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/34) was merged with no phase 6 commit) | [#43](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/43) | merged |
 | W0 | `phase-W0-gui-plan` | `origin/main` | [#39](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/39) | ready (2026-12-22) |
-| W1 | `phase-W1-gui-foundations` | `phase-W0-gui-plan` | [#40](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/40) | awaiting-ci |
-| W2 | `phase-W2-gui-shell` | `phase-W1-gui-foundations` | [#41](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/41) | draft (exit criterion holds, CI green; held with #40, D36) |
+| W1 | `phase-W1-gui-foundations` | `phase-W0-gui-plan` | [#40](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/40) | ready (2026-12-23) |
+| W2 | `phase-W2-gui-shell` | `phase-W1-gui-foundations` | [#41](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/41) | ready (2026-12-23) |
 | W3 | `phase-W3-gui-linux` | `phase-W2-gui-shell` | [#42](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/42) | draft |
 | W4 | `phase-W4-gui-macos` | `phase-W3-gui-linux` | [#44](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/44) | draft |
-| W5.6 | `phase-W5-sound` | `phase-W4-gui-macos` | [#45](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/45) | ready (2026-12-23) |
+| W5.6 | `phase-W5-sound` | `phase-W4-gui-macos` | [#45](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/45) | draft (task done, CI green; held with #42 and #44, D47) |
 | W5 | `phase-W5-gui-release` | `phase-W4-gui-macos` | — | none |
 
 States: none · draft · awaiting-ci · ready (<date>) · changes-requested · merged · closed.
@@ -547,6 +547,7 @@ Exit criterion checked: [ ]
 * D44 (2026-12-22) — `LeanNES.app` on lean-gtk (W4.3) does not claim `.nes` files: opening one with the app was tested once and showed an extra window like a macOS error box and no game (Q25). Its Info.plist has `LSUIElement`: lean-gtk's `main` ends without a message when `setActivationPolicy:` returns NO, which macOS 27.2.1 does for a program inside a normal `.app`; started as an app without a Dock icon it becomes a normal one at once. Both go when lean-gtk changes.
 * D45 (2026-12-22) — W5.6 (D29) gets its own branch and pull request, ahead of the rest of W5, on the human's request: lean-gtk's phase 20, "Sound", was merged on 2026-12-22 (`1c74823`). It no longer waits for W5.1; moving the pin from `61ee9b0` to `1c74823` is part of it. Both use Lean 4.36.0. lean-gtk's `docs/migration/nes-lean.md`, section "R-NES-7", describes the change. No code before the human says so.
 * D46 (2026-12-22) — W5.6, details. (1) Whether there is a sound device is still decided once, at the start (`App.Settings.soundDevice`); a server or device lost later means silence and one line on stderr, not a change of the menu. (2) The queue is lean-gtk's: 80 ms aimed at in the device, everything dropped beyond 250 ms, where `audio.c` dropped the newest beyond about 100 ms. (3) `appleArgs` (Apple's linker and SDK) now go only to `leannes-mac`; the X11 programs on macOS link as any Lean program and are silent there, `leannes-hello --tone` included. (4) That Linux sound needs PulseAudio or PipeWire is said in `GUI_PLAN.md` D-d now and in the README with W5.4: the README describes the released Tcl/Tk app, which still uses ALSA (Q35).
+* D47 (2026-12-23) — PR #45 went back to draft on the human's request: it had been marked ready although it contains the unfinished #42 and #44 (the reason of D36). A stacked PR is marked ready only when every PR below it is ready or merged.
 
 ## Blocked / questions for the human
 * Q1 — Pull requests #19 to #22 (macOS release, changelog, `SPEC/Challenge.lean`) were merged into `veriapps/standard-layout`, not `main`. Default: the loop works from `main`. Once `SPEC/Challenge.lean` is on `main`, each phase close must also regenerate it.
@@ -636,3 +637,4 @@ Exit criterion checked: [ ]
 * 2026-12-22 — W5.6 prepared, no wave run and no code: branch `phase-W5-sound` cut from `phase-W4-gui-macos` (`7497300`); D45, Q35
 * 2026-12-22 — wave 36 (W5.6, PR #45): W5.6 done; none returned. Pin `61ee9b0` → `1c74823`; `GUI.Sound` replaces `GUI.Audio` and its C glue. Linux: build 1283 jobs, `gui-tests` 102 of 102, `pulse-tone.sh` 3 of 3 (88200 bytes in one piece), `leannes` heard by a private server and silent without one. macOS (CI run 51201142210): `gui-tests` 102 of 102; `--check-window` with sound: 90990 samples accepted and delivered, 0 dropped, 8 underruns (its pictures are read back, so frames come late). `SRC/LEAN` untouched (498 jobs up to date); D46, Q36; commit "wave 36: W5.6 — the lean-gtk app's sound goes through lean-gtk"
 * 2026-12-23 — W5.6 milestone: PR #45 marked ready for review (every CI check green at `54861da`)
+* 2026-12-23 — D30 met: `windows/release.ps1` passed at `c4c8a78` (run 51440076381, 25 minutes, temporary branch `tmp-windows-build`, nothing published; same self-test numbers as on the Mac: 120 frames, 88054 samples, 86632 not silent; no test ROMs there). PR #40 and PR #41 marked ready; PR #45 back to draft (D47)
