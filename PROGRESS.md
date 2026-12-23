@@ -63,7 +63,7 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
 | W2 | `phase-W2-gui-shell` | `phase-W1-gui-foundations` | [#41](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/41) | draft (exit criterion holds, CI green; held with #40, D36) |
 | W3 | `phase-W3-gui-linux` | `phase-W2-gui-shell` | [#42](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/42) | draft |
 | W4 | `phase-W4-gui-macos` | `phase-W3-gui-linux` | [#44](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/44) | draft |
-| W5.6 | `phase-W5-sound` | `phase-W4-gui-macos` | [#45](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/45) | awaiting-ci |
+| W5.6 | `phase-W5-sound` | `phase-W4-gui-macos` | [#45](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/45) | ready (2026-12-23) |
 | W5 | `phase-W5-gui-release` | `phase-W4-gui-macos` | — | none |
 
 States: none · draft · awaiting-ci · ready (<date>) · changes-requested · merged · closed.
@@ -635,3 +635,4 @@ Exit criterion checked: [ ]
 * 2026-12-22 — wave 35 (phase W4, PR #44): W4.3 (wt), W4.4 (orchestrator) done; none returned; D43, D44, Q33, Q34. `package.py --gui lean-gtk`: exit 0, `axioms ok: 37 specs`, `tests: PASS`, `selftest: 120 frames, 88054 sound samples, 86632 of them not silent`, `test: the app and nes show the same picture; the app makes sound`; the unpacked app's signature is valid, no file names the home folder, `--check-window` 250 of 250 pictures read back. CI job `macOS window (SRC/GUI)` at `b79bdc0`, run 51189547975, macos-15: success in 15 min without a cache; `gui-tests: 99 test(s), 0 failed`; native windows 57 of 57 pictures read back, starting size 2 from 656 points. Main checkout: `gui-tests` 99 of 99, `SRC/LEAN` tests PASS (154 s), guards 1 to 4 pass. W4 waits only for W4.8 (Q25)
 * 2026-12-22 — W5.6 prepared, no wave run and no code: branch `phase-W5-sound` cut from `phase-W4-gui-macos` (`7497300`); D45, Q35
 * 2026-12-22 — wave 36 (W5.6, PR #45): W5.6 done; none returned. Pin `61ee9b0` → `1c74823`; `GUI.Sound` replaces `GUI.Audio` and its C glue. Linux: build 1283 jobs, `gui-tests` 102 of 102, `pulse-tone.sh` 3 of 3 (88200 bytes in one piece), `leannes` heard by a private server and silent without one. macOS (CI run 51201142210): `gui-tests` 102 of 102; `--check-window` with sound: 90990 samples accepted and delivered, 0 dropped, 8 underruns (its pictures are read back, so frames come late). `SRC/LEAN` untouched (498 jobs up to date); D46, Q36; commit "wave 36: W5.6 — the lean-gtk app's sound goes through lean-gtk"
+* 2026-12-23 — W5.6 milestone: PR #45 marked ready for review (every CI check green at `54861da`)
