@@ -130,18 +130,30 @@ jobs:
 
       - name: Windows on a private X server
         timeout-minutes: 5
+        env:
+          SHOTS: ${{ runner.temp }}/shots
         run: |
           bash SRC/GUI/scripts/x11-hello.sh
           bash SRC/scripts/x11-leannes.sh
 
+      - name: Keep the screen of a failed check
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: x11-screen
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
+
+      # Each of the next checks runs whatever the one before it said.
       - name: Sound on a private sound server
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: bash SRC/GUI/scripts/pulse-tone.sh
 
       # Gate condition 3 of GUI_PLAN.md section 5. Builds the released Tcl/Tk app with its release script, so it
       # runs only when this workflow is started by hand. The script checks the two archives.
       - name: The same pictures and sound as the Tcl/Tk app
-        if: ${{ github.event_name == 'workflow_dispatch' }}
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' }}
         timeout-minutes: 40
         run: |
           sudo apt-get install -y -q --no-install-recommends libx11-dev libxft-dev

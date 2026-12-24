@@ -35,14 +35,25 @@ cleanup() {
   rm -rf "$WORK"
 }
 trap cleanup EXIT
-fail() { echo "x11-leannes: FAIL, $1" >&2; exit 1; }
+# Say what is on the screen; with SHOTS, a folder, also keep a picture of it.
+fail() {
+  echo "x11-leannes: FAIL, $1" >&2
+  for id in $(xdotool search --onlyvisible --name . 2>/dev/null || true); do
+    echo "on the screen: $id \"$(xdotool getwindowname "$id")\" $(xdotool getwindowgeometry "$id" | tail -1)" >&2
+  done
+  cat "$WORK/errors" >&2 || true
+  [ -z "${SHOTS:-}" ] || { mkdir -p "$SHOTS"; import -silent -window root "$SHOTS/x11-leannes.png" || true; }
+  exit 1
+}
 
-# The window with this whole title, once it is on the screen. A new size is a new window.
+# The window whose title ends like this, once it is on the screen. A new size is a new window. The pattern
+# is ASCII only; the whole title is compared afterwards.
 window() {
-  timeout 30 xdotool search --sync --onlyvisible --name "^$1\$" | tail -1
+  timeout 30 xdotool search --sync --onlyvisible --name "$1\$" | tail -1
 }
 shot() { import -silent -window "$wid" -depth 8 "rgb:$1"; }
-key() { xdotool key --clearmodifiers "$@"; sleep 0.15; }
+# One key after another, with time for a picture between them: what a key does depends on what is shown.
+key() { for k in "$@"; do xdotool key --clearmodifiers "$k"; sleep 0.3; done; }
 # Take pictures for at most $2 seconds until one differs from the first (changes), or see that none
 # does (still).
 changes() {
@@ -64,15 +75,17 @@ env -u PULSE_SERVER -u DBUS_SESSION_BUS_ADDRESS XDG_RUNTIME_DIR="$WORK/run" HOME
   strace -f -qq -e trace=socket -o "$WORK/sockets" "$BIN" 2> "$WORK/errors" &
 pid=$!
 
-wid="$(window LeanNES)" || fail "no start screen within 30 s: $(cat "$WORK/errors")"
+wid="$(window '^LeanNES')" || fail "no start screen within 30 s"
 echo "start screen: $(xdotool getwindowgeometry "$wid" | tail -1 | sed 's/^ *//')"
 focus
 key ctrl+o
 # At size 2 and 3 the chooser has room in the same window; give the folder a moment to be listed.
 sleep 1
 key Tab Tab Tab Tab Return Tab Tab Return
-wid="$(window 'LeanNES – nes15')" || fail "no window with the game's title"
-echo "title: $(xdotool getwindowname "$wid")"
+wid="$(window nes15)" || fail "no window with the game's title"
+title="$(xdotool getwindowname "$wid")"
+echo "title: $title"
+[ "$title" = "LeanNES – nes15" ] || fail "another title was expected"
 eval "$(xdotool getwindowgeometry --shell "$wid" | grep -E '^(WIDTH|HEIGHT)=')"
 echo "size: ${WIDTH}x$HEIGHT"
 [ $((WIDTH % 256)) = 0 ] || fail "the window is not a whole number of times 256 pixels wide"
@@ -110,7 +123,7 @@ xdotool mousemove --window "$wid" 140 61 click 1
 WIDTH=0
 for _ in $(seq 50); do
   sleep 0.2
-  wid="$(xdotool search --onlyvisible --name '^LeanNES – nes15$' 2>/dev/null | tail -1)" || true
+  wid="$(xdotool search --onlyvisible --name 'nes15$' 2>/dev/null | tail -1)" || true
   [ -n "$wid" ] || continue
   eval "$(xdotool getwindowgeometry --shell "$wid" 2>/dev/null | grep -E '^(WIDTH|HEIGHT)=')" || true
   [ "$WIDTH" = 512 ] && break
@@ -124,7 +137,7 @@ code=0
 wait "$pid" || code=$?
 pid=""
 echo "exit code after Ctrl+Q: $code"
-[ "$code" = 0 ] || { cat "$WORK/errors" >&2; fail "exit code $code"; }
+[ "$code" = 0 ] || fail "exit code $code"
 
 [ -s "$WORK/sockets" ] || fail "strace recorded no socket, not even the one to the X server"
 others="$(grep -E 'socket\(' "$WORK/sockets" | grep -v 'socket(AF_UNIX' || true)"
