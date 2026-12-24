@@ -4,3 +4,5 @@
 /SRC/LEAN/testdata/
 # release builds (SRC/packaging/package.py)
 /build/
+# lean-gtk, fetched by SRC/scripts/fetch-lean-gtk.sh
+/deps/

@@ -1,0 +1,9 @@
+import GUI.Audio
+import GUI.Hello
+
+/-!
+# The LeanNES window on lean-gtk
+
+The umbrella of the `GUI` library: one import per module under `GUI/`. The modules are built
+without it (the library is found by a glob); it is here so that one import gives all of them.
+-/

@@ -164,7 +164,8 @@ scripts are in `SRC/packaging` (`linux/build-release.sh`, `macos/release.sh`,
 `SRC/packaging/package.py`, which scans for `sorry`, builds CODE, SPEC and PROOF, runs the axiom
 audit of `specs.csv` and `lake test`, compiles the app (the C that Lean makes from
 `CODE.Play.Core` and the emulator, with the window layer `SRC/NATIVE/window.c` and
-`SRC/NATIVE/window.tcl`), runs a small test program through the app and through `nes` and
+`SRC/NATIVE/window.tcl` and the sound output `SRC/NATIVE/audio.c`), runs a small test program
+through the app and through `nes` and
 compares their pictures, and packs an archive that is the same on every run. No game is built in
 or shipped.
 
