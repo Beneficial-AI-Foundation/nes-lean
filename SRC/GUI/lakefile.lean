@@ -97,6 +97,12 @@ lean_exe «leannes-hello» where
   srcDir := "apps"
   root := `LeannesHello
 
+/-- LeanNES, the window on lean-gtk, with `--help`, `--version` and `--selftest`. -/
+@[default_target]
+lean_exe leannes where
+  srcDir := "apps"
+  root := `Leannes
+
 /-- The test runner (`lake exe gui-tests`, `lake test`): every test of `GUITest.registry`.
 Needs no display. -/
 @[default_target, test_driver]

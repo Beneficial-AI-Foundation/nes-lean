@@ -144,6 +144,41 @@ on the development Mac (Apple silicon), 22 December 2026:
 Size 1 fits in a frame; size 3 is about 2000 times too slow today. That is the reference
 renderer lean-gtk's phase 16 replaces, and the reason W5 is gated.
 
+Measured with LeanNES itself (task W3.3) at `d7a0124` in the Linux sandbox (arm64, 8 cores, Lean 4.36,
+other jobs running, 1-minute load 1 to 8), 22 December 2026. Not comparable with the Mac's numbers
+above. **Conditions 1 and 2 both fail.** spritecans is a test program whose picture always changes;
+nes15 shows a still title, so it says nothing about the picture rate.
+
+Condition 1, `leannes --measure-toolkit <game> <size>`: the toolkit's time for one changed frame,
+median of 10. The emulator itself takes 8 to 9 ms a frame and the conversion of its picture 2 ms.
+
+| Game | Size | With the menu bar in the window | Without it (as on macOS) | Gate |
+|---|---|---|---|---|
+| spritecans | 1 | 277 ms | 2.8 ms | |
+| spritecans | 2 | 1384 ms | 1244 ms | |
+| spritecans | 3 | 2617 ms | 2373 ms | 2 ms |
+| nes15, with buttons pressed | 3 | 2482 ms | 2332 ms | 2 ms |
+| spritecans | 4 | 6686 ms (load 13) | 6420 ms (load 13) | |
+
+Condition 2, `leannes --measure <game> <size> <seconds>` on a private Xvfb, menu bar included, no sound
+device. The gate is no dropped frame and 60.0988 pictures a second at size 3 over 60 s.
+
+| Game | Size | Seconds | Frames due | Run | Dropped | Pictures a second |
+|---|---|---|---|---|---|---|
+| spritecans | 1 | 10 | 606 | 68 | 538 | 3.4 |
+| spritecans | 2 | 10 | 660 | 20 | 640 | 0.9 |
+| spritecans | 3 | 60 | 3736 | 40 | 3696 | 0.3 |
+| spritecans | 4 | 10 | 784 | 6 | 778 | 0.2 |
+| nes15, still | 1 | 10 | 601 | 586 | 15 | still |
+| nes15, still | 2 | 10 | 601 | 539 | 62 | still |
+| nes15, still | 3 | 60 | 3605 | 3456 | 149 | still |
+| nes15, still | 4 | 10 | 601 | 339 | 262 | still |
+
+At size 1 without the menu bar lean-gtk copies the pixels, and a whole frame (emulator, conversion,
+toolkit) takes about 13 ms of the 16.6 ms. In every other case it computes each pixel with rational
+numbers (`DisplayList.sampleImage`, `Aff.mul`, `Aff.inv`; about 80% of the time is in the greatest
+common divisor of big numbers).
+
 ## 6. Milestones
 
 Each phase is one pull request to `main`. The W phases stack on each other, not on phase 6.
