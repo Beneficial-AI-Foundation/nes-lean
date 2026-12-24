@@ -12,6 +12,9 @@ They need no display and open no sound device: no test calls `GUI.Main.runWindow
 `main.sizes` runs `GUI.Main.program` on lean-gtk's runtime for several windows, the one its X11
 client uses, with a made-up X server around it: it says of each new window that it is on the screen,
 and throws away an answer to a window that is gone, as the client does.
+
+`main.mac` runs `GUI.Main.runMac`, lean-gtk's AppKit loop included, with a made-up `AppKit`. No Mac is
+needed.
 -/
 
 namespace GUITest.Main
@@ -86,10 +89,11 @@ def listing : Case where
     IO.FS.writeFile (dir / "ü – 日本.nes") "b"
     IO.FS.createDir (dir / "folder")
     unless System.Platform.isWindows do
-      -- A link to a file, a link to a folder, a broken link, a pipe, a name that is not UTF-8.
+      -- A link to a file, a link to a folder, a broken link, a pipe, a name that is not UTF-8
+      -- (macOS refuses that one, with the name in its message).
       let made ← IO.Process.output { cmd := "sh", cwd := dir, args := #["-c",
         "ln -s a.nes link.nes; ln -s folder link; ln -s nowhere broken; mkfifo pipe; \
-         touch \"$(printf 'bad\\377.nes')\" || true"] }
+         touch \"$(printf 'bad\\377.nes')\" 2>/dev/null || true"] }
       check s!"the files are made: {made.stderr}" (made.exitCode == 0)
     let entries ← GUI.Main.listFolder dir.toString
     unless System.Platform.isWindows do
@@ -267,6 +271,130 @@ def sizes : Case where
       ((model r).app.shell.game.map (·.session.nes.clkCpu) != ran)
     r ← send p r (.native (← window r) (.window .closeRequested))
     check s!"closing the window ends the program, found {r.exit}" (r.exit == some 0)
+
+/-! ## A window for each size on the Mac -/
+
+/-- A made-up AppKit, with a clock that only waiting moves. -/
+structure Desk where
+  now : Nat := 0
+  /-- Input records that wait. -/
+  records : List ByteArray := []
+  /-- Every window so far: width, height, title, and how many pictures it was given. -/
+  windows : Array (Nat × Nat × String × Nat) := #[]
+  /-- A window is open. -/
+  opened : Bool := false
+  /-- The picture in the window. -/
+  picture : ByteArray := .empty
+
+/-- An input record of lean-gtk's `lgtk_appkit.h`: `fields` are its first numbers. -/
+def record (fields : List UInt32) : ByteArray :=
+  let bytes := fields.foldl (init := ByteArray.empty) fun b n =>
+    (((b.push n.toUInt8).push (n >>> 8).toUInt8).push (n >>> 16).toUInt8).push (n >>> 24).toUInt8
+  bytes ++ ⟨.replicate (128 - bytes.size) 0⟩
+
+/-- The record of a window of this size in points, on a Retina screen. -/
+def geometry (width height : UInt32) : ByteArray :=
+  record [1, 0, 0, 0, 64 * width, 64 * height, 0, 0, 128]
+
+/-- The made-up AppKit. The user closes the fourth window after its third picture. -/
+def appKit (desk : IO.Ref Desk) : GUI.Main.AppKit where
+  now := return (← desk.get).now
+  openWindow w h title := do
+    check "one window at a time" (!(← desk.get).opened)
+    desk.modify fun d => { d with
+      opened := true, windows := d.windows.push (w.toNat, h.toNat, title, 0)
+      records := [geometry w h, record [2], record [5]] }
+  closeWindow := do
+    check "an open window is closed" (← desk.get).opened
+    desk.modify ({ · with opened := false, records := [] })
+  next ms := do
+    let d ← desk.get
+    match d.records with
+    | first :: rest => desk.set { d with records := rest }; return some first
+    | [] => desk.set { d with now := d.now + min (ms.toNat * 1000000) Pace.period }; return none
+  present w h pixels := do
+    let d ← desk.get
+    let some (width, height, title, pictures) := d.windows.back?
+      | throw (IO.userError "a picture without a window")
+    -- Only the start screen, whose window has no game in its title, uses the screen's own pixels.
+    let scale := if title == "LeanNES" then 2 else 1
+    check s!"{scale} pixels a point in \"{title}\", found {w} by {h} in {width} by {height}"
+      (w.toNat == scale * width && h.toNat == scale * height && pixels.size == 4 * w.toNat * h.toNat)
+    let close := d.windows.size == 4 && pictures == 2
+    desk.set { d with
+      picture := pixels, windows := d.windows.pop.push (width, height, title, pictures + 1)
+      records := d.records ++ if close then [record [4]] else [] }
+  readback _ _ _ := return (← desk.get).picture
+  service _ _ := throw (IO.userError "no service is asked for")
+  transfer _ _ _ _ _ := throw (IO.userError "no transfer is asked for")
+  publish _ _ := throw (IO.userError "no accessibility is asked for")
+
+/-- The app, with a user who changes between the sizes 1 and 2 every tenth of a second. -/
+def resizing (p : Program GUI.Main.Model App.Msg GUI.Main.Fx Files.Reply) :
+    Program GUI.Main.Model App.Msg GUI.Main.Fx Files.Reply :=
+  { p with subscriptions := fun m =>
+      let next := GUI.Menus.Action.size (3 - m.app.shell.size)
+      .every 100000000 (.menus (.choose next)) :: p.subscriptions m }
+
+/-- Row 1 on the Mac: each size, and each title, has its own window. The game goes on in the next
+window where it was: the sound of all windows together is that of `Play.frame`. On a Retina screen too
+a point is one pixel while a game runs; the start screen has two. Closing the window ends the program. -/
+def mac : Case where
+  name := "main.mac"
+  run := IO.FS.withTempDir fun dir => do
+    let sized := GUI.Main.onePixelAPoint (geometry 256 240)
+    let decoded ← get "geometry" (Mac.Event.decode .default sized)
+    check "a point is one pixel" (decoded.scale == some .one)
+    check "and the size stays" (decoded.raw == .window (.resized (GUI.Shell.windowSize 1)))
+    let key := record [14, 7, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 'x'.toNat.toUInt32]
+    check "another record stays" (GUI.Main.onePixelAPoint key == key)
+    let game := (dir / "test.nes").toString
+    IO.FS.writeBinFile game Frames.testProgram
+    let p := resizing (GUI.Main.program { backend := .mac, version := "1.2.3", game := some game })
+    let desk ← IO.mkRef {}
+    let sound ← IO.mkRef ByteArray.empty
+    let effect : GUI.Main.Fx → IO (Option Files.Reply) := fun
+      | .app (.shell (.pcm bytes)) => do sound.modify (· ++ bytes); return none
+      | .app fx => GUI.Main.perform fx
+      | .openLink _ => throw (IO.userError "a link is opened")
+    let stats ← GUI.Main.runMac (appKit desk) p (GUI.Main.windowKey ·.app) GUI.Main.restartClock
+      (GUI.Main.still ·.app) GUI.App.host effect (readBack := true)
+    let desk ← desk.get
+    let found := desk.windows.map fun (w, h, title, _) => (w, h, title)
+    let title := "LeanNES – test"
+    check s!"four windows, found {found}"
+      (found == #[(256, 240, "LeanNES"), (256, 240, title), (512, 480, title), (256, 240, title)])
+    let pictures := desk.windows.foldl (fun n (_, _, _, k) => n + k) 0
+    check s!"each picture is read back, found {repr stats}"
+      (stats == { frames := pictures, checked := pictures, code := 0 } && !desk.opened)
+    let mut session ← get "game" (Play.load Frames.testProgram)
+    let mut wanted := ByteArray.empty
+    let mut frames := 0
+    let sound ← sound.get
+    while wanted.size < sound.size do
+      session := Play.frame session 0
+      wanted := wanted ++ session.ds.out
+      frames := frames + 1
+    check s!"the game goes on, {frames} frames" (frames > 8 && wanted == sound)
+
+/-- Row 2: the waits of `GUI.Main.paced`. lean-gtk asks for the time to the next frame, rounded up, from the
+time it was told; the wait ends at that frame time, however late lean-gtk is, and never before it. -/
+def waits : Case where
+  name := "main.waits"
+  run := do
+    let period := Pace.period
+    let start := 1000 * period
+    check "the latest frame time" ([0, 1, period - 1].all (fun k => GUI.Main.frameTime (start + k) == start) &&
+      GUI.Main.frameTime (start + period) == start + period)
+    let ms := Mac.Loop.timeout start (some (start + period))
+    check s!"lean-gtk asks for 17 ms, found {ms}" (ms == 17)
+    for late in [0, 1, 500000, 5000000, 16000000, period - 1] do
+      let wait := (GUI.Main.waitFor start (start + late) ms).toNat * 1000000
+      check s!"a wait of {wait} ns, {late} ns late" (late + wait ≥ period && late + wait < period + 1000000)
+    check "no wait when the frame is due" (GUI.Main.waitFor start (start + period) ms == 0)
+    check "a short wait stays short" (GUI.Main.waitFor start (start + 1000) 2 == 2)
+    check "0 and no limit stay"
+      (GUI.Main.waitFor start start 0 == 0 && GUI.Main.waitFor start start 0xffffffff == 0xffffffff)
 
 /-! ## Links -/
 

@@ -11,7 +11,7 @@
 # Usage: SRC/scripts/fetch-lean-gtk.sh
 set -euo pipefail
 
-SHA="d7a0124b2ca5ddaecf51e04246b372fe40330182"
+SHA="61ee9b01cfccf9189694eec2d1f6b73b7f6e9986"
 URL="${LEAN_GTK_URL:-git@github.com:Beneficial-AI-Foundation/lean-gtk.git}"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

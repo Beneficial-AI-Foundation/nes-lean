@@ -13,6 +13,7 @@ import GUITest.App
 import GUITest.Frames
 import GUITest.Golden
 import GUITest.Main
+import GUITest.Mac
 import GUITest.Measure
 
 /-!
@@ -109,6 +110,16 @@ def registry : List Case := [
   Main.reading,
   Main.selftest,
   Main.sizes,
+  Main.mac,
+  Main.waits,
+  Mac.menu,
+  Mac.choose,
+  Mac.shortcut,
+  Mac.panel,
+  Mac.refused,
+  Mac.pace,
+  Mac.sharp,
+  Mac.ownership,
   Measure.options,
   Measure.arithmetic,
   Measure.toolkit,

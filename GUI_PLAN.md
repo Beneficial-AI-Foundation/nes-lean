@@ -179,6 +179,58 @@ toolkit) takes about 13 ms of the 16.6 ms. In every other case it computes each 
 numbers (`DisplayList.sampleImage`, `Aff.mul`, `Aff.inv`; about 80% of the time is in the greatest
 common divisor of big numbers).
 
+Measured again after lean-gtk's phase 16, at `61ee9b0`, on the development Mac (Apple M5 Max, macOS
+27.2), 22 December 2026, other programs running (1-minute load 7 to 9). **Condition 1 holds on macOS. Condition 2
+is not shown yet, and on X11, where the menu bar is in the window, condition 1 still fails.**
+
+Condition 1, `leannes --measure-toolkit` with spritecans, median of 10. The emulator takes about 10 ms a
+frame here and the conversion of its picture 0.6 ms.
+
+| Size | With the menu bar in the window | Without it (as on macOS) | Gate |
+|---|---|---|---|
+| 1 | 36 ms | 3.5 ms | |
+| 2 | 106 ms | 1.2 ms | |
+| 3 | 223 ms | 0.32 ms | 2 ms |
+| 4 | 393 ms | 1.6 ms | |
+
+Condition 2, `leannes --measure` in a native window, spritecans, no sound device, 8 s only:
+
+| Size | Frames due | Run | Dropped | Pictures a second |
+|---|---|---|---|---|
+| 1 | 481 | 481 | 0 | 53.3 |
+| 2 | 481 | 481 | 0 | 53.7 |
+| 3 | 481 | 481 | 0 | 53.8 |
+| 4 | 481 | 480 | 1 | 51.3 |
+
+The gate asks for 60 s and 60.0988 pictures a second within 1%: the picture rate is too low, and there
+is no valid run of 60 s yet (task W4.7).
+
+Measured again after task W4.10, at the same pin and on the same Mac, 22 December 2026, 1-minute load
+4 to 10, other programs running (task W4.7). **Conditions 1 and 2 hold on macOS**, measured without a sound
+device. Condition 3 is open (rows 7 and 13). X11, with the menu bar in the window, still fails condition 1.
+
+Condition 1, `leannes --measure-toolkit`, median of 10. The emulator takes 8.3 ms a frame and the conversion of
+its picture 0.5 ms. A running game is drawn with one pixel a point.
+
+| Game | Size | With the menu bar in the window | Without it (as on macOS) | Gate |
+|---|---|---|---|---|
+| spritecans | 1 | 29 ms | 2.8 ms | |
+| spritecans | 2 | 92 ms | 0.92 ms | |
+| spritecans | 3 | 184 ms | 0.22 ms | 2 ms |
+| nes15, with buttons pressed | 3 | 188 ms | 0.23 ms | 2 ms |
+| spritecans | 4 | 327 ms | 1.3 ms | |
+
+Condition 2, `leannes --measure` in a native window with the menu bar and the panel's service. The rate counts the
+pictures handed to macOS; when they reach the glass is not measured. It includes about 0.2 s of loading.
+
+| Game | Size | Seconds | Frames due | Run | Dropped | Pictures a second | Longest gap |
+|---|---|---|---|---|---|---|---|
+| spritecans | 1 | 8 | 481 | 481 | 0 | 59.4 | 22 ms |
+| spritecans | 2 | 8 | 481 | 481 | 0 | 59.3 | 19 ms |
+| spritecans | 3 | 60 | 3606 | 3606 | 0 | 59.98 | 20 ms |
+| nes15 | 3 | 60 | 3606 | 3607 | 0 | 59.98 | 21 ms |
+| spritecans | 4 | 8 | 481 | 481 | 0 | 59.1 | 19 ms |
+
 ## 6. Milestones
 
 Each phase is one pull request to `main`. The W phases stack on each other, not on phase 6.

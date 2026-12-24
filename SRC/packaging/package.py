@@ -9,6 +9,11 @@ LEAN is the Lean toolchain, TCLTK an install of Tcl/Tk 9.0.4 with its licence te
 macOS also needs --compat: libgmp.a and libuv.a for macOS 14, with licence texts in licenses/.
 Windows also needs --sysroot: the MSYS2 CLANG64 folder with the C headers and windres.
 
+    python3 SRC/packaging/package.py --gui lean-gtk --toolchain LEAN --out FILE
+
+makes the app with the window of SRC/GUI on lean-gtk, without Tcl/Tk (macOS only so far; not the release). It
+needs deps/lean-gtk (SRC/scripts/fetch-lean-gtk.sh) and Apple's Command Line Tools.
+
 The same inputs give the same bytes: sorted names, one time for all files (SOURCE_DATE_EPOCH), no build paths.
 No game is built in or shipped. The test at the end runs a small test program that this script writes
 (it fills the screen with one colour and plays one tone), through the app and through nes, and compares them.
@@ -32,6 +37,7 @@ ROOT = Path(__file__).resolve().parents[2]
 LEAN = ROOT / "SRC" / "LEAN"
 NATIVE = ROOT / "SRC" / "NATIVE"
 GUI = ROOT / "SRC" / "GUI"
+LEAN_GTK = ROOT / "deps" / "lean-gtk"
 BUILD = ROOT / "build"
 SYSTEM = {"darwin": "macos", "win32": "windows"}.get(sys.platform, "linux")
 EXE = ".exe" if SYSTEM == "windows" else ""
@@ -39,6 +45,17 @@ EXE = ".exe" if SYSTEM == "windows" else ""
 WINDOWS_LIBRARIES = {name + ".dll" for name in """kernel32 user32 gdi32 advapi32 shell32 ole32 oleaut32 comdlg32
     comctl32 imm32 netapi32 userenv ws2_32 psapi iphlpapi dbghelp crypt32 bcrypt ucrtbase icu uxtheme
     version""".split()} | {"winspool.drv"}
+
+# What is in the lean-gtk app and is not ours or Lean's: lean-gtk, the six fonts it embeds, and what the tables
+# compiled into it are made from. The name in the app, and the text below deps/lean-gtk.
+LEAN_GTK_LICENSES = {
+    "lean-gtk-LICENSE.txt": "LICENSE",
+    "Inter-font-OFL.txt": "assets/fonts/Inter-OFL.txt",
+    "JetBrainsMono-font-OFL.txt": "assets/fonts/JetBrainsMono-OFL.txt",
+    "Lucide-icons-LICENSE.txt": "assets/icons/LICENSE",
+    "Unicode-data-LICENSE.txt": "assets/unicode/LICENSE",
+    "X11-keysyms-LICENSE.txt": "assets/x11/LICENSE",
+    "libX11-Compose-COPYING.txt": "assets/compose/COPYING"}
 
 
 def run(*command, **options):
@@ -97,6 +114,36 @@ def check_proofs(toolchain):
     run(sys.executable, ROOT / "SRC/packaging/check_axioms.py", ROOT / "specs.csv", "NesProofs", "PROOF.NesProofs",
         cwd=LEAN, env=environment)
     run(lake, "test", cwd=LEAN, env=environment)
+
+
+def prepare_lean_gtk():
+    """Before the long checks: what the lean-gtk app needs, and nes for macOS 14, which macos/release.sh sees to
+    for the Tcl/Tk app."""
+    if SYSTEM != "macos":
+        sys.exit("--gui lean-gtk: only on macOS so far")
+    missing = [text for text in ("c/macos/lgtk_appkit.m", *LEAN_GTK_LICENSES.values())
+               if not (LEAN_GTK / text).is_file()]
+    if missing:
+        sys.exit(f"--gui lean-gtk: deps/lean-gtk is missing or not complete (no {missing[0]}); "
+                 "run bash SRC/scripts/fetch-lean-gtk.sh")
+    os.environ["MACOSX_DEPLOYMENT_TARGET"] = "14.0"
+    # Lake does not see that the target has changed: it keeps a nes linked for another macOS.
+    nes = LEAN / ".lake/build/bin/nes"
+    if nes.exists() and "minos 14.0" not in output("/usr/bin/otool", "-l", nes):
+        nes.unlink()
+
+
+def build_lean_gtk(options, program):
+    """The window on lean-gtk, by the script of SRC/GUI that also builds it for developers. The script checks the
+    program's signature, which codesign refuses for a program inside an app that is not signed yet."""
+    built = BUILD / "leannes-mac"
+    run("/bin/bash", GUI / "macos-build.sh", built,
+        env=dict(os.environ, PATH=str(options.toolchain / "bin") + os.pathsep + os.environ["PATH"]))
+    # lean-gtk compiles one C file that puts the path of lean.h, in the toolchain's folder, into the program. It is
+    # written as lean/lean.h, with zeros up to the old length. The app is signed after this.
+    path = str(options.toolchain / "include/lean/lean.h").encode()
+    built.write_bytes(built.read_bytes().replace(path, b"lean/lean.h".ljust(len(path), b"\0")))
+    shutil.move(built, program)
 
 
 def lean_sources():
@@ -196,11 +243,17 @@ def copy_licenses(options, folder):
     folder.mkdir(parents=True)
     shutil.copy(ROOT / "LICENSE", folder / "LeanNES-LICENSE.txt")
     shutil.copy(options.toolchain / "LICENSE", folder / "Lean-LICENSE.txt")
-    # Also covers GMP, libuv and the other libraries that come with Lean.
+    # Also covers GMP and other libraries that come with Lean, but does not name libuv.
     shutil.copy(options.toolchain / "LICENSES", folder / "Lean-libraries-LICENSES.txt")
-    texts = sorted((options.tcltk / "licenses").iterdir())
-    if SYSTEM == "macos":
-        texts += sorted((options.compat / "licenses").iterdir())
+    if options.gui == "lean-gtk":
+        for name, text in LEAN_GTK_LICENSES.items():
+            shutil.copy(LEAN_GTK / text, folder / name)
+        # This app has Lean's own libuv in it.
+        texts = sorted((ROOT / "SRC/packaging/macos/licenses").glob("*.txt"))
+    else:
+        texts = sorted((options.tcltk / "licenses").iterdir())
+        if SYSTEM == "macos":
+            texts += sorted((options.compat / "licenses").iterdir())
     if SYSTEM == "windows":
         texts += sorted(p for p in (options.sysroot / "share/licenses/crt").iterdir() if p.is_file())
     for text in texts:
@@ -265,38 +318,57 @@ def stage_windows(options, number):
 
 
 def stage_macos(options, number):
+    """LeanNES.app, with either window."""
+    lean_gtk = options.gui == "lean-gtk"
     tree = BUILD / "LeanNES.app"
     contents = tree / "Contents"
-    for folder in ("MacOS", "Frameworks", "Resources"):
+    for folder in ("MacOS", "Resources"):
         (contents / folder).mkdir(parents=True)
-    compile_program(options, contents / "MacOS/LeanNES")
+    libraries = []
+    if lean_gtk:
+        build_lean_gtk(options, contents / "MacOS/LeanNES")
+    else:
+        compile_program(options, contents / "MacOS/LeanNES")
+        (contents / "Frameworks").mkdir()
+        for name in ("libtcl9.0.dylib", "libtcl9tk9.0.dylib"):
+            libraries.append(Path(shutil.copy(options.tcltk / "lib" / name, contents / "Frameworks")))
+        copy_resources(options, contents / "Resources")
     nes = copy_command_line(contents / "MacOS")
-    for name in ("libtcl9.0.dylib", "libtcl9tk9.0.dylib"):
-        shutil.copy(options.tcltk / "lib" / name, contents / "Frameworks")
-    copy_resources(options, contents / "Resources")
     copy_licenses(options, contents / "Resources/Licenses")
     shutil.copy(ROOT / "assets/icon/leannes.icns", contents / "Resources")
-    shutil.copy(ROOT / "SRC/packaging/macos/README.txt", contents / "Resources/README.txt")
+    readme = "README-lean-gtk.txt" if lean_gtk else "README.txt"
+    shutil.copy(ROOT / "SRC/packaging/macos" / readme, contents / "Resources/README.txt")
+    if lean_gtk:
+        # The app does not claim .nes files: lean-gtk has no open-file event yet (Q25 in PROGRESS.md), and macOS
+        # answers a game dropped on the icon with an error box. LSUIElement: lean-gtk's main ends the program when
+        # macOS refuses to make it a normal app, which macOS does for one that is a normal app already. So it is
+        # started as an app without a Dock icon, and lean-gtk makes it a normal one at once.
+        special = {"LSUIElement": True}
+    else:
+        special = {"CFBundleDocumentTypes": [{"CFBundleTypeExtensions": ["nes"], "CFBundleTypeName": "NES game file",
+                                              "CFBundleTypeRole": "Viewer", "LSHandlerRank": "Alternate"}]}
     with (contents / "Info.plist").open("wb") as file:
         plistlib.dump({
             "CFBundleDevelopmentRegion": "en", "CFBundleDisplayName": "LeanNES", "CFBundleExecutable": "LeanNES",
             "CFBundleIconFile": "leannes.icns", "CFBundleIdentifier": "org.baif.leannes",
             "CFBundleInfoDictionaryVersion": "6.0", "CFBundleName": "LeanNES", "CFBundlePackageType": "APPL",
             "CFBundleShortVersionString": number, "CFBundleVersion": number,
-            "CFBundleDocumentTypes": [{"CFBundleTypeExtensions": ["nes"], "CFBundleTypeName": "NES game file",
-                                       "CFBundleTypeRole": "Viewer", "LSHandlerRank": "Alternate"}],
+            **special,
             "LSApplicationCategoryType": "public.app-category.games", "LSMinimumSystemVersion": "14.0",
             "NSHighResolutionCapable": True,
             "NSHumanReadableCopyright": "MIT licence. (c) 2026 Beneficial AI Foundation."}, file)
-    for path in [*sorted((contents / "Frameworks").iterdir()), nes, tree]:
+    for path in [*libraries, nes, tree]:
         run("/usr/bin/codesign", "--force", "--sign", "-", path)
     run("/usr/bin/codesign", "--verify", "--deep", "--strict", tree)
+    known = r"\s*(/usr/lib/|/System/Library/)" if lean_gtk else r"\s*(@rpath/libtcl9|/usr/lib/|/System/Library/)"
     for program in (contents / "MacOS/LeanNES", nes):
-        libraries = output("/usr/bin/otool", "-L", program).splitlines()[1:]
-        if any(not re.match(r"\s*(@rpath/libtcl9|/usr/lib/|/System/Library/)", line) for line in libraries):
-            sys.exit(f"{program.name} asks for libraries that are not in the app:\n" + "\n".join(libraries))
+        asked = output("/usr/bin/otool", "-L", program).splitlines()[1:]
+        if any(not re.match(known, line) for line in asked):
+            sys.exit(f"{program.name} asks for libraries that are not in the app:\n" + "\n".join(asked))
         if "minos 14.0" not in output("/usr/bin/otool", "-l", program):
             sys.exit(f"{program.name} does not target macOS 14.0")
+        if lean_gtk and str(Path.home()).encode() in program.read_bytes():
+            sys.exit(f"{program.name} names the home folder of whoever builds it")
     return tree, contents / "MacOS/LeanNES", nes
 
 
@@ -391,11 +463,20 @@ def pack_zip(tree, archive, when):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for name in ("toolchain", "tcltk", "out"):
+    parser.add_argument("--gui", choices=("tcltk", "lean-gtk"), default="tcltk")
+    for name in ("toolchain", "out"):
         parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--tcltk", type=Path)
     parser.add_argument("--compat", type=Path)
     parser.add_argument("--sysroot", type=Path)
     options = parser.parse_args()
+    if options.gui == "tcltk" and not options.tcltk:
+        parser.error("the following arguments are required: --tcltk")
+    if options.gui == "lean-gtk":
+        for name in ("tcltk", "compat", "sysroot"):
+            if getattr(options, name):
+                parser.error(f"--{name} is not used with --gui lean-gtk")
+        prepare_lean_gtk()
     for name in ("toolchain", "tcltk", "out", "compat", "sysroot"):
         if getattr(options, name):
             setattr(options, name, getattr(options, name).resolve())
