@@ -65,7 +65,7 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
 | W4 | `phase-W4-gui-macos` | `phase-W3-gui-linux` | [#44](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/44) | merged (2026-12-24) |
 | W5.6 | `phase-W5-sound` | `phase-W4-gui-macos` | [#45](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/45) | merged (2026-12-24) |
 | W5.7 | `phase-W5-lean-gtk-1.0` | `phase-W5-sound` | [#46](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/46) | merged (2026-12-24) |
-| W5 | `phase-W5-release-macos` | `origin/main` (`4864172`) | — | none |
+| W5 | `phase-W5-release-macos` | `origin/main` (`4864172`) | [#48](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/48) | ready (2026-12-24; macOS; Linux waits, Q40) |
 
 States: none · draft · awaiting-ci · ready (<date>) · changes-requested · merged · closed.
 
