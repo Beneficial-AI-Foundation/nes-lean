@@ -36,7 +36,7 @@ unpack() {  # name, file, sha256
     echo "$3  $path" | shasum -a 256 -c -
     mkdir -p "$work/$1"; tar -xf "$path" -C "$work/$1" --strip-components=1
 }
-unpack lean-gtk lean-gtk-4943f09.tar fc3495719c1c7225173eac0fd00957216141b43c86b9bf1f7fb40a4b7f355a4d
+unpack lean-gtk lean-gtk-cbd1e9e.tar 5a4089dd862b56a677132d6f74d50f63af4e47be1c93f13e0d08296bfa4c8dbe
 unpack gmp gmp-6.3.0.tar.xz a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898
 unpack libuv libuv-v1.53.0-dist.tar.gz 21425fa398be98b51181a1885df31428092d5435c4373a396351e427322e5f1b
 
