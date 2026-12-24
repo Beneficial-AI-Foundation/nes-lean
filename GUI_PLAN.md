@@ -234,6 +234,54 @@ pictures handed to macOS; when they reach the glass is not measured. It includes
 | nes15 | 3 | 60 | 3606 | 3607 | 0 | 59.98 | 21 ms |
 | spritecans | 4 | 8 | 481 | 481 | 0 | 59.1 | 19 ms |
 
+Measured again at lean-gtk's 1.0.0-rc1, `4943f09` (its PR #23), on the same Mac, 24 December 2026, 1-minute
+load 4, other programs running, spritecans (task W5.7). **Conditions 1 and 2 hold on macOS, and condition 1 now
+also holds with the menu bar in the window, the layout of X11.** That was measured on the Mac without a
+display: Linux itself, with a real X server, is not measured at this pin.
+
+Condition 1, median of 10. The emulator takes 8.3 ms a frame and the conversion of its picture 0.5 ms.
+
+| Size | With the menu bar in the window | Without it (as on macOS) | Gate |
+|---|---|---|---|
+| 1 | 0.71 ms | 0.12 ms | |
+| 2 | 1.15 ms | 0.99 ms | |
+| 3 | 1.77 ms | 0.19 ms | 2 ms |
+| 4 | 2.68 ms | 1.43 ms | |
+
+Condition 2, in a native window at size 3 for 60 s, no sound device: 3606 frames due, 3606 run, 0 dropped,
+60.096 pictures a second, longest gap between frame messages 18.9 ms.
+
+On Linux at the same pin, in CI (GitHub's `ubuntu-24.04`, x86-64, 4 shared cores, Xvfb), 24 December 2026,
+spritecans, menu bar in the window, no sound device, two runs on different machines of that kind. **Condition 3's
+comparison holds there; conditions 1 and 2 do not.** A shared machine without a screen is not the release
+machine that the gate names, so this does not decide the gate.
+
+| | First run | Second run | Gate |
+|---|---|---|---|
+| Toolkit time for a changed frame at size 3 | 3.96 ms | 3.29 ms | 2 ms |
+| The emulator's own time for a frame | 15.1 ms | 11.8 ms | |
+| Size 3 for 15 s: frames dropped of those due | 99 of 902 | 0 of 902 | 0 |
+| Size 3: pictures a second | 26.3 | 53.2 | 60.1 |
+
+At `d7a0124` size 3 took 2.6 s for one changed frame on Linux. Most of a frame there is now the emulator.
+
+### Wayland (task W3.5)
+
+LeanNES on Linux stays an X11 program; a Wayland desktop shows it through XWayland, like any other X11
+program. lean-gtk has a Wayland driver (`LeanGtk.Driver.Wayland`), but at `4943f09`, by its source and its
+`docs/safety.md`, it lacks what rows 1, 5, 9 and 13 of section 4 need:
+
+* No title bar or window buttons: it does not ask the desktop for them, and the app would have to draw its own.
+* One window whose size the desktop decides: no fixed sizes 1 to 4, and no window with another key.
+* The title and the application's name are given once, when the window opens.
+* It has not been used on a daily desktop, only against a compositor without a screen.
+
+When these exist, the app would choose Wayland when `WAYLAND_DISPLAY` is set; `GUI.Pad` already has the key codes.
+
+To check by hand on a real Linux desktop, under X11 and under XWayland: the title bar and the icon, that the
+window cannot be resized, that keys work at once after each change of size, that a held arrow key does not
+stutter, that a link opens the browser, and the sound.
+
 ## 6. Milestones
 
 Each phase is one pull request to `main`. The W phases stack on each other, not on phase 6.

@@ -70,6 +70,115 @@ jobs:
           test: true
           use-github-cache: true
 
+  # The LeanNES window on lean-gtk on Linux (GUI_PLAN.md, tasks W1.5, W3.2 and W3.4): the tests without a
+  # display, then the programs on a private X server (Xvfb) and a private sound server.
+  linux-gui:
+    name: Linux window (SRC/GUI)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      # The script's default address is SSH, which needs a key. lean-gtk is public.
+      LEAN_GTK_URL: https://github.com/Beneficial-AI-Foundation/lean-gtk.git
+      ELAN_INIT_REF: 3cc76985a1becb3c03cd65c1c5007e6f186ae474 # elan v4.4.0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Root lean-toolchain matches SRC/GUI/lean-toolchain
+        run: diff lean-toolchain SRC/GUI/lean-toolchain
+
+      - name: Install elan v4.4.0
+        run: |
+          curl -sSfL "https://raw.githubusercontent.com/leanprover/elan/${ELAN_INIT_REF}/elan-init.sh" -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      # What Lake built of the emulator, the window and lean-gtk. Lake checks it by content.
+      - name: Cache Lake builds
+        uses: actions/cache@v4
+        with:
+          path: |
+            SRC/LEAN/.lake
+            SRC/GUI/.lake
+            deps/lean-gtk
+          key: gui-ubuntu-24.04-${{ hashFiles('lean-toolchain', 'SRC/scripts/fetch-lean-gtk.sh') }}-${{ hashFiles('SRC/LEAN/CODE/**/*.lean', 'SRC/LEAN/lakefile.lean', 'SRC/GUI/**/*.lean', 'SRC/GUI/c/**') }}
+          restore-keys: |
+            gui-ubuntu-24.04-${{ hashFiles('lean-toolchain', 'SRC/scripts/fetch-lean-gtk.sh') }}-
+
+      - name: Fetch lean-gtk, the test ROMs and the tools of the checks
+        run: |
+          bash SRC/scripts/fetch-lean-gtk.sh
+          bash SRC/scripts/fetch-testdata.sh --no-harte
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends \
+            xvfb xauth xdotool x11-utils imagemagick strace pulseaudio
+
+      - name: Build
+        run: |
+          (cd SRC/GUI && lake build)
+          (cd SRC/LEAN && lake build nes)
+
+      - name: Tests without a display
+        timeout-minutes: 15
+        run: cd SRC/GUI && lake exe gui-tests
+
+      - name: The same pictures as the command-line emulator
+        run: bash SRC/scripts/selftest-compare.sh SRC/GUI/.lake/build/bin/leannes SRC/LEAN/.lake/build/bin/nes
+
+      - name: Windows on a private X server
+        timeout-minutes: 5
+        env:
+          SHOTS: ${{ runner.temp }}/shots
+        run: |
+          bash SRC/GUI/scripts/x11-hello.sh
+          bash SRC/scripts/x11-leannes.sh
+
+      - name: Keep the screen of a failed check
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: x11-screen
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
+
+      # Each of the next checks runs whatever the one before it said.
+      - name: Sound on a private sound server
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: bash SRC/GUI/scripts/pulse-tone.sh
+
+      # Gate condition 3 of GUI_PLAN.md section 5. Builds the released Tcl/Tk app with its release script, so it
+      # runs only when this workflow is started by hand. The script checks the two archives.
+      - name: The same pictures and sound as the Tcl/Tk app
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' }}
+        timeout-minutes: 40
+        run: |
+          sudo apt-get install -y -q --no-install-recommends libx11-dev libxft-dev
+          mkdir "$RUNNER_TEMP/deps"
+          for file in tcl9.0.4-src.tar.gz tk9.0.4-src.tar.gz; do
+            curl -sSfL "https://downloads.sourceforge.net/project/tcl/Tcl/9.0.4/$file" -o "$RUNNER_TEMP/deps/$file"
+          done
+          cp SRC/GUI/.lake/build/bin/leannes "$RUNNER_TEMP/leannes-gtk"
+          WORK="$RUNNER_TEMP/work" bash SRC/packaging/linux/build-release.sh \
+            "$(cd SRC/LEAN && lean --print-prefix)" "$RUNNER_TEMP/deps" "$RUNNER_TEMP/release.tar.gz"
+          bash SRC/scripts/selftest-compare.sh "$RUNNER_TEMP/leannes-gtk" build/LeanNES/bin/nes build/LeanNES/bin/leannes
+
+      # For the log only: a shared machine without a screen says little about a real one.
+      - name: Speed (GUI_PLAN.md section 5; decides nothing here)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          nproc; uptime
+          game=SRC/LEAN/testdata/nes-test-roms/spritecans-2011/spritecans.nes
+          SRC/GUI/.lake/build/bin/leannes --measure-toolkit "$game" 3
+          for size in 1 3; do
+            xvfb-run -a -s "-screen 0 1280x1024x24" SRC/GUI/.lake/build/bin/leannes --measure "$game" $size 15
+          done
+
   # The LeanNES window on lean-gtk (GUI_PLAN.md, task W4.4): the tests without a display, and the
   # program in native windows on the runner's own desktop.
   macos-gui:

@@ -578,4 +578,15 @@ def ownership : Case where
     check "the buffers of a shared session move"
       (compare (← look kept) (← look next) == (true, true))
 
+/-- Row 7: the keys that `SRC/scripts/x11-leannes.sh` presses on a real display. After Ctrl+O Tab goes to the
+scroll area, "Up", the list, and then through the files, here "bad.nes" and "test.nes"; from the
+last file it goes to "Cancel" and "Open". -/
+def chooserKeys : Case where
+  name := "app.chooserKeys"
+  run := do
+    let r ← tap (← launch) (.character 'o') { control := true }
+    let keys := List.replicate 5 LogicalKey.tab ++ [.enter, .tab, .tab, .enter]
+    let r ← keys.foldlM (fun r k => tap r k) r
+    check s!"the game runs, found \"{r.model.shell.title}\"" (r.model.shell.title == "LeanNES – test")
+
 end GUITest.App

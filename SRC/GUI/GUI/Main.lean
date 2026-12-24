@@ -51,7 +51,9 @@ lean-gtk that a point is one pixel (`onePixelAPoint`), as `runX11` does, and mac
 `GUI.MacRun` has it make each pixel a square of screen pixels. While nothing moves (`still`: the start
 screen, a paused game) the window is drawn once with the screen's own pixels, so that the text is sharp.
 
-`paced` keeps lean-gtk's loop to 60.0988 frame messages a second.
+lean-gtk puts the frame messages on multiples of `Host.Config.interval`, here `Pace.period`, however late a
+wait ends: 60.0988 in a second. Its pictures go to the window through surfaces shared with macOS
+(`AppKit.surfaces`), of which it writes only the rows that changed.
 
 This module declares none of the native functions, which only the Mac program is linked with: they
 come in as an `AppKit`. So the tests can run `runMac` with a made-up one. The native menu bar and the
@@ -390,12 +392,18 @@ def runX11 {σ μ ε ρ : Type} (p : Program σ μ ε ρ) (icons : Array Image)
     checkedWrite := Driver.Posix.Socket.writeChecked
     poll := Driver.Posix.Socket.poll
     pair := Driver.Posix.Socket.pollPair
+    wait := Driver.Posix.Socket.wait
+    waitPair := Driver.Posix.Socket.waitPair
     close := Driver.Posix.Socket.close
     peer := fun _ _ => throw (.userError "no second connection")
     jobs := Driver.jobOps effect
     get := jobs.get
     save := jobs.set
-    drive := fun initial step => Driver.drive initial step }
+    drive := fun initial step => Driver.drive initial step
+    -- As lean-gtk's own driver: pictures go through memory shared with a local X server.
+    reserve := if System.Platform.isOSX then none else some fun size => do
+      let segment ← Driver.Shm.Segment.create size
+      return { fill := segment.write, attach := fun socket packet => socket.attach segment packet } }
   let cfg : X11.Backend.Config μ .default := {
     -- The size is only for a window that does not say its own.
     startup := { title := "", size := ⟨256, 264⟩, screen, icons, scale := some .one, xsettings := true }
@@ -404,7 +412,7 @@ def runX11 {σ μ ε ρ : Type} (p : Program σ μ ε ρ) (icons : Array Image)
     host, applicationName := "LeanNES" }
   try
     Driver.Posix.withSocket number fun socket =>
-      Driver.XHost.run ops socket p cfg name token .ordinary none .display
+      Driver.XHost.run ops socket p cfg name token .ordinary none .display (sharedMemory := true)
   finally (← jobs.get).cleanup ops.jobs
 
 /-! ## The Mac -/
@@ -417,13 +425,26 @@ structure AppKit where
   closeWindow : IO Unit
   /-- Wait at most so many milliseconds for an input record. -/
   next : UInt32 → IO (Option ByteArray)
-  /-- Show a picture of this width and height, in RGBA. -/
+  /-- Show a picture of this width and height, in RGBA. With `surfaces` only when those fail. -/
   present : UInt32 → UInt32 → ByteArray → IO Unit
-  /-- The picture that the window holds, of this width and height, at most so many bytes. -/
+  /-- The picture that the window holds, of this width and height, at most so many bytes: RGBA from
+  `present`, BGRA from a surface. -/
   readback : UInt32 → UInt32 → UInt32 → IO ByteArray
   service : UInt64 → Mac.Service.Rows → IO Unit
   transfer : UInt32 → UInt64 → UInt64 → ByteArray → UInt32 → IO ByteArray
   publish : UInt64 → Mac.Ax.Rows → IO Unit
+  /-- Memory shared with the window server, in which pictures are shown without a copy of the whole. -/
+  surfaces : Option (Mac.Surfaces.Ops IO) := none
+
+/-- `kit`, with `seen` called after each picture that was shown; it is told whether that was a surface. -/
+def AppKit.watched (kit : AppKit) (seen : Bool → IO Unit) : AppKit :=
+  { kit with
+    present := fun w h pixels => do kit.present w h pixels; seen false
+    surfaces := kit.surfaces.map fun ops => { ops with
+      assign := fun slot => do
+        let code ← ops.assign slot
+        if code == 0 then seen true
+        return code } }
 
 /-- Whether an input record of lean-gtk's `c/macos/lgtk_appkit.h` tells the window's size: tag 1. -/
 def isSize (record : ByteArray) : Bool :=
@@ -435,34 +456,6 @@ def onePixelAPoint (record : ByteArray) : ByteArray :=
   if isSize record then
     record.extract 0 32 ++ ⟨#[64, 0, 0, 0]⟩ ++ record.extract 36 128
   else record
-
-/-- The latest frame time that is not after `time`: frames of the game are due at the whole multiples of
-`Pace.period`. -/
-def frameTime (time : Nat) : Nat := time / Pace.period * Pace.period
-
-/-- How long to wait, in whole milliseconds, when lean-gtk was last told the time `told`, it is `now`,
-and lean-gtk asks for a wait of at most `ms`. lean-gtk rounds its wait up, so what it waits for is due
-after `told + (ms - 1)` milliseconds; it can see that only at the next frame time from there on, and
-that is the time to wake it. 0 means not to wait, and the greatest number means no limit; both stay. -/
-def waitFor (told now : Nat) (ms : UInt32) : UInt32 :=
-  if ms == 0 || ms == 0xffffffff then ms else
-    let due := frameTime (told + (ms.toNat - 1) * 1000000 + Pace.period)
-    min ms ((due - now + 999999) / 1000000).toUInt32
-
-/-- Give lean-gtk a clock that stands at the latest frame time. It counts the interval to the next
-frame message from the time at which it noticed the last one. With an exact clock every delay (a wait
-rounded up to a millisecond, a thread that wakes late) is therefore added to the period: about 50
-messages come in a second instead of 60, and every few messages have to run two frames. With this clock
-the messages keep to the frame times, and a late one takes nothing from the next. The time told is the
-real one, at most one frame old and never ahead: after a stall it has moved on by as many frames as have passed. -/
-def paced (kit : AppKit) : IO AppKit := do
-  let told ← IO.mkRef 0
-  return { kit with
-    now := do
-      let time := frameTime (← kit.now)
-      told.set time
-      return time
-    next := fun ms => do kit.next (waitFor (← told.get) (← kit.now) ms) }
 
 /-- Whether the picture stands still, so that there is time to draw it with the screen's own pixels: no game
 is loaded, or it is paused. -/
@@ -555,10 +548,12 @@ def runMac {σ μ ε ρ : Type} (kit : AppKit) (p : Program σ μ ε ρ)
     let first ← Driver.checked (Mac.Loop.start (inOneWindow p key still start) cfg .ordinary services)
     let stats ← Driver.drive first
       (fun s => do Driver.checked (← Mac.Loop.perform ops s (some (Mac.Service.send kit.service))
-        (some (Mac.Service.transfer kit.transfer)) (some kit.publish)))
+        (some (Mac.Service.transfer kit.transfer)) (some kit.publish) kit.surfaces))
       (Mac.Loop.cleanup ops)
     total := { frames := total.frames + stats.frames, checked := total.checked + stats.checked
-               code := stats.code }
+               code := stats.code
+               surfaces := total.surfaces + stats.surfaces, reused := total.reused + stats.reused
+               refused := total.refused + stats.refused, refusal := total.refusal <|> stats.refusal }
     match ← left.swap none with
     | none => break
     | some model => start := (moved model, [])

@@ -41,6 +41,12 @@ open LeanGtk
 @[extern "lgtk_mac_lean_present"]
 private opaque present (w h : UInt32) (pixels : @& ByteArray) : IO Unit
 @[extern "lgtk_mac_lean_readback"] private opaque readback (w h budget : UInt32) : IO ByteArray
+@[extern "lgtk_mac_lean_surface_busy"] private opaque surfacesInUse : IO UInt32
+@[extern "lgtk_mac_lean_surface_create"] private opaque createSurface (slot w h : UInt32) : IO UInt32
+@[extern "lgtk_mac_lean_surface_write"]
+private opaque writeSurface (slot row : UInt32) (rows : @& ByteArray) : IO UInt32
+@[extern "lgtk_mac_lean_surface_show"] private opaque showSurface (slot : UInt32) : IO UInt32
+@[extern "lgtk_mac_lean_surface_clear"] private opaque clearSurfaces : IO Unit
 @[extern "lgtk_mac_lean_service"]
 private opaque service (revision : UInt64) (rows : @& Mac.Service.Rows) : IO Unit
 @[extern "lgtk_mac_lean_transfer"]
@@ -61,7 +67,10 @@ def appKit : Main.AppKit := {
   openWindow := fun w h title => do
     interactive
     openWindow w h title
-    discard setPicture }
+    discard setPicture
+  surfaces := some {
+    inUse := surfacesInUse, create := createSurface, write := writeSurface, assign := showSurface
+    clear := clearSurfaces } }
 
 /-- What the app is started with. -/
 def settings (game : Option String) (soundDevice : Bool) : IO App.Settings :=
@@ -89,10 +98,9 @@ def measureApp (game : String) (size seconds : Nat) : IO Measure.Summary := do
   let started ← IO.mkRef []
   -- The times of the first and the latest picture.
   let shown : IO.Ref (Option (Nat × Nat)) ← IO.mkRef none
-  let kit := { appKit with present := fun w h pixels => do
-    appKit.present w h pixels
+  let kit := appKit.watched fun _ => do
     let time ← IO.monoNanosNow
-    shown.modify fun times => some ((times.elim time (·.1)), time) }
+    shown.modify fun times => some ((times.elim time (·.1)), time)
   let p := Mac.program (Measure.sized (Main.program settings) size)
   let stats ← Main.runMac (← Mac.adapted kit) (Measure.program p (·.main.app))
     (Main.windowKey ·.main.main.app) (fun ⟨main, tally⟩ => ⟨Mac.moved main, tally⟩)
@@ -114,8 +122,11 @@ structure Seen where
   title : String
   /-- Its picture is enlarged in squares. -/
   squares : Bool
-  /-- Pictures shown, and the last one as it was read back, with its size. -/
+  /-- Pictures shown, how many of them through a surface, and whether the last one was. -/
   pictures : Nat := 0
+  surfaces : Nat := 0
+  surface : Bool := false
+  /-- The last picture as it was read back, with its size: BGRA if it was a surface, otherwise RGBA. -/
   last : UInt32 × UInt32 × ByteArray := (0, 0, .empty)
   /-- Menu bars given to AppKit, and the headings of the last one. -/
   menus : Nat := 0
@@ -145,14 +156,13 @@ def checkWindow (folder : String) (game : Option String) : IO UInt32 := do
     let seen : IO.Ref (Array Seen) ← IO.mkRef #[]
     let samples ← IO.mkRef 0
     let change := fun (f : Seen → Seen) => seen.modify fun all => all.modify (all.size - 1) f
-    let kit := { appKit with
+    let watched := appKit.watched fun surface => change fun s =>
+      { s with pictures := s.pictures + 1, surfaces := s.surfaces + surface.toNat, surface }
+    let kit := { watched with
       openWindow := fun width height title => do
         appKit.openWindow width height title
         let squares ← setPicture
         seen.modify (·.push { width, height, title, squares })
-      present := fun w h pixels => do
-        appKit.present w h pixels
-        change fun s => { s with pictures := s.pictures + 1 }
       readback := fun w h budget => do
         let bytes ← appKit.readback w h budget
         change fun s => { s with last := (w, h, bytes) }
@@ -168,9 +178,10 @@ def checkWindow (folder : String) (game : Option String) : IO UInt32 := do
     for s in ← seen.get do
       k := k + 1
       let (w, h, bytes) := s.last
+      let bytes := if s.surface then PixelFormat.bgra.fromServerRow bytes else bytes
       IO.FS.writeBinFile (System.FilePath.mk folder / s!"window-{k}.ppm")
         (Nes.Frontend.ppm (rgbOf bytes) w.toNat h.toNat)
-      IO.println s!"window {k}: {s.width}x{s.height} \"{s.title}\" pictures={s.pictures} \
+      IO.println s!"window {k}: {s.width}x{s.height} \"{s.title}\" pictures={s.pictures} surfaces={s.surfaces} \
         last={w}x{h} squares={s.squares} menus={s.menus} {s.headings}"
     IO.println s!"check: usable_height={← usableHeight} starting_size={start} windows={k} pictures={stats.frames} read_back={stats.checked} \
       sound={if output.ready then "ready" else "none"} samples={← samples.get} code={stats.code}"
@@ -178,6 +189,8 @@ def checkWindow (folder : String) (game : Option String) : IO UInt32 := do
     IO.println s!"sound: {repr heard.state} accepted={heard.accepted} delivered={heard.delivered} \
       queued={heard.queued} dropped={heard.dropped} underruns={heard.underruns}"
     unless stats.checked == stats.frames do throw (.userError "not every picture was read back")
+    -- Now and then none is free and lean-gtk copies the picture; never having one is a fault.
+    if stats.surfaces == 0 then throw (.userError "no picture was shown through a surface")
     unless (← seen.get).all (·.squares) do throw (.userError "a picture is enlarged smoothly")
     if (← seen.get).any (·.menus == 0) then throw (.userError "a window had no menu bar")
     if output.ready then
