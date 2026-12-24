@@ -102,6 +102,7 @@ def registry : List Case := [
   App.layout,
   App.menus,
   App.ownership,
+  App.noDialog,
   App.chooserKeys,
   Frames.nes15Frames,
   Frames.testProgramFrames,

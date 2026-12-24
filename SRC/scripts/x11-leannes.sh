@@ -71,7 +71,9 @@ focus() { xdotool windowfocus --sync "$wid"; sleep 0.3; }
 
 mkdir "$WORK/games" "$WORK/run"
 cp "$ROM" "$WORK/games/nes15.nes"
-cp "$ROM" "$WORK/games/another game.nes"
+# In another folder: a second game in the first one would change where Tab goes in the chooser.
+mkdir "$WORK/more"
+cp "$ROM" "$WORK/more/another game.nes"
 mkdir "$WORK/bin"
 cat > "$WORK/bin/zenity" <<'EOF'
 #!/bin/sh
@@ -147,7 +149,7 @@ done
 echo "size 2: ${WIDTH}x$HEIGHT"
 focus
 
-echo "$WORK/games/another game.nes" > "$WORK/bin/choice"
+echo "$WORK/more/another game.nes" > "$WORK/bin/choice"
 key ctrl+o
 wid="$(window 'another game')" || fail "no window with the title of the game from the desktop's dialog"
 grep -qx -- "--filename=$WORK/games/" "$WORK/bin/asked" || fail "the dialog was given another folder"

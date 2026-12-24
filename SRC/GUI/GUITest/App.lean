@@ -591,4 +591,19 @@ def chooserKeys : Case where
     let r ← keys.foldlM (fun r k => tap r k) r
     check s!"the game runs, found \"{r.model.shell.title}\"" (r.model.shell.title == "LeanNES – test")
 
+/-- Row 7, on a desktop without a file dialog: the app looks ten times a second what has become of the
+dialog, hears that there is none, and opens the chooser in the window, which takes the same keys. -/
+def noDialog : Case where
+  name := "app.noDialog"
+  run := do
+    let mut r ← launch { settings with systemDialog := true }
+    r ← tap r (.character 'o') { control := true }
+    check "the dialog is asked for" (r.model.asking && !r.model.choosing)
+    for n in [0:30] do
+      if r.model.asking then r ← send r (.clock (at_ n))
+    check "the chooser takes its place" (r.model.choosing && !r.model.asking)
+    let keys := List.replicate 5 LogicalKey.tab ++ [.enter, .tab, .tab, .enter]
+    r ← keys.foldlM (fun r k => tap r k) r
+    check s!"the game runs, found \"{r.model.shell.title}\"" (r.model.shell.title == "LeanNES – test")
+
 end GUITest.App
