@@ -1,7 +1,7 @@
 import GUITest.Kit
 import GUITest.Hello
 import GUITest.Emulator
-import GUITest.Audio
+import GUITest.Sound
 import GUITest.Pad
 import GUITest.Pace
 import GUITest.Ownership
@@ -30,9 +30,12 @@ def registry : List Case := [
   Hello.picture,
   Hello.headless,
   Emulator.session,
-  Audio.closed,
-  Audio.tone,
-  Audio.pieces,
+  Sound.requests,
+  Sound.game,
+  Sound.dropped,
+  Sound.output,
+  Sound.tone,
+  Sound.pieces,
   Pad.keys,
   Pad.layout,
   Pad.held,

@@ -14,9 +14,9 @@ A second Lake package beside the emulator. It requires the emulator (`SRC/LEAN`,
 * `GUI.lean`, `GUI/`  the window's code, modules `GUI.*`.
 * `GUITest/`  the tests, modules `GUITest.*`; `GUITest/Registry.lean` lists them.
 * `apps/`  the executables' root modules: a `main` and nothing else.
-* `c/`  C files of this package: `gui_audio.c`, the C side of `GUI.Audio`, and `gui_mac.m`, what
-  `GUI.MacRun` needs from macOS (only for `leannes-mac`).
-* `scripts/`  checks that need a real X server; they start a private one (`x11-hello.sh`).
+* `c/`  `gui_mac.m`, what `GUI.MacRun` needs from macOS (only for `leannes-mac`).
+* `scripts/`  checks that need a real X server; they start a private one (`x11-hello.sh`);
+  `pulse-tone.sh` does the same with a sound server.
 * `macos-build.sh`  builds the native Mac program, `leannes-mac` below.
 
 Both libraries are found by globs, so a new `GUI.*` or `GUITest.*` module needs no line here; a
@@ -28,12 +28,9 @@ imports them. Module names are global across the three packages: lean-gtk owns `
 
 ## Sound
 
-`GUI.Audio` calls C: the sound output `SRC/NATIVE/audio.c` (compiled from its place; the Tcl/Tk
-app links the same file) through `c/gui_audio.c`. The two objects are `moreLinkObjs` of the
-library `GUI`, so Lake links them into every executable that imports a module of `GUI`, of this
-package or of another. What the linker needs besides the objects is `moreLinkArgs` of the
-package, because Lake gives an executable its own package's arguments and not those of the
-libraries it imports: a later executable of this package needs no line for sound.
+lean-gtk plays the sound (`GUI.Sound`). On Linux that needs no C beyond lean-gtk's socket functions,
+which Lake links by itself. On macOS lean-gtk's `c/macos/lgtk_audio.c` calls AudioToolbox; only
+`leannes-mac` is linked with it. The Tcl/Tk app keeps its own sound output, `SRC/NATIVE/audio.c`.
 
 ## macOS
 
@@ -43,8 +40,8 @@ linker accepts for an `arm64` program and `ld64.lld` does not. So `appleArgs` na
 Apple's linker; both come with the Command Line Tools. The paths are found when Lake reads this file
 and are then kept: after installing or moving the tools run `lake -R build` once.
 
-`leannes`, `leannes-hello` and `gui-tests` are X11 programs on macOS too. The native program is
-`leannes-mac`, which exists only there.
+Only the native program, `leannes-mac`, needs any of this; it exists only on macOS. `leannes`,
+`leannes-hello` and `gui-tests` are X11 programs there too, and are linked as any Lean program.
 -/
 
 /-- The answer of `xcrun` to these arguments, a path; nothing if this is not a Mac or there is no
@@ -66,7 +63,7 @@ def appleLinker : String := run_io xcrun #["--find", "ld"]
 /-- The oldest macOS that the C files are compiled for and the programs are linked for. -/
 def macosTarget : String := "-mmacosx-version-min=14.0"
 
-/-- What every program needs to be linked with Apple's frameworks. `-w` turns the linker's warnings
+/-- What a program needs to be linked with Apple's frameworks. `-w` turns the linker's warnings
 off, not its errors: it warns of each of the hundreds of objects that Lean compiles for the macOS it
 runs on, and of those of Lean's own libraries (for macOS 15). -/
 def appleArgs : Array String :=
@@ -78,23 +75,9 @@ package gui where
     ⟨`autoImplicit, false⟩,
     ⟨`relaxedAutoImplicit, false⟩
   ]
-  -- What the two sound objects need from the system when a program is linked.
-  -- macOS: Core Audio's queues are in the framework AudioToolbox.
-  -- Linux: nothing more. `audio.c` uses `dlopen` (it looks for ALSA when the program runs) and
-  -- `c/gui_audio.c` a POSIX lock, and Lake's link line for a Lean program ends with `-ldl -pthread`.
-  moreLinkArgs := if System.Platform.isOSX then appleArgs ++ #["-framework", "AudioToolbox"] else #[]
 
 require nes from "../LEAN"
 require «lean-gtk» from "../../deps/lean-gtk"
-
-/-- `SRC/NATIVE`: the C files this package shares with the Tcl/Tk app. -/
-def nativeDir (pkg : Package) : FilePath := pkg.dir / ".." / "NATIVE"
-
-/-- The compiler's arguments for the C files of the sound output. They are part of the objects'
-trace: a change here compiles both again. -/
-def soundFlags : Array String :=
-  #["-std=c11", "-fPIC", "-O2", "-Wall", "-Wextra"] ++
-    if System.Platform.isOSX then #[macosTarget] else #[]
 
 /-- The job of a C source file that also carries the traces of the `headers` it includes, so
 that a change to any of the files compiles the object again. (`Job.add` would not do: it drops
@@ -111,30 +94,10 @@ def leanHeaders (option : String) : FetchM (Array String) := do
   let headers := (← getLeanIncludeDir).toString
   return #[option, headers, s!"-ffile-prefix-map={headers}=lean"]
 
-/-- The sound output, `SRC/NATIVE/audio.c`: plain C, compiled where it is, with no include
-path. Compiled again when `audio.c` or `audio.h` changes. -/
-target audioDevice pkg : FilePath := do
-  -- Every program needs this object, so this is the message that a Mac without an SDK gets.
-  if System.Platform.isOSX && (sdk.isEmpty || appleLinker.isEmpty) then
-    error "no macOS SDK or no Apple linker found: run `xcode-select --install`, then `lake -R build`"
-  let dir := nativeDir pkg
-  let src ← sourceWithHeaders (dir / "audio.c") #[dir / "audio.h"]
-  buildO (pkg.buildDir / "c" / "audio.o") src #[] soundFlags "cc"
-
-/-- The C side of `GUI.Audio`, `c/gui_audio.c`: the functions of `audio.h` behind the calling
-convention of compiled Lean. Compiled again when it, `audio.h` or the Lean toolchain changes. -/
-target audioGlue pkg : FilePath := do
-  let dir := nativeDir pkg
-  let src ← sourceWithHeaders (pkg.dir / "c" / "gui_audio.c") #[dir / "audio.h"]
-  buildO (pkg.buildDir / "c" / "gui_audio.o") src
-    ((← leanHeaders "-I") ++ #["-I", dir.toString]) soundFlags "cc" getLeanTrace
-
-/-- The window: `GUI.lean` and every module under `GUI/`. An executable that imports one of
-them is linked with the two objects of the sound output. -/
+/-- The window: `GUI.lean` and every module under `GUI/`. -/
 @[default_target]
 lean_lib GUI where
   globs := #[.andSubmodules `GUI]
-  moreLinkObjs := #[audioDevice, audioGlue]
 
 /-- The tests and their registry: every module under `GUITest/`. -/
 @[default_target]
@@ -162,12 +125,15 @@ lean_exe «gui-tests» where
 
 meta if System.Platform.isOSX then do
 
-/-- lean-gtk's folder with the C files of its AppKit backend. -/
+/-- lean-gtk's folder with the C files for macOS. -/
 def appKitDir (pkg : Package) : FilePath := pkg.dir / ".." / ".." / "deps" / "lean-gtk" / "c" / "macos"
 
 /-- lean-gtk's AppKit side, compiled as its `scripts/macos-build.sh` does. It has the `main` of the
 program, which starts `lgtk_appkit_client_main` on a thread of its own. -/
 target appKit pkg : FilePath := do
+  -- The message that a Mac without an SDK gets.
+  if sdk.isEmpty || appleLinker.isEmpty then
+    error "no macOS SDK or no Apple linker found: run `xcode-select --install`, then `lake -R build`"
   let dir := appKitDir pkg
   let src ← sourceWithHeaders (dir / "lgtk_appkit.m") #[dir / "lgtk_appkit.h", dir / "lgtk_ax.inc"]
   buildO (pkg.buildDir / "c" / "lgtk_appkit.o") src #["-I", dir.toString, "-isysroot", sdk]
@@ -180,6 +146,22 @@ target appKitBridge pkg : FilePath := do
   buildO (pkg.buildDir / "c" / "lgtk_appkit_lean.o") src
     ((← leanHeaders "-isystem") ++ #["-I", dir.toString])
     #["-std=c11", "-Wall", "-Wextra", macosTarget] "cc" getLeanTrace
+
+/-- lean-gtk's sound output on macOS, one queue of AudioToolbox for a stream, compiled as its
+`scripts/macos-lean.sh` does. -/
+target audioQueue pkg : FilePath := do
+  let dir := appKitDir pkg
+  let src ← sourceWithHeaders (dir / "lgtk_audio.c") #[dir / "lgtk_audio.h"]
+  buildO (pkg.buildDir / "c" / "lgtk_audio.o") src #["-I", dir.toString, "-isysroot", sdk]
+    #["-std=c11", "-O2", "-Wall", "-Wextra", macosTarget] "cc"
+
+/-- The functions that `LeanGtk.Driver.MacAudio` declares. -/
+target audioBridge pkg : FilePath := do
+  let dir := appKitDir pkg
+  let src ← sourceWithHeaders (dir / "lgtk_audio_lean.c") #[dir / "lgtk_audio.h"]
+  buildO (pkg.buildDir / "c" / "lgtk_audio_lean.o") src
+    ((← leanHeaders "-isystem") ++ #["-I", dir.toString])
+    #["-std=c11", "-O2", "-Wall", "-Wextra", macosTarget] "cc" getLeanTrace
 
 /-- The functions of our own that `GUI.MacRun` declares, `c/gui_mac.m`. -/
 target macGlue pkg : FilePath := do
@@ -194,6 +176,6 @@ lean_exe «leannes-mac» where
   srcDir := "apps"
   root := `LeannesMac
   moreLeancArgs := #["-Dmain=lgtk_appkit_client_main"]
-  moreLinkObjs := #[appKit, appKitBridge, macGlue]
-  moreLinkArgs := #["-lobjc", "-framework", "AppKit", "-framework", "QuartzCore",
-    "-framework", "CoreGraphics", "-framework", "Foundation", "-framework", "CoreFoundation"]
+  moreLinkObjs := #[appKit, appKitBridge, audioQueue, audioBridge, macGlue]
+  moreLinkArgs := appleArgs ++ #["-lobjc", "-framework", "AudioToolbox", "-framework", "AppKit",
+    "-framework", "QuartzCore", "-framework", "CoreGraphics", "-framework", "Foundation", "-framework", "CoreFoundation"]

@@ -146,15 +146,16 @@ Lean. Read `GUI_PLAN.md` before any task there. These rules hold in every W phas
   script's default address is SSH; `LEAN_GTK_URL` names another one (an https address or a
   local clone).
 - The Tcl/Tk app (`SRC/NATIVE/window.c` and `window.tcl`) keeps building and passing its
-  packaging self-test until phase W5. Sound is C in both apps: `SRC/NATIVE/audio.c`, which
-  includes no Tcl, Tk or Lean header.
+  packaging self-test until phase W5. Its sound is C, `SRC/NATIVE/audio.c`, which
+  includes no Tcl, Tk or Lean header. The lean-gtk app plays through lean-gtk (`GUI.Sound`).
 - Modules are `GUI.*` (the window) and `GUITest.*` (its tests). Both libraries are found by
   globs, so a new module needs no line in the lakefile; a new executable or C object does.
   The executables' root modules are in `SRC/GUI/apps/`: a `main` and nothing else. lean-gtk
   owns the prefixes `LeanGtk.` and `Tests.`.
 - A test is a `GUITest.Case` in a file under `SRC/GUI/GUITest/`, its `import` and one line
   in `GUITest/Registry.lean`. Tests need no display and open no sound device. What needs a
-  real X server runs on a private one (`xvfb-run -a`), never on the session's display.
+  real X server runs on a private one (`xvfb-run -a`), never on the session's display; what needs
+  a sound server runs on a private one too (`SRC/GUI/scripts/pulse-tone.sh`).
 - `sorry` is not allowed in `SRC/GUI` either. A theorem there (task W2.9) is reported with
   its `#print axioms` output, like any other.
 

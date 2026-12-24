@@ -1,6 +1,6 @@
 import CODE.Nes.Frontend.Image
 import GUI.App
-import GUI.Audio
+import GUI.Sound
 import LeanGtk.Backend.Mac.Loop
 import LeanGtk.Driver.Run
 import LeanGtk.Graphics.Png.Decode
@@ -12,7 +12,8 @@ The only module of the app with `IO`. It reads the command line, carries out the
 `GUI.App` (sound, one folder's names, one file's bytes), hands a link to the desktop, and runs the window on lean-gtk's X11
 client or, for `GUI.MacRun`, on its AppKit loop. The reference is `main`, `selftest` and the texts of `SRC/NATIVE/window.c`.
 
-It opens the files it is asked for, the sound device, and local connections to the X server. It
+It opens the files it is asked for, local connections to the X server, and one to the sound server, whose
+cookie file lean-gtk reads (on macOS, with `GUI.MacRun`, the sound device instead). It
 opens no other connection, so not the desktop's message bus either. The only other program it
 starts is the desktop's own for opening an address, `xdg-open` (`open` on macOS), and only for a link
 that the user pressed; what that program and the browser then do is theirs.
@@ -158,10 +159,9 @@ def listFolder (path : String) : IO (Option (Array FileChooser.Entry)) := do
   catch _ => return none
 
 /-- Carry out one effect; the table in `GUI.App` says how. The answer `none` acknowledges it.
-Without an open sound device the two effects for sound do nothing. -/
-def perform : App.Fx → IO (Option Files.Reply)
-  | .shell (.pcm samples) => do Audio.push samples; return none
-  | .shell .soundClear => do Audio.clear; return none
+The two effects for sound go to `output`. -/
+def perform (output : Sound.Output) : App.Fx → IO (Option Files.Reply)
+  | .shell fx => do output.play fx; return none
   | .files (.list ticket) => return some (.listed ticket (← listFolder ticket.directory))
   | .files (.read grant) => return some (.read grant (← readGame grant.source.path))
 
@@ -207,8 +207,9 @@ inductive Fx where
   deriving DecidableEq
 
 /-- Carry out one effect of `program`, like `perform`. -/
-def carryOut (started : IO.Ref (List Opener)) : Fx → IO (Option Files.Reply)
-  | .app fx => perform fx
+def carryOut (output : Sound.Output) (started : IO.Ref (List Opener)) :
+    Fx → IO (Option Files.Reply)
+  | .app fx => perform output fx
   | .openLink address => do openAddress started address; return none
 
 /-- The command with another type of effects. -/
@@ -580,15 +581,16 @@ def fail (what : String) : IO UInt32 := do
 program was started in. -/
 def runWindow (game : Option String) : IO UInt32 := do
   try
-    let settings : App.Settings := {
-      backend := .x11, version, game
-      screenHeight := (← screenHeight).getD unknownHeight
-      folder := (← IO.currentDir).toString
-      soundDevice := ← Audio.openDevice }
-    -- An icon that cannot be read is no reason not to start.
-    let icons := (iconImages (iconFile ())).toOption.getD #[]
-    let started ← IO.mkRef []
-    return (← runX11 (program settings) icons App.host (carryOut started)).code
+    Sound.withOutput Driver.Audio.withSession fun output => do
+      let settings : App.Settings := {
+        backend := .x11, version, game
+        screenHeight := (← screenHeight).getD unknownHeight
+        folder := (← IO.currentDir).toString
+        soundDevice := output.ready }
+      -- An icon that cannot be read is no reason not to start.
+      let icons := (iconImages (iconFile ())).toOption.getD #[]
+      let started ← IO.mkRef []
+      return (← runX11 (program settings) icons App.host (carryOut output started)).code
   catch e => fail (toString e)
 
 /-! ## `--selftest` -/
@@ -619,7 +621,7 @@ private partial def follow (p : Program App.Model App.Msg App.Fx Files.Reply) (s
   let mut heard := heard
   for (id, fx) in out.effects do
     if let .shell (.pcm sound) := fx then heard := heard.add sound
-    let answer := match ← perform fx with
+    let answer := match ← perform Sound.silent fx with
       | some reply => HostInput.effectDone id reply
       | none => .acknowledge id
     let (next, out) := Runtime.step p state answer

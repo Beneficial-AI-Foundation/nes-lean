@@ -1,5 +1,6 @@
 import GUI.Mac
 import GUI.Measure
+import LeanGtk.Driver.MacAudio
 
 /-!
 # LeanNES in a native Mac window (GUI_PLAN.md, phase W4)
@@ -8,9 +9,9 @@ The program of `leannes-mac`, which `macos-build.sh` builds. The window itself i
 this module gives it lean-gtk's native functions, and the command line of the Mac program: that of
 `GUI.Measure.main`, with the window and `--measure` on AppKit instead of X11, and `--check-window`.
 
-**Only the root `apps/LeannesMac.lean` may import this module.** The functions declared here are C
-functions of lean-gtk's `c/macos/lgtk_appkit_lean.c`, which only `leannes-mac` is linked with; every
-other program that imported it would not link. `LeanGtk.Driver.Mac` declares the same functions, but
+**Only the root `apps/LeannesMac.lean` may import this module.** The functions declared here, and those of
+`LeanGtk.Driver.MacAudio` for the sound, are C functions of lean-gtk's `c/macos/`, which only
+`leannes-mac` is linked with; every other program that imported it would not link. `LeanGtk.Driver.Mac` declares the same functions, but
 privately, and its `run` leaves no place for what `Mac.adapted` and `Main.runMac` put between lean-gtk and
 AppKit. A new pin of lean-gtk must compare the two. The functions named `gui_mac_` are our own, from
 `c/gui_mac.m`; `gui_mac_picture` relies on how `lgtk_appkit.m` builds its window.
@@ -25,7 +26,8 @@ high the screen is, so `gui_mac_usable_height` asks AppKit. If there is no answe
 A check for developers, not in `--help`. It opens the app, with the sound device, stays a second at each of the
 sizes 1 to 4, and quits. Every picture is read back from the window and compared with what was drawn.
 AppKit must also have taken a menu bar for each window, and enlarge its picture in squares; that the menu looks right, and what a choice in it
-does, is not checked. The last picture of window `k` is written to `<folder>/window-<k>.ppm`, and one line
+does, is not checked. With a sound device every sample of the game must have been taken by the stream, and
+some by the device. The last picture of window `k` is written to `<folder>/window-<k>.ppm`, and one line
 for each window and one for the whole is printed. -/
 
 namespace GUI.MacRun
@@ -70,9 +72,10 @@ def settings (game : Option String) (soundDevice : Bool) : IO App.Settings :=
 /-- Open the window and run it until it is closed. -/
 def runWindow (game : Option String) : IO UInt32 := do
   try
-    let settings ← settings game (← Audio.openDevice)
-    let started ← IO.mkRef []
-    return (← Mac.runOnMac appKit (Main.program settings) (Main.carryOut started)).code
+    Sound.withOutput Driver.MacAudio.withSession fun output => do
+      let settings ← settings game output.ready
+      let started ← IO.mkRef []
+      return (← Mac.runOnMac appKit (Main.program settings) (Main.carryOut output started)).code
   catch e => Main.fail (toString e)
 
 /-! ## `--measure` -/
@@ -94,7 +97,7 @@ def measureApp (game : String) (size seconds : Nat) : IO Measure.Summary := do
   let stats ← Main.runMac (← Mac.adapted kit) (Measure.program p (·.main.app))
     (Main.windowKey ·.main.main.app) (fun ⟨main, tally⟩ => ⟨Mac.moved main, tally⟩)
     (Main.still ·.main.main.app) App.host
-    (Measure.perform (Main.carryOut started) watch (seconds * 1000000000))
+    (Measure.perform (Main.carryOut Sound.silent started) watch (seconds * 1000000000))
     { menu := Mac.services.menu.map fun table m => table (m.map (·.main))
       title := Mac.services.title, panel := Mac.services.panel }
   let watch ← watch.get
@@ -133,9 +136,8 @@ def touring (p : Program Main.Model App.Msg Main.Fx Files.Reply) :
 
 /-- Run the check. The exit code is 1 when something fails. -/
 def checkWindow (folder : String) (game : Option String) : IO UInt32 := do
-  try
-    let sound ← Audio.openDevice
-    let settings ← settings game sound
+  try Sound.withOutput Driver.MacAudio.withSession fun output => do
+    let settings ← settings game output.ready
     let start := Shell.startingSize settings.screenHeight
     -- The tour begins at size 1, whatever fits.
     let settings := { settings with screenHeight := 0 }
@@ -160,7 +162,7 @@ def checkWindow (folder : String) (game : Option String) : IO UInt32 := do
         change fun s => { s with menus := s.menus + 1, headings := (rows.map (·.1)).toList } }
     let effect := fun (fx : Main.Fx) => do
       if let .app (.shell (.pcm bytes)) := fx then samples.modify (· + bytes.size / 2)
-      Main.carryOut started fx
+      Main.carryOut output started fx
     let stats ← Mac.runOnMac kit (touring (Main.program settings)) effect (readBack := true)
     let mut k := 0
     for s in ← seen.get do
@@ -171,10 +173,16 @@ def checkWindow (folder : String) (game : Option String) : IO UInt32 := do
       IO.println s!"window {k}: {s.width}x{s.height} \"{s.title}\" pictures={s.pictures} \
         last={w}x{h} squares={s.squares} menus={s.menus} {s.headings}"
     IO.println s!"check: usable_height={← usableHeight} starting_size={start} windows={k} pictures={stats.frames} read_back={stats.checked} \
-      sound={if sound then "ready" else "none"} samples={← samples.get} code={stats.code}"
+      sound={if output.ready then "ready" else "none"} samples={← samples.get} code={stats.code}"
+    let heard ← output.status
+    IO.println s!"sound: {repr heard.state} accepted={heard.accepted} delivered={heard.delivered} \
+      queued={heard.queued} dropped={heard.dropped} underruns={heard.underruns}"
     unless stats.checked == stats.frames do throw (.userError "not every picture was read back")
     unless (← seen.get).all (·.squares) do throw (.userError "a picture is enlarged smoothly")
     if (← seen.get).any (·.menus == 0) then throw (.userError "a window had no menu bar")
+    if output.ready then
+      unless heard.accepted == (← samples.get) do throw (.userError "not every sample was taken")
+      if heard.accepted > 0 && heard.delivered == 0 then throw (.userError "the sound device took nothing")
     return stats.code
   catch e => Main.fail s!"check-window: {e}"
 

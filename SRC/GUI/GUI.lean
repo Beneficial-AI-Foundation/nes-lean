@@ -1,5 +1,4 @@
 import GUI.App
-import GUI.Audio
 import GUI.Files
 import GUI.Hello
 import GUI.Main
@@ -8,6 +7,7 @@ import GUI.Menus
 import GUI.Pad
 import GUI.Pace
 import GUI.Shell
+import GUI.Sound
 import GUI.Spec.Frame
 import GUI.Spec.Lemmas
 import GUI.Start

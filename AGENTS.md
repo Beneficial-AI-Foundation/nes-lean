@@ -38,5 +38,6 @@
 - lean-gtk is not in the repository: SRC/scripts/fetch-lean-gtk.sh puts it at one pinned commit
   into the gitignored deps/lean-gtk. It is never edited from here.
 - SRC/NATIVE holds the C of the released Tcl/Tk app (window.c, window.tcl) and the sound output
-  (audio.c, audio.h: no Tcl, Tk or Lean header), which both apps link. The Tcl/Tk app stays the
+  (audio.c, audio.h: no Tcl, Tk or Lean header). The lean-gtk app does not link it: its sound is
+  lean-gtk's (SRC/GUI/GUI/Sound.lean). The Tcl/Tk app stays the
   release until the gate of GUI_PLAN.md section 5 holds.

@@ -32,7 +32,7 @@ for it.
 | Run by the clock at 60.0988 Hz with a catch-up cap | `GameLoop.Clock`, `GameLoop.subscriptions`; frame messages carry monotone nanoseconds |
 | Keys held, key edges, focus loss | `KeyState` (`update`, `pressed`, `window`) |
 | Keep the emulator state uniquely referenced | `Runtime.startOwned`; an ownership test with `dbgTraceIfShared` |
-| Sound | **Not in the toolkit, by design.** The program returns PCM as `Cmd.app`; the app plays it |
+| Sound | Not in the toolkit when this was written; since `1c74823` one stream of `LeanGtk.Audio` (see D-d). The program returns PCM as `Cmd.app` |
 | Menus, sheets, alerts, buttons, text | `MenuBar`, `Menu`, `MenuCommands`, `Sheet`, `Alert`, `Button`, `Text`; a native menu bar on macOS |
 | Open a file | An in-window `FileChooser` whose directory listings the app supplies; file drop onto the window; a native panel on macOS. A choice is a `Grant` (a path and its provenance); the app reads the file |
 | Open a web link | `Cmd.openURI`, allowed only after a user gesture |
@@ -83,6 +83,9 @@ clock; paused, sound, size; which panel is open), a pure `update`, a `scene`, an
 **D-d. Sound stays C, and gets smaller.** The three sound back ends inside `window.c` (Core
 Audio, winmm, ALSA found at run time) move unchanged into `SRC/NATIVE/audio.c` behind three
 functions (`open`, `push`, `clear`). The Tcl/Tk app and the new app both link it.
+*Changed on 2026-12-22 (ledger D29, D45, task W5.6):* lean-gtk now has sound, and the new app plays
+through it (`SRC/GUI/GUI/Sound.lean`): PulseAudio or PipeWire on Linux, Core Audio on macOS. Only the
+Tcl/Tk app links `audio.c`.
 
 **D-e. One frame of the app is one frame of the emulator.** A frame message advances
 `GameLoop.Clock` (60.0988 Hz, at most the cap of frames, the rest counted as dropped) and
@@ -105,7 +108,7 @@ Every row is behaviour of LeanNES 1.0.0. The new app is done when each row has a
 |---|---|---|---|
 | 1 | Picture 256×240, sizes 1 to 4, starts at the largest size up to 3 that fits; the window cannot be resized by hand | `PixelView` `.integerNearest`; the size sets the window's size | W2.3 |
 | 2 | Runs at 60.0988 frames a second by the clock; when late runs at most 2 frames in one go and drops the rest | `GameLoop.Clock` with cap 2 | W2.2 |
-| 3 | Sound 44.1 kHz, 16-bit, mono; Game > Sound turns it off; without a sound device the game runs silently | `Fx.pcm`, `audio.c` | W1.3, W2.3 |
+| 3 | Sound 44.1 kHz, 16-bit, mono; Game > Sound turns it off; without a sound device the game runs silently | `Fx.pcm`, `GUI.Sound` (lean-gtk's sound) | W1.3, W2.3 |
 | 4 | Arrow keys, X, Z, Enter, Tab or right Shift; a tap between two frames is still seen; a release counts only after 30 ms (X11 repeats a held key as release and press); opposite directions cancel; all keys released when the window loses focus | `KeyState` plus a small latch, in `GUI.Pad` | W2.1 |
 | 5 | P pauses and shows "Paused" on a dark box; R resets | model flags, an overlay | W2.3 |
 | 6 | Start screen: "Open a Game File…" and three links to free homebrew games | a view with a button and links; `Cmd.openURI` | W2.4 |
@@ -269,7 +272,7 @@ no `libx11-dev` or `libxft-dev`.
 | lean-gtk's API moves after 0.9 | one pinned commit; a new pin is a task with the whole W test suite as its check |
 | A real window manager behaves unlike Xvfb | W3.4 is a manual check on a desktop, recorded in the pull request |
 | The emulator state gets copied every frame | the ownership test of W2.2; lean-gtk's guide on `Runtime.startOwned` |
-| Two front ends to keep (Tcl/Tk on Windows, lean-gtk elsewhere) | both drive `Play.Core` and share `audio.c`; rows of section 4 are checked on both by `--selftest` |
+| Two front ends to keep (Tcl/Tk on Windows, lean-gtk elsewhere) | both drive `Play.Core` (they shared `audio.c` until W5.6); rows of section 4 are checked on both by `--selftest` |
 
 ## 9. Decisions for the human
 
