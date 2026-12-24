@@ -6,6 +6,7 @@ import GUITest.Pad
 import GUITest.Pace
 import GUITest.Ownership
 import GUITest.Start
+import GUITest.Dialog
 import GUITest.Files
 import GUITest.Shell
 import GUITest.Menus
@@ -115,6 +116,9 @@ def registry : List Case := [
   Main.selftest,
   Main.sizes,
   Main.mac,
+  Dialog.commands,
+  Dialog.answers,
+  Dialog.programs,
   Mac.menu,
   Mac.choose,
   Mac.shortcut,

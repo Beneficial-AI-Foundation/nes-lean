@@ -139,6 +139,7 @@ private def file (path : String) : Except String ByteArray :=
 /-- The fake effect handler: the answer to one effect. -/
 private def answer : GUI.Files.Fx → GUI.Files.Reply
   | .list ticket => .listed ticket (folder ticket.directory)
+  | .ask number _ | .look number => .asked number .unavailable
   | .read grant => .read grant (file grant.source.path)
 
 /-- Answer the effects of the last input, and those that follow from the answers. -/

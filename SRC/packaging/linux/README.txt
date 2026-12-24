@@ -13,6 +13,9 @@ Keys: arrow keys = control pad, X = A, Z = B, Enter = Start, Tab or right Shift 
 P = pause, R = reset. The Game menu also pauses, resets and turns the sound off; the View menu
 changes the size of the picture.
 
+Open Game shows your desktop's file dialog if zenity or kdialog is installed, as most desktops have
+one of them; otherwise a simple dialog of its own.
+
 No game is included. Open a game file that you have the right to use. These NES homebrew games are
 free software, released by their authors with their source code (the start screen links them):
 

@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # LeanNES (the window on lean-gtk) on an X11 display, driven with the keyboard and, for the
 # size, the mouse (GUI_PLAN.md section 4, row 14; task W3.2): start, open nes15 through the file chooser,
-# press Start, pause, go on, choose size 2 and quit with Ctrl+Q. It checks the window's title and size, that the picture changes while the game runs and stands
+# press Start, pause, go on, choose size 2, open another game through the desktop's file dialog and quit with
+# Ctrl+Q. The desktop's dialogs, zenity and kdialog, are stand-ins: at first they fail, so that the chooser in
+# the window is used, and later zenity "chooses" a file. It checks the window's title and size, that the picture changes while the game runs and stands
 # still while it is paused, that the program ends with exit code 0, and that it never made a network
 # socket: every socket call of the program and its children is recorded with strace.
 #
@@ -69,9 +71,22 @@ focus() { xdotool windowfocus --sync "$wid"; sleep 0.3; }
 
 mkdir "$WORK/games" "$WORK/run"
 cp "$ROM" "$WORK/games/nes15.nes"
+cp "$ROM" "$WORK/games/another game.nes"
+mkdir "$WORK/bin"
+cat > "$WORK/bin/zenity" <<'EOF'
+#!/bin/sh
+here="$(dirname "$0")"
+[ -f "$here/choice" ] || exit 255
+printf '%s\n' "$@" > "$here/asked"
+sleep 1
+cat "$here/choice"
+EOF
+printf '#!/bin/sh\nexit 255\n' > "$WORK/bin/kdialog"
+chmod +x "$WORK/bin/zenity" "$WORK/bin/kdialog"
 cd "$WORK/games"
 # No sound server and no message bus can be found.
 env -u PULSE_SERVER -u DBUS_SESSION_BUS_ADDRESS XDG_RUNTIME_DIR="$WORK/run" HOME="$WORK" \
+  PATH="$WORK/bin:$PATH" \
   strace -f -qq -e trace=socket -o "$WORK/sockets" "$BIN" 2> "$WORK/errors" &
 pid=$!
 
@@ -132,6 +147,14 @@ done
 echo "size 2: ${WIDTH}x$HEIGHT"
 focus
 
+echo "$WORK/games/another game.nes" > "$WORK/bin/choice"
+key ctrl+o
+wid="$(window 'another game')" || fail "no window with the title of the game from the desktop's dialog"
+grep -qx -- "--filename=$WORK/games/" "$WORK/bin/asked" || fail "the dialog was given another folder"
+[ "$(xdotool getwindowname "$wid")" = "LeanNES – another game" ] || fail "another title was expected"
+echo "desktop dialog: the chosen game runs"
+focus
+
 xdotool key --clearmodifiers ctrl+q
 code=0
 wait "$pid" || code=$?
@@ -143,4 +166,28 @@ echo "exit code after Ctrl+Q: $code"
 others="$(grep -E 'socket\(' "$WORK/sockets" | grep -v 'socket(AF_UNIX' || true)"
 [ -z "$others" ] || { echo "$others" >&2; fail "a socket that is not a local one"; }
 echo "sockets: $(grep -c 'socket(AF_UNIX' "$WORK/sockets") local, no other"
+# The real zenity, if it is installed: Open Game shows its window, and Escape there leaves LeanNES as it was.
+if command -v zenity >/dev/null; then
+  env -u DBUS_SESSION_BUS_ADDRESS -u XDG_CURRENT_DESKTOP XDG_RUNTIME_DIR="$WORK/run" HOME="$WORK" \
+    GSK_RENDERER=cairo "$BIN" 2> "$WORK/errors" &
+  pid=$!
+  wid="$(window '^LeanNES')" || fail "no second start screen within 30 s"
+  focus
+  key ctrl+o
+  box="$(window '^Open a NES Game')" || fail "zenity shows no window"
+  xdotool windowfocus --sync "$box"; sleep 1
+  xdotool key --clearmodifiers Escape
+  for _ in $(seq 50); do
+    xdotool search --onlyvisible --name '^Open a NES Game' >/dev/null 2>&1 || break
+    sleep 0.2
+  done
+  xdotool search --onlyvisible --name '^Open a NES Game' >/dev/null 2>&1 && fail "zenity is still there after Escape"
+  sleep 0.5; kill -0 "$pid" 2>/dev/null || fail "LeanNES ended with zenity"
+  [ "$(xdotool getwindowname "$wid")" = LeanNES ] || fail "the start screen is gone"
+  focus
+  xdotool key --clearmodifiers ctrl+q
+  code=0; wait "$pid" || code=$?; pid=""
+  [ "$code" = 0 ] || fail "exit code $code after zenity"
+  echo "zenity: opened by Open Game and cancelled"
+fi
 echo "x11-leannes: PASS"

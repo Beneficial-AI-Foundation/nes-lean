@@ -3,8 +3,8 @@ console it emulates.
 
 This is the app with the window made with lean-gtk, a GUI toolkit written in Lean.
 
-Move LeanNES.app to Applications and open it. Open a game file with the button on the start screen
-or with Cmd+O. A game file cannot be dropped on the app's icon or opened from the Finder yet.
+Move LeanNES.app to Applications and open it. Open a game file with the button on the start screen,
+File > Open Game or Cmd+O. A game file cannot be dropped on the app's icon or opened from the Finder yet.
 The command-line emulator is LeanNES.app/Contents/MacOS/nes.
 
 Keys: arrow keys = control pad, X = A, Z = B, Enter = Start, Tab or right Shift = Select,

@@ -3,6 +3,7 @@
    the calls into AppKit here wait for the main thread. */
 #import <AppKit/AppKit.h>
 #import <QuartzCore/QuartzCore.h>
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #include <pthread.h>
 #include <lean/lean.h>
 
@@ -62,5 +63,82 @@ LEAN_EXPORT lean_obj_res gui_mac_interactive(void) {
         activity = [NSProcessInfo.processInfo
             beginActivityWithOptions:NSActivityUserInitiatedAllowingIdleSystemSleep | NSActivityLatencyCritical
                               reason:@"A game is running"];
+    return lean_io_result_mk_ok(lean_box(0));
+}
+
+/* The open panel. Everything here is used on the main thread only. The panel is a sheet, so AppKit goes on and
+   nobody waits: the block at its end notes what the user did, for the panel with that number. */
+static NSOpenPanel *dialogPanel;
+static uint32_t dialogNumber;
+/* 0: open, 1: a file was chosen, 2: cancelled, 3: it could not be opened. */
+static uint32_t dialogResult = 2;
+static NSString *dialogChosen;
+
+static void onMain(void (^work)(void)) {
+    if (pthread_main_np()) @autoreleasepool { work(); }
+    else dispatch_sync(dispatch_get_main_queue(), ^{ @autoreleasepool { work(); } });
+}
+
+static void dismissDialog(void) {
+    NSOpenPanel *panel = dialogPanel;
+    dialogPanel = nil;
+    if (!panel) return;
+    dialogResult = 2;
+    if (panel.sheetParent) [panel.sheetParent endSheet:panel returnCode:NSModalResponseCancel];
+    [panel orderOut:nil];
+}
+
+/* Open the panel for games, in `folder` if that is not empty. */
+LEAN_EXPORT lean_obj_res gui_mac_dialog_open(uint32_t number, b_lean_obj_arg title, b_lean_obj_arg folder) {
+    NSString *words = [NSString stringWithUTF8String:lean_string_cstr(title)];
+    NSString *place = [NSString stringWithUTF8String:lean_string_cstr(folder)];
+    onMain(^{
+        dismissDialog();
+        dialogNumber = number;
+        dialogChosen = nil;
+        dialogResult = 3;
+        NSOpenPanel *panel = [NSOpenPanel openPanel];
+        NSWindow *parent = nil;
+        for (NSWindow *window in NSApp.windows)
+            if ([NSStringFromClass(window.contentView.class) isEqualToString:@"LGTKSurfaceView"]) parent = window;
+        if (!panel || !parent) return;
+        panel.canChooseFiles = YES;
+        panel.canChooseDirectories = NO;
+        panel.allowsMultipleSelection = NO;
+        panel.title = words;
+        panel.message = words;
+        UTType *game = [UTType typeWithFilenameExtension:@"nes"];
+        if (game) panel.allowedContentTypes = @[game];
+        if (place.length) panel.directoryURL = [NSURL fileURLWithPath:place isDirectory:YES];
+        dialogPanel = panel;
+        dialogResult = 0;
+        __weak NSOpenPanel *origin = panel;
+        [panel beginSheetModalForWindow:parent completionHandler:^(NSModalResponse response) {
+            NSOpenPanel *ended = origin;
+            if (!ended || ended != dialogPanel) return;
+            dialogPanel = nil;
+            NSURL *url = response == NSModalResponseOK ? ended.URL : nil;
+            dialogChosen = url.isFileURL ? url.path : nil;
+            dialogResult = dialogChosen ? 1 : 2;
+        }];
+    });
+    return lean_io_result_mk_ok(lean_box(0));
+}
+
+LEAN_EXPORT lean_obj_res gui_mac_dialog_state(uint32_t number) {
+    __block uint32_t state = 2;
+    onMain(^{ if (number == dialogNumber) state = dialogResult; });
+    return lean_io_result_mk_ok(lean_box_uint32(state));
+}
+
+LEAN_EXPORT lean_obj_res gui_mac_dialog_path(void) {
+    __block NSString *path = nil;
+    onMain(^{ path = dialogChosen; });
+    const char *bytes = path.UTF8String;
+    return lean_io_result_mk_ok(lean_mk_string(bytes ? bytes : ""));
+}
+
+LEAN_EXPORT lean_obj_res gui_mac_dialog_close(void) {
+    onMain(^{ dismissDialog(); });
     return lean_io_result_mk_ok(lean_box(0));
 }

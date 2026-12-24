@@ -274,7 +274,7 @@ def measureApp (game : String) (size seconds : Nat) : IO Summary := do
   let icons := (Main.iconImages (Main.iconFile ())).toOption.getD #[]
   let started ← IO.mkRef []
   let stats ← Main.runX11 (program (sized (Main.program settings) size) (·.app)) icons App.host
-    (perform (Main.carryOut Sound.silent started) watch (seconds * 1000000000))
+    (perform (Main.carryOut Sound.silent started .none) watch (seconds * 1000000000))
   let watch ← watch.get
   if watch.elapsed == 0 then throw (.userError "the window was closed before two frames were run")
   return summary size watch stats.frames stats.elapsed

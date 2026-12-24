@@ -2,12 +2,12 @@ import GUI.Mac
 import GUITest.Main
 
 /-!
-# Tests of `GUI.Mac`: the native menu bar and the open panel
+# Tests of `GUI.Mac`: the native menu bar, and the system's open panel
 
 `play` runs `GUI.Mac.runOnMac`, lean-gtk's AppKit loop included, with a made-up AppKit and a user who
 follows a list of steps. The made-up AppKit keeps the rules of lean-gtk's `lgtk_appkit.m` that matter
 here: a menu goes with its window, a choice carries the number of the menu it was made in, a grey entry
-cannot be chosen, one panel at a time, and the window gets no keys while it is open. No Mac is needed,
+cannot be chosen, and the window gets no keys while a panel is open. The panel is a made-up `Dialog`. No Mac is needed,
 and none of this shows what the real AppKit does.
 -/
 
@@ -36,12 +36,12 @@ structure Desk where
   /-- The menus that the open window was given, with their numbers. -/
   menus : Array (UInt64 × Mac.Service.Rows) := #[]
   /-- The number of the open panel. -/
-  panel : Option UInt64 := none
-  /-- The titles of all panels so far. -/
+  panel : Option Nat := none
+  /-- The folders of all panels so far. -/
   panels : Array String := #[]
-  /-- What the user did with the panel: the status and path of its answer. -/
-  answer : Option (UInt32 × String) := none
-  /-- Panels that the app itself took away. -/
+  /-- What the user did with the latest panel. -/
+  answer : Files.Answer := .open
+  /-- Panels that went with their window. -/
   revoked : Nat := 0
 
 /-- One step of the user. -/
@@ -54,8 +54,8 @@ inductive Act where
   | tap (code : UInt32) (text : String := "") (flags : UInt32 := 0)
   /-- A key that is held: it goes down and repeats three times. -/
   | hold (code : UInt32) (text : String)
-  /-- End the panel: 2 is a choice, 3 is Cancel, 4 is a failure. -/
-  | answer (status : UInt32) (path : String := "")
+  /-- End the panel. -/
+  | answer (what : Files.Answer)
   /-- Look at the desk. -/
   | look (what : String) (ok : Desk → Bool)
   /-- Take the window to a screen where a point is `scale` pixels wide. -/
@@ -117,9 +117,9 @@ def play (game : Option String) (acts : List Act) (cost : Nat := 0) (keep : Bool
       give [record [17, tag, number.toUInt32, (number >>> 32).toUInt32]]
     | .tap code text flags => keys [keyRecord 14 code text flags, keyRecord 15 code text flags]
     | .hold code text => keys (keyRecord 14 code text :: .replicate 3 (keyRecord 14 code text 0 1))
-    | .answer status path =>
+    | .answer what =>
       check "a panel is open to be answered" d.panel.isSome
-      desk.set { d with answer := some (status, path) }
+      desk.set { d with answer := what, panel := none }
     | .look what ok => check what (ok d)
     | .move scale =>
       let some (w, h, _) := d.windows.back? | throw (IO.userError "no window")
@@ -135,8 +135,9 @@ def play (game : Option String) (acts : List Act) (cost : Nat := 0) (keep : Bool
     closeWindow := do
       let d ← desk.get
       check "an open window is closed" d.opened
-      check "the panel is gone before its window" d.panel.isNone
-      desk.set { d with opened := false, records := [] }
+      desk.set { d with
+        opened := false, records := [], panel := none, revoked := d.revoked + d.panel.isSome.toNat
+        answer := if d.panel.isSome then .cancelled else d.answer }
     next := fun ms => do
       -- The user acts at any time, also while a picture is due, but not in a window without one.
       let d ← desk.get
@@ -163,37 +164,23 @@ def play (game : Option String) (acts : List Act) (cost : Nat := 0) (keep : Bool
     service := fun number rows => do
       check "only menus are asked for" (number != 0)
       desk.modify fun d => { d with menus := d.menus.push (number, rows) }
-    transfer := fun op serial _ data _ => do
-      let d ← desk.get
-      match op with
-      | 3 =>
-        check "one panel at a time" d.panel.isNone
-        let title ← get "title" (match String.fromUTF8? data with
-          | some title => .ok title
-          | none => .error "not UTF-8")
-        desk.set { d with panel := some serial, panels := d.panels.push title, answer := none }
-        return .empty
-      | 6 =>
-        check "the open panel is asked" (d.panel == some serial)
-        let some (status, path) := d.answer | return .empty
-        desk.set { d with panel := none, answer := none }
-        let header := record [0x314e504c, 1, status, path.utf8ByteSize.toUInt32, serial.toUInt32]
-        return header.extract 0 32 ++ path.toUTF8
-      | 7 =>
-        check "the open panel is taken away" (d.panel == some serial)
-        desk.set { d with panel := none, revoked := d.revoked + 1 }
-        return .empty
-      | _ => throw (IO.userError s!"transfer {op}")
+    transfer := fun _ _ _ _ _ => throw (IO.userError "nothing is asked of lean-gtk's services")
     publish := fun _ _ => throw (IO.userError "no accessibility is asked for") }
-  let p := GUI.Main.program { backend := .mac, version := "1.2.3", game }
+  let dialog : Dialog := {
+    ask := fun number folder => do
+      check "one panel at a time" (← desk.get).panel.isNone
+      desk.modify fun d => { d with panel := some number, panels := d.panels.push folder, answer := .open }
+    look := fun _ => return (← desk.get).answer
+    close := pure () }
+  let p := GUI.Main.program { backend := .mac, version := "1.2.3", game, systemDialog := true }
   let effect : GUI.Main.Fx → IO (Option Files.Reply) := fun
     | .app fx => do
       if let .files (.read grant) := fx then files.modify (· ++ [grant.source.path])
-      GUI.Main.perform GUI.Sound.silent fx
+      GUI.Main.perform GUI.Sound.silent dialog fx
     | .openLink _ => throw (IO.userError "a link is opened")
   let stats ← if keep then GUI.Mac.runOnMac kit p effect else
-    GUI.Main.runMac kit (GUI.Mac.program p) (GUI.Main.windowKey ·.main.app) GUI.Mac.moved
-      (GUI.Main.still ·.main.app) GUI.App.host effect GUI.Mac.services
+    GUI.Main.runMac kit p (GUI.Main.windowKey ·.app) GUI.Main.restartClock
+      (GUI.Main.still ·.app) GUI.App.host effect GUI.Mac.services
   check "every step was taken" (← todo.get).isEmpty
   let desk ← desk.get
   check s!"the user ended the program, found {repr stats}" (stats.code == 0 && !desk.opened)
@@ -293,60 +280,51 @@ def shortcut : Case where
       .tap 35 "p" command, .wait 3, .look "Cmd+P does nothing" (·.offers "Pause   P"),
       openKey, .wait 3, .look "Cmd+O opens a panel" (·.panel.isSome),
       .look "the menu is grey" (fun d => d.entries.all (!·.2.2)),
-      openKey, .wait 3, .answer 3, .wait 3,
+      openKey, .wait 3, .answer .cancelled, .wait 12,
       .look "the menu is back" (·.offers "Pause   P")]
-    check s!"one panel, found {ran.desk.panels}" (ran.desk.panels == #[GUI.Mac.panelTitle])
+    check s!"one panel, found {ran.desk.panels}" (ran.desk.panels.size == 1)
     check s!"nothing else happened, found {titles ran.desk}" (titles ran.desk == ["LeanNES", gameTitle])
-    -- What the made-up panel keeps from the window, `update` drops as well.
-    let p := GUI.Main.program { backend := .mac, version := "1.2.3" }
-    let event : KeyEvent := { physical := 7, logical := .character 'x', down := true }
-    for msg in [App.Msg.key false event, .menus (.choose (.size 2)), .menus (.choose .openGame)] do
-      let (m, cmds) := GUI.Mac.update p msg { main := p.init.1, panel := true }
-      check "a message from the user is dropped behind the panel"
-        (m.panel && cmds.isEmpty && m.main.app.shell.size == 1 && !m.main.app.choosing &&
-          m.main.app.shell.pad.pressed == 0)
 
 /-! ## The panel -/
 
-/-- Row 7: Cmd+O and the button of the start screen open the native panel. The chosen file is read and
-starts; Cancel changes nothing. The menu's entry has no gesture for lean-gtk, so it opens the chooser in
-the window. -/
+/-- Row 7: Cmd+O, the button of the start screen and File > Open Game all open the system's panel, and none
+opens the chooser in the window. The chosen file is read and starts; Cancel changes nothing; the next panel
+opens in the folder of the last file. -/
 def panel : Case where
   name := "mac.panel"
   run := withGames fun game _ => do
     let ran ← play none [
-      .wait 1, openKey, .wait 3, .answer 3, .wait 3,
+      .wait 1, openKey, .wait 3, .answer .cancelled, .wait 3,
       .look "after Cancel the start screen is there"
         (fun d => titles d == ["LeanNES"] && d.panel.isNone && d.offers "Open Game…   Cmd+O"),
       -- Tab goes to the button, Enter presses it.
       .tap 48, .tap 36, .wait 3, .look "the button opens a panel" (·.panel.isSome),
-      .answer 2 game, .wait 5, .look "the game runs" (·.windows.back? == some (256, 240, gameTitle))]
-    check s!"two panels, found {ran.desk.panels}" (ran.desk.panels.size == 2)
-    check s!"the file is read once, found {ran.files}" (ran.files == [game])
-    let ran ← play (some game) [
-      .wait 3, .choose "Open Game…   Cmd+O", .wait 3,
-      .look "the chooser is in a window of size 2"
-        (fun d => d.windows.back? == some (512, 480, gameTitle) && d.grey "Open Game…   Cmd+O"),
-      .tap 53, .wait 3, .look "Escape closes it" (·.windows.back? == some (256, 240, gameTitle))]
-    check "without a panel" ran.desk.panels.isEmpty
+      .answer (.chosen game), .wait 5,
+      .look "the game runs" (·.windows.back? == some (256, 240, gameTitle)),
+      .wait 3, .choose "Open Game…   Cmd+O", .wait 12,
+      .look "the menu opens a panel over the running game"
+        (fun d => d.panel.isSome && d.grey "Open Game…   Cmd+O" && d.windows.size == 2),
+      .answer (.chosen game), .wait 12, .look "it is done" (·.offers "Open Game…   Cmd+O")]
+    check s!"the panels' folders, found {ran.desk.panels}"
+      (ran.desk.panels == #["/", "/", Files.folderOf game])
+    check s!"the file is read twice, found {ran.files}" (ran.files == [game, game])
 
-/-- Rows 7 and 8: a file that is no game, one that is gone, a panel that fails, a path that lean-gtk
-refuses, and a window that is closed while the panel is open. -/
+/-- Rows 7 and 8: a file that is no game, one that is gone, a system without a panel, and a window that is
+closed while the panel is open. -/
 def refused : Case where
   name := "mac.refused"
   run := withGames fun game bad => do
-    for path in [bad, bad ++ ".none"] do
+    for path in [bad, bad ++ ".none", "/tmp/a\nb.nes"] do
       let ran ← play (some game) [
-        .wait 3, openKey, .wait 3, .answer 2 path, .wait 3,
+        .wait 3, openKey, .wait 3, .answer (.chosen path), .wait 12,
         .look "the box greys the menu" (·.grey "Pause   P"),
         .tap 53, .wait 3, .look "Escape closes it" (·.offers "Pause   P")]
       check s!"the game stays, found {titles ran.desk}" (titles ran.desk == ["LeanNES", gameTitle])
       check "the file is read once" (ran.files == [game, path])
-    for (status, path) in [((4 : UInt32), ""), (2, "/tmp/a\nb.nes"), (2, "/tmp/a\\b.nes")] do
-      let ran ← play (some game) [
-        .wait 3, openKey, .wait 3, .answer status path, .wait 3,
-        .look "the chooser takes over" (·.windows.back? == some (512, 480, gameTitle))]
-      check "nothing is read" (ran.files == [game])
+    let ran ← play (some game) [
+      .wait 3, openKey, .wait 3, .answer .unavailable, .wait 12,
+      .look "the chooser takes over" (·.windows.back? == some (512, 480, gameTitle))]
+    check "nothing is read" (ran.files == [game])
     let ran ← play (some game) [.wait 3, openKey, .wait 3]
     check "the panel goes with its window" (ran.desk.revoked == 1 && ran.desk.windows.size == 2)
 
@@ -389,42 +367,41 @@ def sharp : Case where
 /-! ## One owner of the session -/
 
 /-- Where the console's memory and picture are. -/
-@[noinline] private unsafe def placesOf (m : @& GUI.Mac.Model) : IO (USize × USize × Nat) :=
-  match m.main.app.shell.game with
+@[noinline] private unsafe def placesOf (m : @& GUI.Main.Model) : IO (USize × USize × Nat) :=
+  match m.app.shell.game with
   | none => throw (IO.userError "no game in the model")
   | some game =>
     let nes := game.session.nes
     return (ptrAddrUnsafe nes.ram, ptrAddrUnsafe nes.ppu.frame, nes.clkCpu.toNat)
 
 @[implemented_by placesOf]
-private opaque places (m : @& GUI.Mac.Model) : IO (USize × USize × Nat)
+private opaque places (m : @& GUI.Main.Model) : IO (USize × USize × Nat)
 
-/-- D-e: through `GUI.Mac.update` the session has one owner: over 30 frames, with a panel opened and
+/-- D-e: through `GUI.Main.update` the session has one owner: over 30 frames, with a panel opened and
 cancelled between them and the menu made for each, the console's buffers stay where they are. A model
 that is kept by somebody else shows that the test can see a copy. -/
 def ownership : Case where
   name := "mac.ownership"
   run := do
-    let p := GUI.Mac.program (GUI.Main.program { backend := .mac, version := "1.2.3" })
+    let p := GUI.Main.program { backend := .mac, version := "1.2.3", systemDialog := true }
     let source : Files.Source := .given "/games/test.nes"
     let frame := fun (k : Nat) => App.Msg.shell (.frame ⟨k * Pace.period, Pace.period⟩)
     let mut m := (p.update (.files (.load source)) p.init.1).1
     m := (p.update (.files (.reply (.read ⟨0, source⟩ (.ok Frames.testProgram)))) m).1
+    -- The window with the game's title is on the screen; until then effects are kept back.
+    m := (p.update (.shell (.window .mapped)) m).1
     for k in [1, 2, 3] do m := (p.update (frame k) m).1
-    let key : KeyEvent :=
-      { physical := 31, logical := .character 'o', down := true, modifiers := { «meta» := true } }
-    let some token := (Activation.State.initial.observe { raw := .key key }).2
-      | throw (IO.userError "no token")
     let before ← places m
     for k in [4:34] do
       m := (p.update (frame k) m).1
       if k == 10 then
-        m := (p.update (.key false key) m).1
-        let (next, cmds) := p.update (.start (.gesture { raw := .key key } token)) m
+        let (next, cmds) := p.update (.menus (.choose .openGame)) m
         m := next
-        check "the panel opens" (m.panel && cmds matches [.openDialog _ ⟨_, .openFile, _⟩])
-      if k == 20 then m := (p.update (GUI.Mac.panelDone (.cancelled ⟨0, .openFile, ""⟩)) m).1
-      let table := GUI.Mac.menuTable m.main.app.status (m.main.app.covered || m.panel)
+        check "the panel opens" (m.app.asking && cmds matches [.app (.app (.files (.ask 1 _)))])
+      if k == 20 then
+        m := (p.update (.files (.reply (.asked 1 .cancelled))) m).1
+        check "and closes" !m.app.asking
+      let table := GUI.Mac.menuTable m.app.status (m.app.covered || m.app.asking)
       check "a menu" (table.rows.length == 10)
     let after ← places m
     check "the game ran" (after.2.2 > before.2.2 + 30 * 29000)

@@ -72,6 +72,11 @@ def fileName (path : String) : String :=
   let separator := fun c => c == '/' || (System.Platform.isWindows && c == '\\')
   String.ofList (path.toList.reverse.takeWhile (!separator ·)).reverse
 
+/-- The folder of a file: its path without `fileName` and the separator before that. -/
+def folderOf (path : String) : String :=
+  let folder := (path.dropEnd ((fileName path).length + 1)).toString
+  if folder.isEmpty then "/" else folder
+
 /-- A file name without its extension, that is without its last dot and what follows, as Tcl's
 `file rootname`. -/
 def withoutExtension (name : String) : String :=
@@ -97,7 +102,7 @@ inductive Source where
   | chosen (grant : LeanGtk.Grant)
   /-- Dropped on the window. -/
   | dropped (grant : FileDrop.Grant)
-  /-- Named on the command line, or by the system ("Open With", a file dropped on the icon). -/
+  /-- Named on the command line or by the system: its file dialog, "Open With", a drop on the icon. -/
   | given (path : String)
   deriving DecidableEq, Repr
 
@@ -132,6 +137,23 @@ inductive Fx where
   one byte more is how `update` sees that a file is too long. A failure is `.error` with a short
   reason, without the path. Write nothing, and read no other file. -/
   | read (grant : Grant)
+  /-- Open the system's file dialog in this folder, for the request with this number. There is nothing to
+  answer. A dialog that is still open for an earlier request goes. -/
+  | ask (number : Nat) (folder : String)
+  /-- Answer `Reply.asked number` with what has become of that request, without waiting. -/
+  | look (number : Nat)
+  deriving DecidableEq, Repr
+
+/-- What has become of the system's file dialog. -/
+inductive Answer where
+  /-- It is still open. -/
+  | open
+  /-- The user chose the file at this path. -/
+  | chosen (path : String)
+  /-- The user cancelled it, or it is gone. -/
+  | cancelled
+  /-- There is no such dialog here, or it failed. -/
+  | unavailable
   deriving DecidableEq, Repr
 
 /-- The answers of the effect handler. -/
@@ -140,6 +162,8 @@ inductive Reply where
   | listed (ticket : FileChooser.Ticket) (entries : Option (Array FileChooser.Entry))
   /-- The bytes of a file, or why it could not be read. -/
   | read (grant : Grant) (result : Except String ByteArray)
+  /-- What has become of the system's file dialog. -/
+  | asked (number : Nat) (answer : Answer)
 
 /-! ## State and messages -/
 
@@ -165,6 +189,10 @@ structure State where
   allFiles : Bool := false
   /-- The file being read, until its reply comes. -/
   reading : Option Grant := none
+  /-- "Open Game" asks for the system's file dialog; the chooser is for when there is none. -/
+  system : Bool := false
+  /-- The number of the request for the system's dialog, while it is open. -/
+  asking : Option Nat := none
 
 /-- Whether the chooser or the box is open. The game gets no keys then. -/
 def State.isOpen (s : State) : Bool :=
@@ -174,8 +202,10 @@ def State.isOpen (s : State) : Bool :=
 
 /-- The messages of this part. -/
 inductive Msg where
-  /-- Open the file chooser. -/
+  /-- Open the system's file dialog or, without one, the file chooser. -/
   | open
+  /-- Look whether the user has finished with the system's dialog. -/
+  | look
   /-- Load this file: the way in for the command line and for the system's open-file event. -/
   | load (source : Source)
   /-- Files dropped on the window. The first is loaded, the others are ignored. -/
@@ -296,7 +326,14 @@ def loadBytes (result : Except String ByteArray) : Except String Play.Session :=
 /-- One message. A reply to anything but the latest request changes nothing. -/
 def update (msg : Msg) (s : State) : Step :=
   match msg with
-  | .open => openChooser s
+  | .open =>
+    if !s.system then openChooser s
+    -- One dialog at a time.
+    else if s.asking.isSome then {state := s}
+    else {
+      state := {s with next := s.next + 1, panel := .closed, reading := none, asking := some s.next}
+      effects := [.ask s.next s.folder] }
+  | .look => {state := s, effects := s.asking.toList.map .look}
   | .load source => read s source
   | .dropped files =>
     match files[0]? with
@@ -319,6 +356,14 @@ def update (msg : Msg) (s : State) : Step :=
     | .choosing chooser =>
       follow s (FileChooser.step chooser (.reply ticket (entries.map (visible s.allFiles))))
     | _ => {state := s}
+  | .reply (.asked number answer) =>
+    if s.asking != some number then {state := s} else
+    let done := {s with asking := none}
+    match answer with
+    | .open => {state := s}
+    | .cancelled => {state := done}
+    | .unavailable => openChooser done
+    | .chosen path => read {done with folder := folderOf path} (.given path)
   | .reply (.read grant result) =>
     if s.reading != some grant then {state := s} else
     let s := {s with reading := none}

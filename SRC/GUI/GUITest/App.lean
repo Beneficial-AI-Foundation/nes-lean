@@ -66,6 +66,8 @@ def answer (files : String → Except String ByteArray) (id : EffectId) :
   | .shell _ => .acknowledge id
   | .files (.list ticket) => .effectDone id (.listed ticket (folder ticket.directory))
   | .files (.read grant) => .effectDone id (.read grant (files grant.source.path))
+  | .files (.ask ..) => .acknowledge id
+  | .files (.look number) => .effectDone id (.asked number .unavailable)
 
 mutual
 

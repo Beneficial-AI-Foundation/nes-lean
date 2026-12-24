@@ -31,6 +31,8 @@ the parts. It is pure. `GUI.Main` runs it on a display and carries out its effec
 | `.shell .soundClear` | drop the sound that is queued and not yet played | `.acknowledge id` |
 | `.files (.list ticket)` | list one folder, as `Files.Fx.list` says | `.effectDone id (.listed ticket …)` |
 | `.files (.read grant)` | read one file, as `Files.Fx.read` says | `.effectDone id (.read grant …)` |
+| `.files (.ask number folder)` | open the system's file dialog | `.acknowledge id` |
+| `.files (.look number)` | see what has become of it | `.effectDone id (.asked number …)` |
 
 The effects are carried out in the order in which they are given. Every one is answered, or
 lean-gtk's places for waiting effects fill up. Without a sound device the first two do nothing but
@@ -73,6 +75,8 @@ structure Settings where
   screenHeight : Nat := 0
   /-- The folder in which the first file chooser starts. -/
   folder : String := "/"
+  /-- "Open Game" opens the system's file dialog; without one, or with this off, the chooser in the window. -/
+  systemDialog : Bool := false
   /-- Whether there is a sound device. Without one the menu shows Sound off. -/
   soundDevice : Bool := true
   /-- The app's version, for About. -/
@@ -103,6 +107,9 @@ def Model.choosing (m : Model) : Bool :=
 
 /-- A sheet, the file chooser or the box is open and has the keyboard. -/
 def Model.covered (m : Model) : Bool := m.start.panel.isSome || m.files.isOpen
+
+/-- The system's file dialog is open. It has the keyboard, but nothing covers the window. -/
+def Model.asking (m : Model) : Bool := m.files.asking.isSome
 
 /-- What the menus show. -/
 def Model.status (m : Model) : Menus.Status :=
@@ -206,17 +213,17 @@ def key (covered : Bool) (event : KeyEvent) (m : Model) : Next :=
     | some msg => toMenus msg m
     | none => ({ m with shell := Shell.key event m.shell }, [])
 
-/-- Everything but a frame message. When a sheet, the chooser or the box opens, it takes the
+/-- Everything but a frame message. When a sheet, the chooser, the box or the system's dialog opens, it takes the
 keyboard: the pad is released, and an open menu closes. -/
 def handle (msg : Msg) (m : Model) : Next :=
-  let before := m.covered
+  let before := m.covered || m.asking
   let (m, cmds) := match msg with
     | .shell msg => toShell msg m
     | .key covered event => key covered event m
     | .start msg => toStart msg m
     | .files msg => toFiles msg m
     | .menus msg => toMenus msg m
-  if m.covered && !before then
+  if (m.covered || m.asking) && !before then
     ({ m with menus := {}, shell := { m.shell with pad := m.shell.pad.releaseAll } }, cmds)
   else (m, cmds)
 
@@ -230,7 +237,7 @@ def update (msg : Msg) (m : Model) : Next :=
 def init (s : Settings) : Next :=
   let m : Model := {
     shell := .initial s.backend s.screenHeight
-    files := { folder := s.folder }
+    files := { folder := s.folder, system := s.systemDialog }
     soundDevice := s.soundDevice, version := s.version }
   match s.game with
   | none => (m, [])
@@ -263,13 +270,18 @@ def scene (m : Model) : Scene Msg := Shell.scene (places m) m.shell
 def windowSize (m : Model) : Size :=
   Shell.windowSize (Shell.shownSize m.shell.size m.choosing) (Menus.barHeight m.shell.backend)
 
-/-- Frame messages while `Shell.needsFrames`, keys, window events, and the user's gestures. -/
+/-- How often the app looks whether the user has finished with the system's file dialog: ten times a second. -/
+def lookEvery : Duration := 100000000
+
+/-- Frame messages while `Shell.needsFrames`, keys, window events, the user's gestures, and a look at the
+system's file dialog while it is open. -/
 def subscriptions (m : Model) : List (LeanGtk.Sub Msg) :=
   let covered := m.covered
   let wrap : Shell.Msg → Msg
     | .key event => .key covered event
     | msg => .shell msg
-  Shell.subscriptions wrap m.shell ++ Start.subscriptions .start
+  Shell.subscriptions wrap m.shell ++ Start.subscriptions .start ++
+    if m.asking then [.every lookEvery (.files .look)] else []
 
 /-- LeanNES. Run it with `host`. -/
 def program (s : Settings) : Program Model Msg Fx Files.Reply where

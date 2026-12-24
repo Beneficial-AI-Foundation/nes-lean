@@ -1,5 +1,6 @@
 import CODE.Nes.Frontend.Image
 import GUI.App
+import GUI.Dialog
 import GUI.Sound
 import LeanGtk.Backend.Mac.Loop
 import LeanGtk.Driver.Run
@@ -14,9 +15,9 @@ client or, for `GUI.MacRun`, on its AppKit loop. The reference is `main`, `selft
 
 It opens the files it is asked for, local connections to the X server, and one to the sound server, whose
 cookie file lean-gtk reads (on macOS, with `GUI.MacRun`, the sound device instead). It
-opens no other connection, so not the desktop's message bus either. The only other program it
-starts is the desktop's own for opening an address, `xdg-open` (`open` on macOS), and only for a link
-that the user pressed; what that program and the browser then do is theirs.
+opens no other connection, so not the desktop's message bus either. It starts other programs in two cases:
+the desktop's own for opening an address, `xdg-open` (`open` on macOS), for a link that the user pressed,
+and on X11 the desktop's file dialog (`GUI.Dialog`) for Open Game; what those and the browser then do is theirs.
 
 ## Links
 
@@ -161,11 +162,13 @@ def listFolder (path : String) : IO (Option (Array FileChooser.Entry)) := do
   catch _ => return none
 
 /-- Carry out one effect; the table in `GUI.App` says how. The answer `none` acknowledges it.
-The two effects for sound go to `output`. -/
-def perform (output : Sound.Output) : App.Fx → IO (Option Files.Reply)
+The two effects for sound go to `output`, the two for the system's file dialog to `dialog`. -/
+def perform (output : Sound.Output) (dialog : Dialog) : App.Fx → IO (Option Files.Reply)
   | .shell fx => do output.play fx; return none
   | .files (.list ticket) => return some (.listed ticket (← listFolder ticket.directory))
   | .files (.read grant) => return some (.read grant (← readGame grant.source.path))
+  | .files (.ask number folder) => do dialog.ask number folder; return none
+  | .files (.look number) => return some (.asked number (← dialog.look number))
 
 /-! ## Links -/
 
@@ -209,9 +212,9 @@ inductive Fx where
   deriving DecidableEq
 
 /-- Carry out one effect of `program`, like `perform`. -/
-def carryOut (output : Sound.Output) (started : IO.Ref (List Opener)) :
+def carryOut (output : Sound.Output) (started : IO.Ref (List Opener)) (dialog : Dialog) :
     Fx → IO (Option Files.Reply)
-  | .app fx => perform output fx
+  | .app fx => perform output dialog fx
   | .openLink address => do openAddress started address; return none
 
 /-- The command with another type of effects. -/
@@ -572,7 +575,7 @@ def fail (what : String) : IO UInt32 := do
   IO.eprintln s!"LeanNES: {what}"
   return 1
 
-/-- Open the window and run it until it is closed. The file chooser starts in the folder the
+/-- Open the window and run it until it is closed. The file dialog starts in the folder the
 program was started in. -/
 def runWindow (game : Option String) : IO UInt32 := do
   try
@@ -581,11 +584,14 @@ def runWindow (game : Option String) : IO UInt32 := do
         backend := .x11, version, game
         screenHeight := (← screenHeight).getD unknownHeight
         folder := (← IO.currentDir).toString
-        soundDevice := output.ready }
+        soundDevice := output.ready, systemDialog := true }
       -- An icon that cannot be read is no reason not to start.
       let icons := (iconImages (iconFile ())).toOption.getD #[]
       let started ← IO.mkRef []
-      return (← runX11 (program settings) icons App.host (carryOut output started)).code
+      let kde := Dialog.isKde ((← IO.getEnv "XDG_CURRENT_DESKTOP").getD "")
+      let dialog ← Dialog.desktop (Dialog.commands kde)
+      try return (← runX11 (program settings) icons App.host (carryOut output started dialog)).code
+      finally dialog.close
   catch e => fail (toString e)
 
 /-! ## `--selftest` -/
@@ -616,7 +622,7 @@ private partial def follow (p : Program App.Model App.Msg App.Fx Files.Reply) (s
   let mut heard := heard
   for (id, fx) in out.effects do
     if let .shell (.pcm sound) := fx then heard := heard.add sound
-    let answer := match ← perform Sound.silent fx with
+    let answer := match ← perform Sound.silent .none fx with
       | some reply => HostInput.effectDone id reply
       | none => .acknowledge id
     let (next, out) := Runtime.step p state answer
