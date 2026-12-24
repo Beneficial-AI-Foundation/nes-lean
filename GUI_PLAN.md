@@ -251,6 +251,20 @@ Condition 1, median of 10. The emulator takes 8.3 ms a frame and the conversion 
 Condition 2, in a native window at size 3 for 60 s, no sound device: 3606 frames due, 3606 run, 0 dropped,
 60.096 pictures a second, longest gap between frame messages 18.9 ms.
 
+On Linux at the same pin, in CI (GitHub's `ubuntu-24.04`, x86-64, 4 shared cores, Xvfb), 24 December 2026,
+spritecans, menu bar in the window, no sound device, two runs on different machines of that kind. **Condition 3's
+comparison holds there; conditions 1 and 2 do not.** A shared machine without a screen is not the release
+machine that the gate names, so this does not decide the gate.
+
+| | First run | Second run | Gate |
+|---|---|---|---|
+| Toolkit time for a changed frame at size 3 | 3.96 ms | 3.29 ms | 2 ms |
+| The emulator's own time for a frame | 15.1 ms | 11.8 ms | |
+| Size 3 for 15 s: frames dropped of those due | 99 of 902 | 0 of 902 | 0 |
+| Size 3: pictures a second | 26.3 | 53.2 | 60.1 |
+
+At `d7a0124` size 3 took 2.6 s for one changed frame on Linux. Most of a frame there is now the emulator.
+
 ### Wayland (task W3.5)
 
 LeanNES on Linux stays an X11 program; a Wayland desktop shows it through XWayland, like any other X11
