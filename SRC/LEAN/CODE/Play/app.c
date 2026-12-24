@@ -1,7 +1,6 @@
 /*
- * The live player as SDL3 app callbacks (SDL_AppInit/Iterate/Event/Quit), shared by the
- * native window (`Play/native.c` includes this file) and the browser build (compiled alone
- * with Emscripten, where SDL drives the callbacks from requestAnimationFrame).
+ * The browser player as SDL3 app callbacks (SDL_AppInit/Iterate/Event/Quit), compiled with
+ * Emscripten by SRC/web/build.sh; SDL drives the callbacks from requestAnimationFrame.
  *
  * The emulator is `Play.Core` (Lean): `nes_core_load`, `nes_core_frame`, `nes_core_rgb`,
  * `nes_core_pcm`. This file only moves pixels, samples and key states.

@@ -22,9 +22,8 @@ so you don't install Lean by hand:
 curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh
 ```
 
-`git` and `bash` are needed to fetch test data. The live window (`nes-play`)
-additionally needs **SDL3** (`brew install sdl3`, or `libsdl3-dev`), and the browser
-player needs Emscripten (`brew install emscripten`).
+`git` and `bash` are needed to fetch test data. The window (`SRC/GUI`) needs
+lean-gtk, which `SRC/scripts/fetch-lean-gtk.sh` fetches, and the browser player needs Emscripten (`brew install emscripten`).
 
 ## Building
 
@@ -33,15 +32,11 @@ cd SRC/LEAN         # the Lake project
 lake build          # CODE, SPEC, PROOF and the `nes` emulator at .lake/build/bin/nes
 ```
 
-`nes` is the headless emulator and needs no SDL. The live window is a separate,
-non-default target that links SDL3:
-
-```sh
-lake build nes-play # window, keyboard and sound; requires SDL3
-```
+`nes` is the headless emulator. The window is a second Lake package, `SRC/GUI`; the README
+("Play") says how to build it.
 
 The native emulator builds on Linux and macOS; released binaries are published for
-both. The same player also compiles to WebAssembly and is deployed to GitHub Pages.
+both. The emulator also compiles to WebAssembly and is deployed to GitHub Pages.
 
 ## Testing
 

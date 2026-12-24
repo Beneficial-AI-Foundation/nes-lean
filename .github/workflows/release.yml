@@ -3,8 +3,8 @@ name: Release
 # Build the headless emulator binary (`nes`) for each supported platform and attach it
 # to the GitHub Release. Triggered by pushing a version tag (e.g. `v0.1.0`), or manually
 # with `tag` set to an existing tag (the sources built are that tag's, the workflow file
-# is the one on the ref the run was dispatched from). The live window `nes-play` needs
-# SDL3 and is not part of the release (build it from source); the browser player is
+# is the one on the ref the run was dispatched from). The app LeanNES, with a window, is
+# not built here but by the recipe in veriapps-build.toml; the browser player is
 # published separately by pages.yml.
 on:
   push:
@@ -59,7 +59,7 @@ jobs:
           ref: ${{ env.RELEASE_TAG }}
 
       # elan + the toolchain pinned in lean-toolchain, with the .lake cache.
-      # `nes` is the headless emulator; it needs no SDL3.
+      # `nes` is the headless emulator.
       - name: Build the nes emulator binary
         uses: leanprover/lean-action@v1
         with:
@@ -92,9 +92,9 @@ jobs:
           reference for it (A and X := (A | \$EE) & operand), where blargg's test
           expects A and X := operand. The official instructions are not affected.
 
-          The live window with keyboard and sound (nes-play, which needs SDL3) is not
-          part of this download; build it from source (README.md, "Play"), or use the
-          browser player, which is published separately to GitHub Pages.
+          The app LeanNES, with a window, keyboard and sound, is not part of this download:
+          build it from source (README.md, "Play"), or use the browser player, which is
+          published separately to GitHub Pages.
 
           No game ROMs are included. Use ROMs you have the right to use.
           EOF

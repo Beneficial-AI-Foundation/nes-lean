@@ -8,8 +8,8 @@ package nes where
 
 /-! ## Layout (SRC/LEAN)
 
-* `CODE/`  the emulator itself (`CODE.Nes.*`, `CODE.Play.Core`, `CODE.Main`, `CODE.Play`): imports
-  neither SPEC nor PROOF.
+* `CODE/`  the emulator itself (`CODE.Nes.*`, `CODE.Play.Core`, `CODE.Main`): imports neither SPEC nor
+  PROOF.
 * `SPEC/`  the spec statements (`SPEC.NesSpec.*`) and the definitions used only to state them:
   imports CODE only.
 * `PROOF/` everything that exists only to prove the specs (`PROOF.NesProofs.*`): imports SPEC and
@@ -43,38 +43,7 @@ lean_lib TestSuite where globs := #[`Test.+]
 
 lean_exe Test where root := `Test.Main
 
-/-! ## `nes-play`: live window (keyboard + sound) over SDL3
-
-Not a default target: `lake build` and CI do not need SDL. Build it with
-`lake build nes-play` after installing SDL3 (`brew install sdl3`, `apt install libsdl3-dev`). -/
-
-/-- `pkg-config <flag> sdl3`, split into arguments; empty when SDL3 or pkg-config is absent. -/
-def sdl3Flags (flag : String) : IO (Array String) := do
-  try
-    let out ← IO.Process.output { cmd := "pkg-config", args := #[flag, "sdl3"] }
-    if out.exitCode != 0 then return #[]
-    return (out.stdout.split Char.isWhitespace).filterMap (fun s =>
-      let s := s.toString; if s.isEmpty then none else some s) |>.toArray
-  catch _ => return #[]
-
 /-- The emulator session the players drive (exported to C); no `main`, so the browser build
 can link it under its own entry point. -/
 lean_lib PlayCore where
   roots := #[`CODE.Play.Core]
-
-target playNative.o pkg : FilePath := do
-  let src ← inputTextFile <| pkg.dir / "CODE" / "Play" / "native.c"
-  -- native.c #includes app.c: track it too
-  let app ← inputTextFile <| pkg.dir / "CODE" / "Play" / "app.c"
-  let weakArgs := #["-I", (← getLeanIncludeDir).toString] ++ (← sdl3Flags "--cflags")
-  buildO (pkg.buildDir / "c" / "play_native.o") src weakArgs #["-O2", "-fPIC"]
-    (extraDepTrace := do let _ ← app.await; return (← getTrace))
-
-lean_exe «nes-play» where
-  root := `CODE.Play
-  moreLeancArgs := #["-O3", "-DNDEBUG"]
-  moreLinkObjs := #[playNative.o]
-  -- macOS: the shim's entry point keeps the main thread for Cocoa (see Play/native.c).
-  moreLinkArgs := run_io do
-    let darwin := System.Platform.isOSX
-    return (← sdl3Flags "--libs") ++ (if darwin then #["-Wl,-e,_nes_play_entry"] else #[])

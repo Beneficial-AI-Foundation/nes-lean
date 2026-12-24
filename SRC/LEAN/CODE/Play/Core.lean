@@ -3,7 +3,7 @@ import CODE.Nes
 /-!
 # `Play.Core` — the emulator session the live players drive
 
-Pure functions exported to C (`Play/app.c`), shared by the native `nes-play` window and the
+Pure functions exported to C (`Play/app.c`), shared by the windows of LeanNES and the
 browser build. C holds the only reference to a `Session` and passes it back owned, so each
 `frame` updates the emulator state in place.
 -/
