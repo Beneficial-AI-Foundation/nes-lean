@@ -101,6 +101,7 @@ def registry : List Case := [
   App.layout,
   App.menus,
   App.ownership,
+  App.chooserKeys,
   Frames.nes15Frames,
   Frames.testProgramFrames,
   Golden.startCase,
