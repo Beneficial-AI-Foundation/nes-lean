@@ -251,6 +251,23 @@ Condition 1, median of 10. The emulator takes 8.3 ms a frame and the conversion 
 Condition 2, in a native window at size 3 for 60 s, no sound device: 3606 frames due, 3606 run, 0 dropped,
 60.096 pictures a second, longest gap between frame messages 18.9 ms.
 
+### Wayland (task W3.5)
+
+LeanNES on Linux stays an X11 program; a Wayland desktop shows it through XWayland, like any other X11
+program. lean-gtk has a Wayland driver (`LeanGtk.Driver.Wayland`), but at `4943f09`, by its source and its
+`docs/safety.md`, it lacks what rows 1, 5, 9 and 13 of section 4 need:
+
+* No title bar or window buttons: it does not ask the desktop for them, and the app would have to draw its own.
+* One window whose size the desktop decides: no fixed sizes 1 to 4, and no window with another key.
+* The title and the application's name are given once, when the window opens.
+* It has not been used on a daily desktop, only against a compositor without a screen.
+
+When these exist, the app would choose Wayland when `WAYLAND_DISPLAY` is set; `GUI.Pad` already has the key codes.
+
+To check by hand on a real Linux desktop, under X11 and under XWayland: the title bar and the icon, that the
+window cannot be resized, that keys work at once after each change of size, that a held arrow key does not
+stutter, that a link opens the browser, and the sound.
+
 ## 6. Milestones
 
 Each phase is one pull request to `main`. The W phases stack on each other, not on phase 6.

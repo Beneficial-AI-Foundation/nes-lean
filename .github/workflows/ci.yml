@@ -138,6 +138,22 @@ jobs:
         timeout-minutes: 5
         run: bash SRC/GUI/scripts/pulse-tone.sh
 
+      # Gate condition 3 of GUI_PLAN.md section 5. Builds the released Tcl/Tk app with its release script, so it
+      # runs only when this workflow is started by hand. The script checks the two archives.
+      - name: The same pictures and sound as the Tcl/Tk app
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        timeout-minutes: 40
+        run: |
+          sudo apt-get install -y -q --no-install-recommends libx11-dev libxft-dev
+          mkdir "$RUNNER_TEMP/deps"
+          for file in tcl9.0.4-src.tar.gz tk9.0.4-src.tar.gz; do
+            curl -sSfL "https://downloads.sourceforge.net/project/tcl/Tcl/9.0.4/$file" -o "$RUNNER_TEMP/deps/$file"
+          done
+          cp SRC/GUI/.lake/build/bin/leannes "$RUNNER_TEMP/leannes-gtk"
+          WORK="$RUNNER_TEMP/work" bash SRC/packaging/linux/build-release.sh \
+            "$(cd SRC/LEAN && lean --print-prefix)" "$RUNNER_TEMP/deps" "$RUNNER_TEMP/release.tar.gz"
+          bash SRC/scripts/selftest-compare.sh "$RUNNER_TEMP/leannes-gtk" build/LeanNES/bin/nes build/LeanNES/bin/leannes
+
       # For the log only: a shared machine without a screen says little about a real one.
       - name: Speed (GUI_PLAN.md section 5; decides nothing here)
         if: ${{ !cancelled() }}

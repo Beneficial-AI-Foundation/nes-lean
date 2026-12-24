@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# LeanNES (the window on lean-gtk) on an X11 display, driven with the keyboard alone (GUI_PLAN.md
-# section 4, row 14; task W3.2): start, open nes15 through the file chooser, press Start, pause, go on,
-# close. It checks the window's title and size, that the picture changes while the game runs and stands
+# LeanNES (the window on lean-gtk) on an X11 display, driven with the keyboard and, for the
+# size, the mouse (GUI_PLAN.md section 4, row 14; task W3.2): start, open nes15 through the file chooser,
+# press Start, pause, go on, choose size 2 and quit with Ctrl+Q. It checks the window's title and size, that the picture changes while the game runs and stands
 # still while it is paused, that the program ends with exit code 0, and that it never made a network
 # socket: every socket call of the program and its children is recorded with strace.
 #
@@ -10,7 +10,7 @@
 #
 # Usage: SRC/scripts/x11-leannes.sh [path to leannes]
 #   default: SRC/GUI/.lake/build/bin/leannes (build it first: `lake build` in SRC/GUI)
-# Needs: xvfb-run, xdotool, xprop, ImageMagick's `import`, strace, python3 with libX11, and nes15
+# Needs: xvfb-run, xdotool, ImageMagick's `import`, strace, python3 and nes15
 # (`bash SRC/scripts/fetch-testdata.sh --no-harte`).
 set -euo pipefail
 
@@ -19,7 +19,7 @@ BIN="${1:-$ROOT/SRC/GUI/.lake/build/bin/leannes}"
 ROM="$ROOT/SRC/LEAN/testdata/nes-test-roms/nes15-1.0.0/nes15-NTSC.nes"
 
 if [ "${X11_LEANNES_INNER:-}" != 1 ]; then
-  for tool in xvfb-run xdotool xprop import strace python3; do
+  for tool in xvfb-run xdotool import strace python3; do
     command -v "$tool" >/dev/null || { echo "x11-leannes: $tool is not installed" >&2; exit 2; }
   done
   [ -x "$BIN" ] || { echo "x11-leannes: no program at $BIN (run lake build in SRC/GUI)" >&2; exit 2; }
@@ -103,11 +103,27 @@ shot "$WORK/on"
 cmp -s "$WORK/paused" "$WORK/on" && fail "the sign stays after the second P"
 echo "P: the game goes on"
 
-python3 -I "$ROOT/SRC/GUI/scripts/wm-delete.py" "$wid"
+# View > Size 2×, with the mouse: the places follow from GUI.Menus (headingWidth, rowHeight, menuHeight).
+# Another size is another window.
+xdotool mousemove --window "$wid" 118 12 click 1; sleep 0.4
+xdotool mousemove --window "$wid" 140 61 click 1
+WIDTH=0
+for _ in $(seq 50); do
+  sleep 0.2
+  wid="$(xdotool search --onlyvisible --name '^LeanNES – nes15$' 2>/dev/null | tail -1)" || true
+  [ -n "$wid" ] || continue
+  eval "$(xdotool getwindowgeometry --shell "$wid" 2>/dev/null | grep -E '^(WIDTH|HEIGHT)=')" || true
+  [ "$WIDTH" = 512 ] && break
+done
+[ "$WIDTH" = 512 ] || fail "the window is $WIDTH pixels wide after View > Size 2×"
+echo "size 2: ${WIDTH}x$HEIGHT"
+focus
+
+xdotool key --clearmodifiers ctrl+q
 code=0
 wait "$pid" || code=$?
 pid=""
-echo "exit code after the close request: $code"
+echo "exit code after Ctrl+Q: $code"
 [ "$code" = 0 ] || { cat "$WORK/errors" >&2; fail "exit code $code"; }
 
 [ -s "$WORK/sockets" ] || fail "strace recorded no socket, not even the one to the X server"
