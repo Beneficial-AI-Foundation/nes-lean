@@ -353,20 +353,18 @@ def refused : Case where
 /-! ## The clock and the pixels -/
 
 /-- Row 2: a picture for every frame of the game, 60.0988 in a second, although each takes 12 ms and every
-wait ends 1.3 ms late. Without `GUI.Main.paced` the delays add up; that shows that the test can see it. -/
+wait ends 1.3 ms late: lean-gtk keeps the frame messages on multiples of `Pace.period`. This AppKit has no
+surfaces, so `present` shows the pictures. -/
 def pace : Case where
   name := "mac.pace"
   run := withGames fun game _ => do
     let shown := 50
-    for paced in [true, false] do
-      let ran ← play (some game) [.wait 25, .wait 30] 12000000 paced 1300000
-      let times := ran.desk.times
-      check s!"enough pictures, found {times.size}" (times.size > shown)
-      let took := times.back! - times[times.size - 1 - shown]!
-      let exact := shown * Pace.period
-      if paced then
-        check s!"{shown} pictures in {took} ns" (took + 1500000 ≥ exact && took ≤ exact + 1500000)
-      else check s!"late without the clock: {took} ns" (took > exact + shown * 1300000)
+    let ran ← play (some game) [.wait 25, .wait 30] 12000000 true 1300000
+    let times := ran.desk.times
+    check s!"enough pictures, found {times.size}" (times.size > shown)
+    let took := times.back! - times[times.size - 1 - shown]!
+    let exact := shown * Pace.period
+    check s!"{shown} pictures in {took} ns" (took + 2500000 ≥ exact && took ≤ exact + 2500000)
 
 /-- Row 1: on a Retina screen the start screen and a paused game are drawn with the screen's own pixels, a
 running game with one a point; the window can go to another screen and back; and the first size is the

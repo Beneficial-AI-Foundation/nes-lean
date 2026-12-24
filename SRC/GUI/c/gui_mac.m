@@ -51,8 +51,8 @@ LEAN_EXPORT lean_obj_res gui_mac_picture(void) {
     return lean_io_result_mk_ok(lean_box(found));
 }
 
-/* Tell macOS that a person waits for what this program and the calling thread do. To call again is harmless.
-   The thread then wakes from a wait about 0.5 ms late instead of 1 ms (medians).
+/* Tell macOS that a person waits for what this program does. To call again is harmless. (lean-gtk raises the
+   class of the thread that draws by itself.)
    The activity, held until the program ends, keeps macOS from slowing the program down when its window is
    not in front: without it the same work took 1.3 to 1.5 times as long over a minute, and frames were
    dropped. It does not keep the computer awake. */
@@ -62,6 +62,5 @@ LEAN_EXPORT lean_obj_res gui_mac_interactive(void) {
         activity = [NSProcessInfo.processInfo
             beginActivityWithOptions:NSActivityUserInitiatedAllowingIdleSystemSleep | NSActivityLatencyCritical
                               reason:@"A game is running"];
-    (void)pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
     return lean_io_result_mk_ok(lean_box(0));
 }

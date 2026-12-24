@@ -234,6 +234,23 @@ pictures handed to macOS; when they reach the glass is not measured. It includes
 | nes15 | 3 | 60 | 3606 | 3607 | 0 | 59.98 | 21 ms |
 | spritecans | 4 | 8 | 481 | 481 | 0 | 59.1 | 19 ms |
 
+Measured again at lean-gtk's 1.0.0-rc1, `4943f09` (its PR #23), on the same Mac, 24 December 2026, 1-minute
+load 4, other programs running, spritecans (task W5.7). **Conditions 1 and 2 hold on macOS, and condition 1 now
+also holds with the menu bar in the window, the layout of X11.** That was measured on the Mac without a
+display: Linux itself, with a real X server, is not measured at this pin.
+
+Condition 1, median of 10. The emulator takes 8.3 ms a frame and the conversion of its picture 0.5 ms.
+
+| Size | With the menu bar in the window | Without it (as on macOS) | Gate |
+|---|---|---|---|
+| 1 | 0.71 ms | 0.12 ms | |
+| 2 | 1.15 ms | 0.99 ms | |
+| 3 | 1.77 ms | 0.19 ms | 2 ms |
+| 4 | 2.68 ms | 1.43 ms | |
+
+Condition 2, in a native window at size 3 for 60 s, no sound device: 3606 frames due, 3606 run, 0 dropped,
+60.096 pictures a second, longest gap between frame messages 18.9 ms.
+
 ## 6. Milestones
 
 Each phase is one pull request to `main`. The W phases stack on each other, not on phase 6.

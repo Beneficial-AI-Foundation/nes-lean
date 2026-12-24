@@ -178,4 +178,4 @@ lean_exe «leannes-mac» where
   moreLeancArgs := #["-Dmain=lgtk_appkit_client_main"]
   moreLinkObjs := #[appKit, appKitBridge, audioQueue, audioBridge, macGlue]
   moreLinkArgs := appleArgs ++ #["-lobjc", "-framework", "AudioToolbox", "-framework", "AppKit",
-    "-framework", "QuartzCore", "-framework", "CoreGraphics", "-framework", "Foundation", "-framework", "CoreFoundation"]
+    "-framework", "QuartzCore", "-framework", "IOSurface", "-framework", "CoreGraphics", "-framework", "Foundation", "-framework", "CoreFoundation"]

@@ -114,7 +114,6 @@ def registry : List Case := [
   Main.selftest,
   Main.sizes,
   Main.mac,
-  Main.waits,
   Mac.menu,
   Mac.choose,
   Mac.shortcut,

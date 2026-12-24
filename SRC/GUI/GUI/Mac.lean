@@ -234,9 +234,8 @@ def moved (m : Model) : Model :=
   let ⟨main, _, _⟩ := m
   { main := Main.restartClock main }
 
-/-- Everything between lean-gtk and AppKit: the clock of `Main.paced`, `checkedAnswer` and `keepMenu`. -/
-def adapted (kit : Main.AppKit) : IO Main.AppKit := do
-  let kit ← Main.paced kit
+/-- Everything between lean-gtk and AppKit: `checkedAnswer` and `keepMenu`. -/
+def adapted (kit : Main.AppKit) : IO Main.AppKit :=
   keepMenu { kit with
     transfer := fun op serial expiry data cap =>
       return checkedAnswer (← kit.transfer op serial expiry data cap) }

@@ -283,8 +283,11 @@ structure Desk where
   windows : Array (Nat × Nat × String × Nat) := #[]
   /-- A window is open. -/
   opened : Bool := false
-  /-- The picture in the window. -/
+  /-- What the window shows: RGBA from `present`, BGRA from a surface. -/
   picture : ByteArray := .empty
+  /-- The surfaces, each with its width, height and BGRA bytes, and the one that is shown. -/
+  surfaces : Array (Nat × Nat × ByteArray) := #[]
+  shown : Option Nat := none
 
 /-- An input record of lean-gtk's `lgtk_appkit.h`: `fields` are its first numbers. -/
 def record (fields : List UInt32) : ByteArray :=
@@ -296,13 +299,53 @@ def record (fields : List UInt32) : ByteArray :=
 def geometry (width height : UInt32) : ByteArray :=
   record [1, 0, 0, 0, 64 * width, 64 * height, 0, 0, 128]
 
-/-- The made-up AppKit. The user closes the fourth window after its third picture. -/
+/-- A picture of this size comes to the window. The user closes the fourth window after its third. -/
+def Desk.show (desk : IO.Ref Desk) (w h : Nat) (pixels : ByteArray) : IO Unit := do
+  let d ← desk.get
+  let some (width, height, title, pictures) := d.windows.back?
+    | throw (IO.userError "a picture without a window")
+  -- Only the start screen, whose window has no game in its title, uses the screen's own pixels.
+  let scale := if title == "LeanNES" then 2 else 1
+  check s!"{scale} pixels a point in \"{title}\", found {w} by {h} in {width} by {height}"
+    (w == scale * width && h == scale * height && pixels.size == 4 * w * h)
+  let close := d.windows.size == 4 && pictures == 2
+  desk.set { d with
+    picture := pixels, windows := d.windows.pop.push (width, height, title, pictures + 1)
+    records := d.records ++ if close then [record [4]] else [] }
+
+/-- Made-up surfaces, with the rules of lean-gtk's `lgtk_appkit.h`: a new one holds noise, and the one
+that is shown is in use and may not be written. -/
+def surfaces (desk : IO.Ref Desk) : Mac.Surfaces.Ops IO where
+  inUse := return ((← desk.get).shown.elim 0 fun k => 1 <<< k.toUInt32)
+  create slot w h := do
+    let d ← desk.get
+    check "surfaces are made in order, three at most" (slot.toNat == d.surfaces.size && slot < 3)
+    let noise := ByteArray.mk (.replicate (4 * w.toNat * h.toNat) 0x5a)
+    desk.set { d with surfaces := d.surfaces.push (w.toNat, h.toNat, noise) }
+    return 0
+  write slot row bytes := do
+    let d ← desk.get
+    check "the shown surface is not written" (d.shown != some slot.toNat)
+    let some (w, h, old) := d.surfaces[slot.toNat]? | return 2
+    let start := 4 * w * row.toNat
+    check "whole rows inside the surface" (bytes.size % (4 * w) == 0 && start + bytes.size ≤ old.size)
+    let new := old.extract 0 start ++ bytes ++ old.extract (start + bytes.size) old.size
+    desk.set { d with surfaces := d.surfaces.set! slot.toNat (w, h, new) }
+    return 0
+  assign slot := do
+    let some (w, h, bytes) := (← desk.get).surfaces[slot.toNat]? | return 2
+    desk.modify ({ · with shown := some slot.toNat })
+    Desk.show desk w h bytes
+    return 0
+  clear := desk.modify ({ · with surfaces := #[], shown := none })
+
+/-- The made-up AppKit, with surfaces. -/
 def appKit (desk : IO.Ref Desk) : GUI.Main.AppKit where
   now := return (← desk.get).now
   openWindow w h title := do
     check "one window at a time" (!(← desk.get).opened)
     desk.modify fun d => { d with
-      opened := true, windows := d.windows.push (w.toNat, h.toNat, title, 0)
+      opened := true, surfaces := #[], shown := none, windows := d.windows.push (w.toNat, h.toNat, title, 0)
       records := [geometry w h, record [2], record [5]] }
   closeWindow := do
     check "an open window is closed" (← desk.get).opened
@@ -312,22 +355,12 @@ def appKit (desk : IO.Ref Desk) : GUI.Main.AppKit where
     match d.records with
     | first :: rest => desk.set { d with records := rest }; return some first
     | [] => desk.set { d with now := d.now + min (ms.toNat * 1000000) Pace.period }; return none
-  present w h pixels := do
-    let d ← desk.get
-    let some (width, height, title, pictures) := d.windows.back?
-      | throw (IO.userError "a picture without a window")
-    -- Only the start screen, whose window has no game in its title, uses the screen's own pixels.
-    let scale := if title == "LeanNES" then 2 else 1
-    check s!"{scale} pixels a point in \"{title}\", found {w} by {h} in {width} by {height}"
-      (w.toNat == scale * width && h.toNat == scale * height && pixels.size == 4 * w.toNat * h.toNat)
-    let close := d.windows.size == 4 && pictures == 2
-    desk.set { d with
-      picture := pixels, windows := d.windows.pop.push (width, height, title, pictures + 1)
-      records := d.records ++ if close then [record [4]] else [] }
+  present _ _ _ := throw (IO.userError "a picture goes around the surfaces")
   readback _ _ _ := return (← desk.get).picture
   service _ _ := throw (IO.userError "no service is asked for")
   transfer _ _ _ _ _ := throw (IO.userError "no transfer is asked for")
   publish _ _ := throw (IO.userError "no accessibility is asked for")
+  surfaces := some (surfaces desk)
 
 /-- The app, with a user who changes between the sizes 1 and 2 every tenth of a second. -/
 def resizing (p : Program GUI.Main.Model App.Msg GUI.Main.Fx Files.Reply) :
@@ -365,8 +398,9 @@ def mac : Case where
     check s!"four windows, found {found}"
       (found == #[(256, 240, "LeanNES"), (256, 240, title), (512, 480, title), (256, 240, title)])
     let pictures := desk.windows.foldl (fun n (_, _, _, k) => n + k) 0
-    check s!"each picture is read back, found {repr stats}"
-      (stats == { frames := pictures, checked := pictures, code := 0 } && !desk.opened)
+    check s!"each picture is shown in a surface and read back, found {repr stats}"
+      (stats.frames == pictures && stats.checked == pictures && stats.surfaces == pictures &&
+        stats.reused > 0 && stats.refused == 0 && stats.code == 0 && !desk.opened)
     let mut session ← get "game" (Play.load Frames.testProgram)
     let mut wanted := ByteArray.empty
     let mut frames := 0
@@ -376,25 +410,6 @@ def mac : Case where
       wanted := wanted ++ session.ds.out
       frames := frames + 1
     check s!"the game goes on, {frames} frames" (frames > 8 && wanted == sound)
-
-/-- Row 2: the waits of `GUI.Main.paced`. lean-gtk asks for the time to the next frame, rounded up, from the
-time it was told; the wait ends at that frame time, however late lean-gtk is, and never before it. -/
-def waits : Case where
-  name := "main.waits"
-  run := do
-    let period := Pace.period
-    let start := 1000 * period
-    check "the latest frame time" ([0, 1, period - 1].all (fun k => GUI.Main.frameTime (start + k) == start) &&
-      GUI.Main.frameTime (start + period) == start + period)
-    let ms := Mac.Loop.timeout start (some (start + period))
-    check s!"lean-gtk asks for 17 ms, found {ms}" (ms == 17)
-    for late in [0, 1, 500000, 5000000, 16000000, period - 1] do
-      let wait := (GUI.Main.waitFor start (start + late) ms).toNat * 1000000
-      check s!"a wait of {wait} ns, {late} ns late" (late + wait ≥ period && late + wait < period + 1000000)
-    check "no wait when the frame is due" (GUI.Main.waitFor start (start + period) ms == 0)
-    check "a short wait stays short" (GUI.Main.waitFor start (start + 1000) 2 == 2)
-    check "0 and no limit stay"
-      (GUI.Main.waitFor start start 0 == 0 && GUI.Main.waitFor start start 0xffffffff == 0xffffffff)
 
 /-! ## Links -/
 
