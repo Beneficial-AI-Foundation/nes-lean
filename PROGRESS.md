@@ -5,7 +5,7 @@ Parallel limit: 4
 Loop scope: the held Linux tasks W1.5, W3.2, W3.4, W3.5 and W3.6 (D49), after W5.6 (D45) and W5.7 (D48). Phases 1–6 and R are finished; W4 waits (W4.8, Q25); the rest of W5 follows W3.6
 Usage gate: 100% (every usage window, set by the human on 2026-12-22, D27; D26's release is over)
 Design document: REVIEW_PLAN.md (phases 0–7); REVIEW/veriapps-2026-12-17.md (phase R); GUI_PLAN.md (phases W0–W6)
-**Current task: W5.7** (D48), on its own branch, on top of W5.6. The unticked exit criteria of W3 and W4 do not make them the current phase again.
+**Current phase: W5**, on `phase-W5-release-macos`: the release switch, macOS first (D51).
 Phase order: 0, 1, 2, R, 3, 4, 5, 6, 7. **Phase R is the priority phase**: for selection and
 for stacking it counts as lower than phase 3 and higher than phase 2, so it is the current
 phase until every R task is `done` and its exit criterion is ticked. Phase 3's branch is then
@@ -58,14 +58,14 @@ its gotchas and decisions) is archived as [PROGRESS-M0-M7.md](PROGRESS-M0-M7.md)
 | 4 | `phase-4-console-picture` | `phase-3-processor` | [#32](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/32) | merged |
 | 5 | `phase-5-sound-programs` | `phase-4-console-picture` | [#33](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/33) | merged |
 | 6 | `phase-6-close-out` | `origin/main` (phases 3 to 5 are merged; [#34](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/34) was merged with no phase 6 commit) | [#43](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/43) | merged |
-| W0 | `phase-W0-gui-plan` | `origin/main` | [#39](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/39) | ready (2026-12-22) |
-| W1 | `phase-W1-gui-foundations` | `phase-W0-gui-plan` | [#40](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/40) | ready (2026-12-23) |
-| W2 | `phase-W2-gui-shell` | `phase-W1-gui-foundations` | [#41](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/41) | ready (2026-12-23) |
-| W3 | `phase-W3-gui-linux` | `phase-W2-gui-shell` | [#42](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/42) | ready (2026-12-24, D50) |
-| W4 | `phase-W4-gui-macos` | `phase-W3-gui-linux` | [#44](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/44) | ready (2026-12-24, D50) |
-| W5.6 | `phase-W5-sound` | `phase-W4-gui-macos` | [#45](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/45) | ready (2026-12-24, D50) |
-| W5.7 | `phase-W5-lean-gtk-1.0` | `phase-W5-sound` | [#46](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/46) | ready (2026-12-24, D50) |
-| W5 | `phase-W5-gui-release` | `phase-W4-gui-macos` | — | none |
+| W0 | `phase-W0-gui-plan` | `origin/main` | [#39](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/39) | merged (2026-12-24) |
+| W1 | `phase-W1-gui-foundations` | `phase-W0-gui-plan` | [#40](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/40) | merged (2026-12-24) |
+| W2 | `phase-W2-gui-shell` | `phase-W1-gui-foundations` | [#41](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/41) | merged (2026-12-24) |
+| W3 | `phase-W3-gui-linux` | `phase-W2-gui-shell` | [#42](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/42) | merged (2026-12-24) |
+| W4 | `phase-W4-gui-macos` | `phase-W3-gui-linux` | [#44](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/44) | merged (2026-12-24) |
+| W5.6 | `phase-W5-sound` | `phase-W4-gui-macos` | [#45](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/45) | merged (2026-12-24) |
+| W5.7 | `phase-W5-lean-gtk-1.0` | `phase-W5-sound` | [#46](https://github.com/Beneficial-AI-Foundation/nes-lean/pull/46) | merged (2026-12-24) |
+| W5 | `phase-W5-release-macos` | `origin/main` (`4864172`) | — | none |
 
 States: none · draft · awaiting-ci · ready (<date>) · changes-requested · merged · closed.
 
@@ -302,7 +302,7 @@ Exit criterion checked: [x] (2026-12-24, on `phase-W5-lean-gtk-1.0`, CI run 5159
 | W4.4 | CI: a macOS job that builds `SRC/GUI`, runs `gui-tests` and a native smoke test with picture read-back (lean-gtk's `scripts/macos-smoke.sh` is the model); skipped without access to lean-gtk (Q11) | W4.1 | `.github/workflows/ci.yml` | new | done (2026-12-22; first run green; it does not build the bundle) |
 | W4.6 | Q19, D30: build today's Tcl/Tk app, which now compiles `audio.c`, with `SRC/packaging/macos/release.sh <deps_dir> <out_dir>` on this Mac; quote its self-test lines. `<out_dir>` is outside the repository; nothing is published. The result goes into PR #40's gaps. A fix to `audio.c` or `window.c` becomes a task on W1's branch, merged forward. The Windows half of D30 stays open | W1.3 | nothing in the repository | solo | done (2026-12-22; `audio.c` builds and passes on macOS with the pinned Tcl/Tk 9.0.4; Windows is open) |
 | W4.7 | Gate conditions 1 and 2 measured on this Mac with `leannes --measure` and `--measure-toolkit` at sizes 1 to 4, one run at a time, and recorded with the machine named | W4.2, W4.10 | `GUI_PLAN.md` (section 5 numbers) | solo | done (2026-12-22; conditions 1 and 2 hold on the development Mac, without sound; condition 3 is open) |
-| W4.5 | Phase close | W4.1–W4.4, W4.6–W4.10 | `PROGRESS.md` | solo | blocked (W4.8: lean-gtk has no open-file event, Q25) |
+| W4.5 | Phase close | W4.1–W4.4, W4.6–W4.10 | `PROGRESS.md` | solo | done (2026-12-24; without W4.8, D51) |
 
 Exit criterion checked: [ ]
 
@@ -311,7 +311,7 @@ Exit criterion checked: [ ]
 
 | ID | Task | Needs | Owns | Par | Status |
 |---|---|---|---|---|---|
-| W5.1 | New pin: move `fetch-lean-gtk.sh` to a lean-gtk commit that has its fast image kernels and presentation pacing (its tasks 16.4 and 19.3); run every W test; measure the gate again on Linux and macOS | W3.6, W4.5 | `SRC/scripts/fetch-lean-gtk.sh`, `GUI_PLAN.md` (section 5 numbers) | wt | blocked (gate: at `d7a0124` one changed frame at size 3 costs 4.35 s of toolkit time; the gate is 2 ms) |
+| W5.1 | New pin: move `fetch-lean-gtk.sh` to a lean-gtk commit that has its fast image kernels and presentation pacing (its tasks 16.4 and 19.3); run every W test; measure the gate again on Linux and macOS | W3.6, W4.5 | `SRC/scripts/fetch-lean-gtk.sh`, `GUI_PLAN.md` (section 5 numbers) | wt | done for macOS (2026-12-24, by W5.7: the gate holds there); Linux waits (Q40) |
 | W5.2 | Packaging on the platforms that pass the gate: `package.py` builds, self-tests and packs the lean-gtk app (archive, `.deb` contents, `.app`, `.zip`, `.dmg`); the licence texts of lean-gtk and of the fonts it embeds go into the package; `linux/build-release.sh` and `macos/release.sh` stop building Tcl/Tk; `veriapps-build.toml` gains a `[[source]]` for lean-gtk, keeps the Tcl/Tk sources for Windows only and drops `libx11-dev` and `libxft-dev`; two builds give the same bytes | W5.1 | `SRC/packaging/`, `veriapps-build.toml` | wt | blocked (W5.1; Q11: VeriLib's builders need the lean-gtk archive) |
 | W5.3 | Remove `nes-play`: `SRC/LEAN/CODE/Play.lean`, `Play/native.c`, the lakefile target and its SDL3 flags; `Play/app.c` stays for the browser build; the README section goes | W5.2 | `SRC/LEAN/lakefile.lean`, `SRC/LEAN/CODE/Play.lean`, `SRC/LEAN/CODE/Play/native.c`, `README.md` | wt | blocked (W5.2) |
 | W5.4 | README, the packaging READMEs and the release notes: the new app, what changes for users (an in-window file chooser on Linux; a game file can be dropped on the window), which platforms still use Tcl/Tk; that sound on Linux needs PulseAudio or PipeWire (D45, Q35); the version | W5.2 | `README.md`, `SRC/packaging/*/README.txt`, `.github/workflows/release.yml` | new | blocked (W5.2) |
@@ -558,6 +558,7 @@ Exit criterion checked: [ ]
 * D48 (2026-12-24) — The human asked for the port to the latest commit of lean-gtk's PR #23 (`4943f09`, 1.0.0-rc1, a draft that is not merged and has no tag). It is task W5.7 on its own branch on top of W5.6, and does not wait for W5.1. The local commit `60613c3` on `phase-W4-gui-macos` (pin `ae3b618`) is older and superseded. (1) `Main.paced` and its test `main.waits` are removed: lean-gtk keeps frames on a fixed grid (part of Q30); `mac.pace` tests that. (2) `keepMenu`, `checkedAnswer` (D41), a new window for each size and title (D39), `gui_mac.m` (D42) and `LSUIElement` (D44) stay: lean-gtk still lacks what they stand in for. (3) lean-gtk's vsync and latching stay off, as in its own defaults.
 * D49 (2026-12-24) — The human ended the hold of D22 for W1.5, W3.2, W3.4 and W3.5: "it should be fast enough on the latest open PR, let's use that". The Linux work therefore uses the pin of W5.7 (`4943f09`) and lands on its branch, not on `phase-W3-gui-linux`, which has an older pin. W4.8 is left for later: the event it needs is lean-gtk's issue 24, opened on the human's request. The goal is the finished port: after W3.6 the release tasks of W5 are next.
 * D50 (2026-12-24) — By the human: the Mac app was tried and works very well; Linux is assumed to work as well, without a try on a real desktop; the sound is accepted (read as Q35: PulseAudio or PipeWire only on Linux); all pull requests that are ready are marked so. #42, #44, #45 and #46 are marked ready together, which replaces the hold of D47. Exceptions stated in the pull requests: W4.8 and so W4.5 are open (D49), W4's exit criterion stays unticked; the W3 checks are on #46 only. Not answered: Q40 (a) and (c), Q37.
+* D51 (2026-12-24) — By the human: all pull requests of W0 to W5.7 merged to `main` (merge commits, in order), and the macOS app may be released without opening a `.nes` file from the Finder (Q40 (a)). So W4.5 no longer waits for W4.8, which stays for later; W4's exit criterion stays unticked, because that part of it is not met. W5 switches macOS only: Linux and Windows keep the Tcl/Tk app. The release app links GMP and libuv built for macOS 14 from the pinned archives, as the Tcl/Tk app did, not Lean's own (made for macOS 15; Q34). lean-gtk comes as an archive that `git archive` writes from the pinned commit; the pin in `veriapps-build.toml` and `macos/release.sh` moves together with the one in `fetch-lean-gtk.sh`. No release before lean-gtk's tag (Q40 (c), the orchestrator's default; not answered).
 
 ## Blocked / questions for the human
 * Q1 — Pull requests #19 to #22 (macOS release, changelog, `SPEC/Challenge.lean`) were merged into `veriapps/standard-layout`, not `main`. Default: the loop works from `main`. Once `SPEC/Challenge.lean` is on `main`, each phase close must also regenerate it.

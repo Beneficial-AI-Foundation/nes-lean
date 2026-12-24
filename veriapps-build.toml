@@ -3,8 +3,8 @@
 # WHAT is needed, never where to get it: no URLs.
 #
 # The download is the app LeanNES: a window with the picture, the sound and the keyboard as the
-# control pad, made with Tcl/Tk 9.0.4, which the build makes from its source archives. The
-# command-line emulator `nes` (pure Lean) comes with it. No game is built in or shipped.
+# control pad, made with Tcl/Tk 9.0.4 on Linux and Windows and with lean-gtk on macOS, both from their
+# source archives. The command-line emulator `nes` (pure Lean) comes with it. No game is built in or shipped.
 
 [app]
 slug = "nes-lean"
@@ -28,8 +28,9 @@ src_dir = "SRC/LEAN"
 modules = ["CODE.Nes", "SPEC.NesSpec", "PROOF.NesProofs"]
 exe_root = "CODE.Main"
 
-# macOS: the same on Apple silicon with the Xcode Command Line Tools; also builds GMP and libuv, because
-# Lean's own copies need a newer macOS.
+# macOS: the same on Apple silicon with the Xcode Command Line Tools, but the window is made with lean-gtk, a GUI
+# toolkit written in Lean, and no Tcl/Tk is built. Also builds GMP and libuv, because Lean's own copies need a
+# newer macOS.
 [platform.macos-arm64]
 platform = "darwin/arm64"
 os = "macOS 15 on Apple silicon"
@@ -37,7 +38,7 @@ minimum_macos = "14.0"
 xcode_clt = "26.3"
 lean_toolchain = "leanprover/lean4:v4.36.0"   # must equal SRC/LEAN/lean-toolchain
 tools = ["/usr/bin/clang", "/usr/bin/make", "/usr/bin/python3", "/usr/bin/codesign", "/usr/bin/install_name_tool", "/usr/bin/strip", "/usr/bin/otool", "/usr/bin/xcrun", "/usr/bin/ditto"]
-sources = ["tcl", "tk", "gmp", "libuv"]
+sources = ["lean-gtk", "gmp", "libuv"]
 output = "LeanNES-macos-arm64.zip"
 reproducible = true
 signing = "ad hoc (codesign --sign -); whoever releases the app signs it"
@@ -68,6 +69,15 @@ name = "tk"
 version = "9.0.4"
 file = "tk9.0.4-src.tar.gz"
 sha256 = "d7a146d2917eb8b5cc95276dbf0e3d03c7464d2b19c1675357857c989301dbb4"
+
+# The files of lean-gtk's commit 4943f09a6b0a76ed3cf319c13bdff63d2d81c8ae, as this command writes them there:
+#   git archive --format=tar --prefix=lean-gtk-<commit>/ -o lean-gtk-4943f09.tar <commit>
+[[source]]
+name = "lean-gtk"
+version = "1.0.0-rc1"
+file = "lean-gtk-4943f09.tar"
+sha256 = "fc3495719c1c7225173eac0fd00957216141b43c86b9bf1f7fb40a4b7f355a4d"
+platforms = ["macos-arm64"]
 
 [[source]]
 name = "gmp"

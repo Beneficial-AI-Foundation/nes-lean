@@ -59,7 +59,7 @@ flowchart LR
   end
   subgraph trusted["Not verified: trusted"]
     cli["SRC/LEAN/CODE/Main.lean<br/>the nes command line: options, reads the game file,<br/>writes the frame, hash and audio files"]
-    players["The app LeanNES: SRC/NATIVE (C, Tcl/Tk; window, keys, sound),<br/>nes-play (SDL3, C) and the browser player (WebAssembly, JavaScript)"]
+    players["The app LeanNES (window, keys, sound): SRC/GUI on lean-gtk (Lean and C) on macOS,<br/>SRC/NATIVE (C, Tcl/Tk) on Linux and Windows;<br/>nes-play (SDL3, C) and the browser player (WebAssembly, JavaScript)"]
     tools["Lean compiler, C backend and runtime;<br/>C compiler; Emscripten"]
     os["Operating system, hardware, browser"]
   end
@@ -160,14 +160,20 @@ with their source code; download them from the authors' pages:
 `veriapps-build.toml` is the recipe VeriLib builds the downloads from: the app LeanNES with the
 command-line emulator `nes`, for Linux x86_64, macOS on Apple silicon and Windows x86_64. The
 scripts are in `SRC/packaging` (`linux/build-release.sh`, `macos/release.sh`,
-`windows/release.ps1`): each builds Tcl/Tk 9.0.4 from its pinned source archive, offline, and calls
+`windows/release.ps1`). Each works offline from pinned source archives and calls
 `SRC/packaging/package.py`, which scans for `sorry`, builds CODE, SPEC and PROOF, runs the axiom
-audit of `specs.csv` and `lake test`, compiles the app (the C that Lean makes from
-`CODE.Play.Core` and the emulator, with the window layer `SRC/NATIVE/window.c` and
-`SRC/NATIVE/window.tcl` and the sound output `SRC/NATIVE/audio.c`), runs a small test program
-through the app and through `nes` and
-compares their pictures, and packs an archive that is the same on every run. No game is built in
-or shipped.
+audit of `specs.csv` and `lake test`, compiles the app, runs a small test program through the app
+and through `nes` and compares their pictures, and packs an archive that is the same on every run.
+No game is built in or shipped.
+
+The window around the emulator differs by system:
+
+- **macOS:** `SRC/GUI`, written in Lean on [lean-gtk](https://github.com/Beneficial-AI-Foundation/lean-gtk),
+  a GUI toolkit in Lean. Open a game with the button on the start screen or with Cmd+O. Opening a
+  `.nes` file from the Finder, or dropping it on the app's icon, does not work yet: lean-gtk has no
+  event for it.
+- **Linux and Windows:** Tcl/Tk 9.0.4, built from its source archive, with `SRC/NATIVE/window.c`,
+  `window.tcl` and `audio.c`. The Linux window on lean-gtk is built and tested in CI but not released.
 
 ## Play (live window, keyboard, sound)
 
