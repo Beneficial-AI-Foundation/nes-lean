@@ -2,6 +2,16 @@ import GUITest.Kit
 import GUITest.Hello
 import GUITest.Emulator
 import GUITest.Audio
+import GUITest.Pad
+import GUITest.Pace
+import GUITest.Ownership
+import GUITest.Start
+import GUITest.Files
+import GUITest.Shell
+import GUITest.Menus
+import GUITest.App
+import GUITest.Frames
+import GUITest.Golden
 
 /-!
 # The tests `gui-tests` runs
@@ -19,7 +29,77 @@ def registry : List Case := [
   Emulator.session,
   Audio.closed,
   Audio.tone,
-  Audio.pieces
+  Audio.pieces,
+  Pad.keys,
+  Pad.layout,
+  Pad.held,
+  Pad.tap,
+  Pad.release,
+  Pad.autoRepeat,
+  Pad.opposite,
+  Pad.focus,
+  Pad.twoKeys,
+  Pad.reference,
+  Pace.rate,
+  Pace.fraction,
+  Pace.capped,
+  Pace.anchor,
+  Pace.backwards,
+  Pace.byHand,
+  Pace.sound,
+  Ownership.sharing,
+  Start.links,
+  Start.keyboard,
+  Start.openGame,
+  Start.stale,
+  Start.texts,
+  Start.layout,
+  Start.aboutOpens,
+  Start.aboutLink,
+  Start.aboutLayout,
+  Start.keysOpens,
+  Start.keysLayout,
+  Files.title,
+  Files.breaking,
+  Files.listing,
+  Files.keyboard,
+  Files.browse,
+  Files.cancel,
+  Files.stale,
+  Files.given,
+  Files.dropped,
+  Files.refused,
+  Files.limit,
+  Shell.size,
+  Shell.window,
+  Shell.byHand,
+  Shell.pause,
+  Shell.reset,
+  Shell.newGame,
+  Shell.sound,
+  Shell.focus,
+  Shell.picture,
+  Shell.pausedBox,
+  Menus.reference,
+  Menus.status,
+  Menus.conflicts,
+  Menus.pointer,
+  Menus.keyboard,
+  Menus.opened,
+  Menus.layout,
+  App.endToEnd,
+  App.keys,
+  App.covered,
+  App.refused,
+  App.opened,
+  App.layout,
+  App.menus,
+  App.ownership,
+  Frames.nes15Frames,
+  Frames.testProgramFrames,
+  Golden.startCase,
+  Golden.pausedCase,
+  Golden.alertCase
 ]
 
 end GUITest
