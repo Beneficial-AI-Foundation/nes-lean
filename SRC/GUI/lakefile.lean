@@ -70,6 +70,12 @@ def appleArgs : Array String :=
   #["--ld-path=" ++ appleLinker, "--sysroot=" ++ sdk,
     "-F" ++ sdk ++ "/System/Library/Frameworks", "-L" ++ sdk ++ "/usr/lib", macosTarget, "-Wl,-w"]
 
+/-- For a release (`lake -R -K compat=FOLDER build`, by `macos-build.sh`): the folder with a `libgmp.a` and a
+`libuv.a` for macOS 14, which the linker takes instead of Lean's own, made for macOS 15. -/
+def compatArgs : Array String := match get_config? compat with
+  | some folder => #["-L" ++ folder]
+  | none => #[]
+
 package gui where
   leanOptions := #[
     ⟨`autoImplicit, false⟩,
@@ -177,5 +183,5 @@ lean_exe «leannes-mac» where
   root := `LeannesMac
   moreLeancArgs := #["-Dmain=lgtk_appkit_client_main"]
   moreLinkObjs := #[appKit, appKitBridge, audioQueue, audioBridge, macGlue]
-  moreLinkArgs := appleArgs ++ #["-lobjc", "-framework", "AudioToolbox", "-framework", "AppKit",
-    "-framework", "QuartzCore", "-framework", "IOSurface", "-framework", "CoreGraphics", "-framework", "Foundation", "-framework", "CoreFoundation"]
+  moreLinkArgs := compatArgs ++ appleArgs ++ #["-lobjc", "-framework", "AudioToolbox", "-framework", "AppKit",
+    "-framework", "QuartzCore", "-framework", "IOSurface", "-framework", "UniformTypeIdentifiers", "-framework", "CoreGraphics", "-framework", "Foundation", "-framework", "CoreFoundation"]

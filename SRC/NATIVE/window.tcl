@@ -73,10 +73,54 @@ proc start_screen {} {
     .c bind link <Leave> {.c configure -cursor {}}
 }
 
+# The desktop's own file dialog on Linux: zenity (GNOME and most others) or kdialog (KDE), as links go to
+# xdg-open. Tk's dialog there is its own drawing. Returns the path, "" after "Cancel", or an error if neither
+# program is there or works. The game goes on behind it, as behind Tk's dialog.
+set dialog_pids {}
+proc desktop_dialog {title} {
+    set folder [string trimright [pwd] /]/
+    set zenity [list zenity --file-selection --title=$title --filename=$folder \
+        "--file-filter=NES games | *.nes *.NES" "--file-filter=All files | *"]
+    set kdialog [list kdialog --title $title --getopenfilename $folder "NES games (*.nes *.NES)\nAll files (*)"]
+    set kde [expr {[info exists ::env(XDG_CURRENT_DESKTOP)] && "KDE" in [split $::env(XDG_CURRENT_DESKTOP) :]}]
+    foreach command [expr {$kde ? [list $kdialog $zenity] : [list $zenity $kdialog]}] {
+        if {[auto_execok [lindex $command 0]] eq ""} continue
+        if {[catch {open |[list {*}$command 2>/dev/null] r} pipe]} continue
+        set ::dialog_pids [pid $pipe]
+        set ::dialog_text ""
+        set ::dialog_ended 0
+        fconfigure $pipe -blocking 0
+        fileevent $pipe readable [list apply {{pipe} {
+            append ::dialog_text [read $pipe]
+            if {[eof $pipe]} { set ::dialog_ended 1 }
+        }} $pipe]
+        vwait ::dialog_ended
+        set ::dialog_pids {}
+        fconfigure $pipe -blocking 1
+        if {[catch {close $pipe} message options]} {
+            set code [dict get $options -errorcode]
+            if {[lindex $code 0] eq "CHILDSTATUS" && [lindex $code 2] == 1} { return "" }
+            continue
+        }
+        if {[string index $::dialog_text end] eq "\n"} { set ::dialog_text [string range $::dialog_text 0 end-1] }
+        if {[string index $::dialog_text 0] eq "/"} { return $::dialog_text }
+    }
+    error "no file dialog"
+}
+
+set choosing 0
 proc open_game {} {
-    set path [tk_getOpenFile -parent . -title "Open a NES Game" \
-        -filetypes {{"NES games" {.nes .NES}} {"All files" *}}]
+    # The window still takes keys while the desktop's dialog is open: one dialog at a time.
+    if {$::choosing} return
+    set ::choosing 1
+    try { set path [choose_file] } finally { set ::choosing 0 }
     if {$path ne ""} { load_game $path }
+}
+
+proc choose_file {} {
+    if {$::system eq "x11" && ![catch {desktop_dialog "Open a NES Game"} path]} { return $path }
+    return [tk_getOpenFile -parent . -title "Open a NES Game" \
+        -filetypes {{"NES games" {.nes .NES}} {"All files" *}}]
 }
 
 proc load_game {path} {
@@ -203,6 +247,8 @@ if {$system ne "aqua"} {
 }
 
 wm protocol . WM_DELETE_WINDOW exit
+# The desktop's dialog does not outlive the window.
+bind .c <Destroy> { foreach id $::dialog_pids { catch {exec kill $id} } }
 proc bgerror {message} { puts stderr "LeanNES: $message\n$::errorInfo" }
 
 if {$system eq "aqua"} {

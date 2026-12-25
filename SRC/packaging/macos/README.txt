@@ -1,12 +1,15 @@
 LeanNES (macOS 14 or later, Apple silicon): a NES emulator written in Lean 4, with proofs about the
 console it emulates.
 
-Move LeanNES.app to Applications and open it. A game file can also be dropped on its icon.
+This is the app with the window made with lean-gtk, a GUI toolkit written in Lean.
+
+Move LeanNES.app to Applications and open it. Open a game file with the button on the start screen,
+File > Open Game or Cmd+O. A game file cannot be dropped on the app's icon or opened from the Finder yet.
 The command-line emulator is LeanNES.app/Contents/MacOS/nes.
 
 Keys: arrow keys = control pad, X = A, Z = B, Enter = Start, Tab or right Shift = Select,
 P = pause, R = reset. The Game menu also pauses, resets and turns the sound off; the View menu
-changes the size of the picture.
+changes the size of the picture. Close the window to quit; the menus have no Quit yet.
 
 No game is included. Open a game file that you have the right to use. These NES homebrew games are
 free software, released by their authors with their source code (the start screen links them):
@@ -30,6 +33,10 @@ blargg's test expects A and X := operand. The official instructions are not affe
 
 What is proved about the emulator, and what is not, is listed on its VeriLib certificate and in
 the repository (specs.csv, SRC/LEAN/SPEC). The window, the keyboard and the sound around the
-emulator are tested, not proved. The app does not use the network.
+emulator are tested, not proved. The app does not use the network; a link that you click is opened
+by your browser.
+
+The licences of the parts, lean-gtk, its fonts and tables among them, are in
+LeanNES.app/Contents/Resources/Licenses.
 
 NES is a trademark of Nintendo. LeanNES is not made, sponsored or endorsed by Nintendo.

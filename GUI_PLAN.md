@@ -112,7 +112,7 @@ Every row is behaviour of LeanNES 1.0.0. The new app is done when each row has a
 | 4 | Arrow keys, X, Z, Enter, Tab or right Shift; a tap between two frames is still seen; a release counts only after 30 ms (X11 repeats a held key as release and press); opposite directions cancel; all keys released when the window loses focus | `KeyState` plus a small latch, in `GUI.Pad` | W2.1 |
 | 5 | P pauses and shows "Paused" on a dark box; R resets | model flags, an overlay | W2.3 |
 | 6 | Start screen: "Open a Game File…" and three links to free homebrew games | a view with a button and links; `Cmd.openURI` | W2.4 |
-| 7 | File > Open Game (Ctrl+O, Cmd+O) opens the system's file dialog; a game file can be given on the command line; on the Mac it can be dropped on the app's icon | in-window chooser on Linux, native panel on macOS; **new:** a file can be dropped on the window | W2.5, W3.1, W4.2 |
+| 7 | File > Open Game (Ctrl+O, Cmd+O) opens the system's file dialog; a game file can be given on the command line; on the Mac it can be dropped on the app's icon | the system's dialog, asked by the app itself (D52): AppKit's open panel on macOS, `zenity` or `kdialog` on Linux, the in-window chooser only without them; **new:** a file can be dropped on the window | W2.5, W3.1, W4.2 |
 | 8 | A file that is not a playable game: a box "This file cannot be played." with the loader's reason; files over 16 MiB refused | `Alert`; `Play.load`'s error text | W2.5 |
 | 9 | Title "LeanNES – <game file name>" | the same, with the name cut to printable characters | W2.5 |
 | 10 | Menus File, Game, View, Help (and the app menu on the Mac) with their shortcuts | `MenuCommands` table; native menu bar on macOS | W2.6, W4.2 |

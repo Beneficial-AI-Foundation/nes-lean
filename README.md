@@ -59,7 +59,7 @@ flowchart LR
   end
   subgraph trusted["Not verified: trusted"]
     cli["SRC/LEAN/CODE/Main.lean<br/>the nes command line: options, reads the game file,<br/>writes the frame, hash and audio files"]
-    players["The app LeanNES: SRC/NATIVE (C, Tcl/Tk; window, keys, sound),<br/>nes-play (SDL3, C) and the browser player (WebAssembly, JavaScript)"]
+    players["The app LeanNES (window, keys, sound): SRC/GUI on lean-gtk (Lean and C) on macOS,<br/>SRC/NATIVE (C, Tcl/Tk) on Linux and Windows;<br/>the browser player (WebAssembly, JavaScript)"]
     tools["Lean compiler, C backend and runtime;<br/>C compiler; Emscripten"]
     os["Operating system, hardware, browser"]
   end
@@ -160,38 +160,53 @@ with their source code; download them from the authors' pages:
 `veriapps-build.toml` is the recipe VeriLib builds the downloads from: the app LeanNES with the
 command-line emulator `nes`, for Linux x86_64, macOS on Apple silicon and Windows x86_64. The
 scripts are in `SRC/packaging` (`linux/build-release.sh`, `macos/release.sh`,
-`windows/release.ps1`): each builds Tcl/Tk 9.0.4 from its pinned source archive, offline, and calls
+`windows/release.ps1`). Each works offline from pinned source archives and calls
 `SRC/packaging/package.py`, which scans for `sorry`, builds CODE, SPEC and PROOF, runs the axiom
-audit of `specs.csv` and `lake test`, compiles the app (the C that Lean makes from
-`CODE.Play.Core` and the emulator, with the window layer `SRC/NATIVE/window.c` and
-`SRC/NATIVE/window.tcl` and the sound output `SRC/NATIVE/audio.c`), runs a small test program
-through the app and through `nes` and
-compares their pictures, and packs an archive that is the same on every run. No game is built in
-or shipped.
+audit of `specs.csv` and `lake test`, compiles the app, runs a small test program through the app
+and through `nes` and compares their pictures, and packs an archive that is the same on every run.
+No game is built in or shipped.
+
+The window around the emulator differs by system:
+
+- **macOS:** `SRC/GUI`, written in Lean on [lean-gtk](https://github.com/Beneficial-AI-Foundation/lean-gtk),
+  a GUI toolkit in Lean. Open a game with the button on the start screen, File > Open Game or Cmd+O. Opening a
+  `.nes` file from the Finder, or dropping it on the app's icon, does not work yet: lean-gtk has no
+  event for it.
+- **Linux and Windows:** Tcl/Tk 9.0.4, built from its source archive, with `SRC/NATIVE/window.c`,
+  `window.tcl` and `audio.c`. The Linux window on lean-gtk is built and tested in CI but not released.
+
+Open Game shows the system's own file dialog: the open panel on macOS, the file dialog of Windows, and on
+Linux `zenity` or `kdialog`, whichever the desktop has. On a Linux desktop with neither, LeanNES shows a
+simple one of its own.
 
 ## Play (live window, keyboard, sound)
 
-`nes-play` opens a window, plays the sound, and reads the keyboard as controller 1. It needs
-SDL3 (`brew install sdl3`, or `libsdl3-dev`), so it is not built by plain `lake build`:
+The window of `SRC/GUI` builds from source on macOS and Linux. It needs lean-gtk, which this script
+puts into `deps/lean-gtk` (`LEAN_GTK_URL` names another address than SSH). From the repository root:
 
 ```bash
-lake build nes-play
+LEAN_GTK_URL=https://github.com/Beneficial-AI-Foundation/lean-gtk.git bash SRC/scripts/fetch-lean-gtk.sh
 ```
+
+On macOS, with Apple's Command Line Tools:
 
 ```bash
-.lake/build/bin/nes-play testdata/nes-test-roms/nes15-1.0.0/nes15-NTSC.nes   # in SRC/LEAN
+bash SRC/GUI/macos-build.sh && SRC/GUI/.lake/build/macos/leannes
 ```
 
-Keys: arrows = D-pad, X = A, Z = B, Enter = Start, Right Shift / Tab = Select, P = pause,
-R = reset, Esc = quit. `--scale N` sets the window size (default 3×). The ROM argument is
-optional: you can also drop a `.nes` file onto the window. The player aims at the NTSC rate of
-60.0988 frames per second: it runs the frames that are due by the clock, at most four per
-callback, and when it falls further behind it drops the backlog rather than catching up
-(`SRC/LEAN/CODE/Play/app.c`).
+On Linux, in `SRC/GUI`; it opens an X11 window, and sound needs PulseAudio or PipeWire:
+
+```bash
+lake build leannes && .lake/build/bin/leannes
+```
+
+A game file can be given as an argument. Keys: arrows = D-pad, X = A, Z = B, Enter = Start,
+Right Shift / Tab = Select, P = pause, R = reset; the View menu changes the size.
 
 ### In the browser
 
-The same player compiles to WebAssembly. It needs Emscripten (`brew install emscripten`):
+The browser player (`SRC/LEAN/CODE/Play/app.c`, on SDL3) runs the same emulator compiled to WebAssembly.
+It needs Emscripten (`brew install emscripten`):
 
 ```bash
 SRC/web/build.sh --serve

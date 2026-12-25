@@ -199,7 +199,7 @@ partial def settle (p : Program GUI.Main.Model App.Msg GUI.Main.Fx Files.Reply) 
     if let some code := step.output.exit then r := { r with exit := some code }
     for (owner, id, fx) in step.output.effects do
       let .app fx := fx | throw (IO.userError "a link is opened")
-      let reply ← GUI.Main.perform GUI.Sound.silent fx
+      let reply ← GUI.Main.perform GUI.Sound.silent .none fx
       if r.round.machine.state.roster.live owner then
         r ← send p r (match reply with
           | some reply => .effectDone owner id reply
@@ -388,7 +388,7 @@ def mac : Case where
     let sound ← IO.mkRef ByteArray.empty
     let effect : GUI.Main.Fx → IO (Option Files.Reply) := fun
       | .app (.shell (.pcm bytes)) => do sound.modify (· ++ bytes); return none
-      | .app fx => GUI.Main.perform GUI.Sound.silent fx
+      | .app fx => GUI.Main.perform GUI.Sound.silent .none fx
       | .openLink _ => throw (IO.userError "a link is opened")
     let stats ← GUI.Main.runMac (appKit desk) p (GUI.Main.windowKey ·.app) GUI.Main.restartClock
       (GUI.Main.still ·.app) GUI.App.host effect (readBack := true)

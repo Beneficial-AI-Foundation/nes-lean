@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Build LeanNES with its native Mac window:
 #
-#   bash SRC/GUI/macos-build.sh [OUTPUT]
+#   [LEANNES_COMPAT=FOLDER] bash SRC/GUI/macos-build.sh [OUTPUT]
 #
 # OUTPUT is the program, by default SRC/GUI/.lake/build/macos/leannes. Needs a Mac with Apple's Command
 # Line Tools and deps/lean-gtk (SRC/scripts/fetch-lean-gtk.sh). Works from any folder.
+#
+# LEANNES_COMPAT, for a release: the folder with libgmp.a and libuv.a for macOS 14, used instead of Lean's own.
 #
 # Lake does the work: the target leannes-mac of lakefile.lean links lean-gtk's AppKit worker as
 # lean-gtk's scripts/macos-lean.sh --driver does. This script checks what is needed and the result.
@@ -24,7 +26,9 @@ sdk="$(xcrun --sdk macosx --show-sdk-path 2>/dev/null)" && [[ -d "$sdk/System/Li
 [[ -f "$gui/../../deps/lean-gtk/c/macos/lgtk_appkit.m" ]] ||
   fail "no lean-gtk: run bash SRC/scripts/fetch-lean-gtk.sh"
 
-(cd "$gui" && lake build leannes-mac)
+compat=()
+[[ -z "${LEANNES_COMPAT:-}" ]] || compat=(-R -K "compat=$LEANNES_COMPAT")
+(cd "$gui" && lake ${compat[@]+"${compat[@]}"} build leannes-mac)
 mkdir -p "$(dirname "$output")"
 # A new file, not new bytes in the old one: macOS remembers the signature of a file it has run.
 rm -f "$output"

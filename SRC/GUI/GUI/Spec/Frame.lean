@@ -355,7 +355,7 @@ theorem other_message (msg : App.Msg) (m : App.Model)
     · rfl
   -- The release of the pad at the end of `handle` leaves the game alone.
   have release : ∀ (b : Bool) (r : App.Next),
-      sessionOf (if r.1.covered && !b then
+      sessionOf (if (r.1.covered || r.1.asking) && !b then
         ({ r.1 with menus := {}, shell := { r.1.shell with pad := r.1.shell.pad.releaseAll } }, r.2)
         else (r.1, r.2)).1 = sessionOf r.1 := by
     intro b r
@@ -370,7 +370,7 @@ theorem other_message (msg : App.Msg) (m : App.Model)
   | menus msg => exact toMenus_session msg m
   | files msg =>
     refine (toFiles_session msg m).trans ?_
-    rcases msg with _ | _ | _ | _ | _ | _ | (_ | _) <;> rfl
+    rcases msg with _ | _ | _ | _ | _ | _ | _ | (_ | _ | _) <;> rfl
 
 /-- **Only two things change the session**: a frame message with a frame due, for a game that is
 not paused, and the reply that loads a game. -/

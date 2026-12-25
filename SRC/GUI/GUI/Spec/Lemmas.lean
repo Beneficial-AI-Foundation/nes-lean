@@ -142,6 +142,11 @@ theorem files_outcome (msg : Files.Msg) (s : Files.State) :
       simp only [Files.update, loadedBy]
       unfold_private
       (repeat' split) <;> rfl
+    | asked number answer =>
+      simp only [Files.update, loadedBy]
+      unfold_private
+      try dsimp only
+      (repeat' split) <;> rfl
     | read grant result =>
       by_cases h : s.reading = some grant
       · simp only [Files.update, loadedBy, h, bne_self_eq_false, Bool.false_eq_true, ite_false,

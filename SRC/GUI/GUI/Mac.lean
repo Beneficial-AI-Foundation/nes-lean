@@ -1,12 +1,10 @@
 import GUI.Main
 
 /-!
-# The native menu bar and the open panel of the Mac (GUI_PLAN.md section 4, rows 7 and 10)
+# The native menu bar of the Mac (GUI_PLAN.md section 4, row 10)
 
-`GUI.Main.program` with two services of lean-gtk's AppKit loop around it: the menu bar of macOS, made
-from the entries of `GUI.Menus`, and the system's open panel in the place of the file chooser in the
-window. `App.update` is not changed: this module decides which messages it gets. It declares no native
-function, so the tests run `runOnMac` with a made-up `Main.AppKit`.
+The menu bar of macOS, made from the entries of `GUI.Menus`, around `GUI.Main.program`. This module
+declares no native function, so the tests run `runOnMac` with a made-up `Main.AppKit`.
 
 ## One owner for the shortcuts
 
@@ -16,15 +14,12 @@ therefore has no shortcuts: they are written in the titles, as `Menus.hint` spel
 `Menus.key` acts. lean-gtk replaces nothing but its shortcut table, so `App.host`'s rule which
 controls take the keyboard stays.
 
-## The open panel needs a gesture
+## The open panel
 
-lean-gtk opens a panel only with the token of a key or a mouse button, and gives none for a choice in
-the native menu. So Cmd+O and the button of the start screen open the panel, and File > Open Game
-in the menu opens the chooser in the window. For a key lean-gtk delivers the key first and the token
-right after it: `update` notes Cmd+O in the first message and opens the panel in the second.
-
-While the panel is open the game goes on without keys, as behind the chooser (D35), and the menu's
-entries are grey.
+Cmd+O, the button of the start screen and File > Open Game are one request of the app, `Files.Fx.ask`, which
+`GUI.MacRun` answers with AppKit's open panel. lean-gtk has a panel too, but opens it only for a key or a
+mouse button and not for a choice in the menu, so it is not used. While the panel is open the game goes on
+without keys, as behind the chooser (D35), and the menu's entries are grey.
 
 ## A choice in the menu while a game runs
 
@@ -50,93 +45,13 @@ def menuTable (status : Menus.Status) (covered : Bool) : MenuCommands.Table App.
       shortcut := none
       enabled := fun status => !covered && c.enabled status }
 
-/-! ## The program -/
-
-/-- The app's model, and what is known of the panel. -/
-structure Model where
-  /-- The window's state. It holds the only reference to the session. -/
-  main : Main.Model
-  /-- The key that asked for the panel just now. Its gesture is the next message. -/
-  asked : Option KeyEvent := none
-  /-- The panel is open. -/
-  panel : Bool := false
-
-/-- The title of the panel, that of the chooser in the window. -/
-def panelTitle : String := "Open a NES Game"
-
-/-- The message for the end of the panel. A chosen file is read like one from the chooser. After
-"Cancel" there is nothing to do: `close` closes what is open in the window, and nothing is. If the
-panel failed, the chooser in the window takes its place. -/
-def panelDone : Mac.Panels.Completion → App.Msg
-  | .selected grant => .files (.load (.chosen grant))
-  | .cancelled _ => .files .close
-  | .failed _ => .files .open
-
-/-- Whether a message is one of `panelDone`. While the panel is open nothing else sends these. -/
-def endsPanel : App.Msg → Bool
-  | .files (.load (.chosen _)) | .files .close | .files .open => true
-  | _ => false
-
-/-- Whether a message comes from the user's hand. Behind the open panel these are dropped. -/
-def fromUser : App.Msg → Bool
-  | .key .. | .start _ | .menus _ => true
-  | _ => false
-
-/-- Whether a key is the shortcut of Open Game, as `App.key` would see it. -/
-def asksForGame (covered : Bool) (event : KeyEvent) (m : App.Model) : Bool :=
-  Menus.key m.shell.backend m.status (covered || m.covered) m.menus event == some (.choose .openGame)
-
-/-- Open the panel. As when the chooser opens, the pad is released and a file still being read is
-forgotten. `start` is the new state of the start screen. -/
-def openPanel (start : Start.State) (token : UserActivation) (main : Main.Model) :
-    Model × List (Cmd App.Msg Main.Fx) :=
-  let ⟨app, waiting, held⟩ := main
-  let app := { app with
-    start, menus := {}, files := { app.files with reading := none }
-    shell := { app.shell with pad := app.shell.pad.releaseAll } }
-  ({ main := ⟨app, waiting, held⟩, panel := true }, [.openDialog token ⟨0, .openFile, panelTitle⟩])
-
-/-- One message: that of `p`, except for what opens and closes the panel. The model is taken apart so
-that the session keeps its one owner. -/
-def update (p : Program Main.Model App.Msg Main.Fx Files.Reply) (msg : App.Msg) (m : Model) :
-    Model × List (Cmd App.Msg Main.Fx) :=
-  let ⟨main, asked, panel⟩ := m
-  let pass := fun (panel : Bool) (main : Main.Model) =>
-    let (main, cmds) := p.update msg main
-    (({ main, panel } : Model), cmds)
-  if panel then
-    if fromUser msg then ({ main, panel }, []) else pass (!endsPanel msg) main
-  else match msg with
-    | .key covered event =>
-      if asksForGame covered event main.app then ({ main, asked := some event }, [])
-      else pass false main
-    | .start (.gesture event token) =>
-      if asked.any (event.raw == .key ·) then openPanel main.app.start token main
-      else
-        let step : Start.State × List (Cmd Unit Unit) × Option Start.Event :=
-          Start.update (.gesture event token) main.app.start
-        match step with
-        | (start, _, some (.openGame token)) => openPanel start token main
-        | _ => pass false main
-    | _ => pass false main
-
-/-- `p`, which is `Main.program`, with the open panel. -/
-def program (p : Program Main.Model App.Msg Main.Fx Files.Reply) :
-    Program Model App.Msg Main.Fx Files.Reply where
-  init := let (main, cmds) := p.init; ({ main }, cmds)
-  update := update p
-  scene m := p.scene m.main
-  subscriptions m := p.subscriptions m.main
-  onEffect := p.onEffect
-
-/-- What `program` asks of lean-gtk's AppKit loop. The model is `none` while a window is closing; it
+/-- What the app asks of lean-gtk's AppKit loop. The model is `none` while a window is closing; it
 has no menu then. -/
-def services : Mac.Service.Config (Option Model) App.Msg where
+def services : Mac.Service.Config (Option Main.Model) App.Msg where
   menu := some fun
     | none => MenuCommands.build () []
-    | some m => menuTable m.main.app.status (m.main.app.covered || m.panel)
+    | some m => menuTable m.app.status (m.app.covered || m.app.asking)
   title := Menus.menuTitle
-  panel := some panelDone
 
 /-! ## Between lean-gtk and AppKit -/
 
@@ -212,15 +127,6 @@ def keepMenu (kit : Main.AppKit) : IO Main.AppKit := do
       kept.set { k with still := true, choice := if ms == 0 then some record else none }
       return if ms == 0 then none else some (k.renumber record) }
 
-/-- The answer of a panel as lean-gtk takes it. A path with a name that lean-gtk refuses, such as one with
-a line break or a backslash, would end the program there. It becomes the answer "failed". -/
-def checkedAnswer (answer : ByteArray) : ByteArray :=
-  match Mac.Transfer.decode .default answer with
-  | .ok ⟨.panel mode, _, .success path⟩ =>
-    if (String.fromUTF8? path).any (Mac.Panels.validPath mode) then answer
-    else answer.extract 0 8 ++ ⟨#[4, 0, 0, 0, 0, 0, 0, 0]⟩ ++ answer.extract 16 32
-  | _ => answer
-
 /-! ## Running it -/
 
 /-- The height of the screen for `App.Settings.screenHeight`, when the inside of a window can be `usable`
@@ -228,23 +134,11 @@ points high. `Shell.startingSize` leaves 140 for the title bar and the desktop's
 off here. -/
 def screenHeight (usable : Nat) : Nat := usable + 140
 
-/-- For each new window: see `Main.restartClock`. A panel closes with its window, and lean-gtk then says
-nothing more about it. -/
-def moved (m : Model) : Model :=
-  let ⟨main, _, _⟩ := m
-  { main := Main.restartClock main }
-
-/-- Everything between lean-gtk and AppKit: `checkedAnswer` and `keepMenu`. -/
-def adapted (kit : Main.AppKit) : IO Main.AppKit :=
-  keepMenu { kit with
-    transfer := fun op serial expiry data cap =>
-      return checkedAnswer (← kit.transfer op serial expiry data cap) }
-
-/-- Run `p`, which is `Main.program`, on the Mac with the menu bar and the panel; see `Main.runMac`. -/
+/-- Run `p`, which is `Main.program`, on the Mac with the menu bar; see `Main.runMac`. -/
 def runOnMac (kit : Main.AppKit) (p : Program Main.Model App.Msg Main.Fx Files.Reply)
     (effect : Main.Fx → IO (Option Files.Reply)) (readBack : Bool := false) :
     IO Mac.Loop.Stats := do
-  Main.runMac (← adapted kit) (program p) (Main.windowKey ·.main.app) moved
-    (Main.still ·.main.app) App.host effect services readBack
+  Main.runMac (← keepMenu kit) p (Main.windowKey ·.app) Main.restartClock
+    (Main.still ·.app) App.host effect services readBack
 
 end GUI.Mac
