@@ -385,14 +385,16 @@ def runX11 {σ μ ε ρ : Type} (p : Program σ μ ε ρ) (icons : Array Image)
     attempt := fun action => do
       try return .ok (← action) catch e => return .error (.protocol "X11" e.toString)
     defaultDisplay := return (← IO.getEnv "DISPLAY").getD ""
-    credentials := fun _ _ => return (name, token)
+    credentials := fun _ => return (name, token)
     startupFonts := Driver.startupFonts
-    display := Driver.Posix.withSocket
+    display := Driver.Posix.withDisplay
     clock := Driver.Posix.now
     entropy := IO.getRandomBytes 16
     read := Driver.Posix.Socket.read
     write := fun socket bytes offset => socket.write bytes offset
     checkedWrite := Driver.Posix.Socket.writeChecked
+    checkedReport := Driver.Posix.Socket.writeReported
+    claimReport := Driver.Posix.Socket.writeGuarded
     poll := Driver.Posix.Socket.poll
     pair := Driver.Posix.Socket.pollPair
     wait := Driver.Posix.Socket.wait
