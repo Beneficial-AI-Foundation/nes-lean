@@ -4,12 +4,13 @@ console it emulates.
 This is the app with the window made with lean-gtk, a GUI toolkit written in Lean.
 
 Move LeanNES.app to Applications and open it. Open a game file with the button on the start screen,
-File > Open Game or Cmd+O. A game file cannot be dropped on the app's icon or opened from the Finder yet.
+File > Open Game or Cmd+O, or drop it on the window. A game file cannot be dropped
+on the app's icon or opened from the Finder yet.
 The command-line emulator is LeanNES.app/Contents/MacOS/nes.
 
 Keys: arrow keys = control pad, X = A, Z = B, Enter = Start, Tab or right Shift = Select,
 P = pause, R = reset. The Game menu also pauses, resets and turns the sound off; the View menu
-changes the size of the picture. Close the window to quit; the menus have no Quit yet.
+changes the size of the picture. Close the window or press Cmd+Q to quit.
 
 No game is included. Open a game file that you have the right to use. These NES homebrew games are
 free software, released by their authors with their source code (the start screen links them):

@@ -347,6 +347,7 @@ def appKit (desk : IO.Ref Desk) : GUI.Main.AppKit where
     desk.modify fun d => { d with
       opened := true, surfaces := #[], shown := none, windows := d.windows.push (w.toNat, h.toNat, title, 0)
       records := [geometry w h, record [2], record [5]] }
+  configure := fun _ => pure ()
   closeWindow := do
     check "an open window is closed" (← desk.get).opened
     desk.modify ({ · with opened := false, records := [] })
@@ -382,7 +383,7 @@ def mac : Case where
     let key := record [14, 7, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 'x'.toNat.toUInt32]
     check "another record stays" (GUI.Main.onePixelAPoint key == key)
     let game := (dir / "test.nes").toString
-    IO.FS.writeBinFile game Frames.testProgram
+    IO.FS.writeBinFile game Frames.movingProgram
     let p := resizing (GUI.Main.program { backend := .mac, version := "1.2.3", game := some game })
     let desk ← IO.mkRef {}
     let sound ← IO.mkRef ByteArray.empty
@@ -401,7 +402,7 @@ def mac : Case where
     check s!"each picture is shown in a surface and read back, found {repr stats}"
       (stats.frames == pictures && stats.checked == pictures && stats.surfaces == pictures &&
         stats.reused > 0 && stats.refused == 0 && stats.code == 0 && !desk.opened)
-    let mut session ← get "game" (Play.load Frames.testProgram)
+    let mut session ← get "game" (Play.load Frames.movingProgram)
     let mut wanted := ByteArray.empty
     let mut frames := 0
     let sound ← sound.get

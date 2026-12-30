@@ -141,7 +141,8 @@ target appKit pkg : FilePath := do
   if sdk.isEmpty || appleLinker.isEmpty then
     error "no macOS SDK or no Apple linker found: run `xcode-select --install`, then `lake -R build`"
   let dir := appKitDir pkg
-  let src ← sourceWithHeaders (dir / "lgtk_appkit.m") #[dir / "lgtk_appkit.h", dir / "lgtk_ax.inc"]
+  let src ← sourceWithHeaders (dir / "lgtk_appkit.m") (#["lgtk_appkit.h", "lgtk_ax.inc", "lgtk_menu.inc", "lgtk_drop.inc",
+    "lgtk_screen.inc", "lgtk_ime.inc", "lgtk_pointer.inc", "lgtk_pinch.inc"].map fun name : String => dir / name)
   buildO (pkg.buildDir / "c" / "lgtk_appkit.o") src #["-I", dir.toString, "-isysroot", sdk]
     #["-std=c11", "-D_DARWIN_C_SOURCE", "-Wall", "-Wextra", "-fobjc-arc", "-fblocks", macosTarget] "cc"
 

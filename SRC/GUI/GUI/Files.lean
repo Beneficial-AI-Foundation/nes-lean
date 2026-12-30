@@ -298,7 +298,7 @@ private def follow (s : State) : FileChooser.Output → Step
 /-- Open a chooser in the folder of the state, or in "/" if lean-gtk refuses that name. -/
 private def openChooser (s : State) : Step :=
   let start : String → Result FileChooser.Output := fun folder => do
-    match ← FileChooser.start ⟨s.next, .openFile, "Open a NES Game"⟩ folder with
+    match ← FileChooser.start { id := s.next, mode := .openFile, title := "Open a NES Game" } folder with
     | .active chooser request =>
       return .active {chooser with parents := parents folder} request
     | other => return other

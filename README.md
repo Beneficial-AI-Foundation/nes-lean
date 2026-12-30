@@ -169,9 +169,9 @@ No game is built in or shipped.
 The window around the emulator differs by system:
 
 - **macOS:** `SRC/GUI`, written in Lean on [lean-gtk](https://github.com/Beneficial-AI-Foundation/lean-gtk),
-  a GUI toolkit in Lean. Open a game with the button on the start screen, File > Open Game or Cmd+O. Opening a
-  `.nes` file from the Finder, or dropping it on the app's icon, does not work yet: lean-gtk has no
-  event for it.
+  a GUI toolkit in Lean. Open a game with the button on the start screen, File > Open Game or Cmd+O,
+  or drop it on the window. Opening a `.nes` file from the Finder, or dropping it on the app's icon, does not
+  work yet.
 - **Linux and Windows:** Tcl/Tk 9.0.4, built from its source archive, with `SRC/NATIVE/window.c`,
   `window.tcl` and `audio.c`. The Linux window on lean-gtk is built and tested in CI but not released.
 
