@@ -41,6 +41,13 @@ The command-line emulator `nes` comes with the app (`LeanNES/bin/nes` on Linux, 
   interrupts, the cartridge chips, frame timing, video memory reads and sprite search of the picture
   chip, and the sound units and their mixing. The specs that check whole instructions use a plain
   64 KB memory, not the console's own memory map.
+- **Proved**, about the program in the window of `SRC/GUI`
+  ([`Requests.lean`](SRC/GUI/GUI/Spec/Requests.lean), not among the 37 specs): whatever the user does,
+  it never asks for the clipboard, a notification or a background task; it asks to open only its own
+  `https` links, after a click or key on that link; and it asks to read only a game file named on the
+  command line, chosen in a file dialog or dropped on the window. This is about what the program asks
+  for. The code that carries it out, the C code and lean-gtk's own work are not covered, so it does not
+  prove that nothing is sent over the network.
 - **Tested, not proved:** agreement with the real console. `lake test` runs nestest, blargg's test
   programs and SingleStepTests cases. It also compares pictures of some homebrew programs with
   fingerprints recorded from this emulator after a look at each picture: that catches changes, but

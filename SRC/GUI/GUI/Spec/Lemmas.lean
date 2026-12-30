@@ -124,13 +124,9 @@ def outcomeSession : Files.Outcome → Option Play.Session
   | .none => none
   | .loaded session _ => some session
 
-/-- Unfold the private functions of `GUI.Files` in the goal, whose names cannot be written here.
-The kernel checks the step like any other. -/
-local elab "unfold_private" : tactic => Lean.Elab.Tactic.liftMetaTactic fun goal => do
-  let env ← Lean.getEnv
-  let target ← Lean.Meta.deltaExpand (← goal.getType) fun name =>
-    Lean.isPrivateName name && !Lean.Meta.isMatcherCore env name
-  return [← goal.replaceTargetDefEq target]
+/-- Unfold the steps of `Files.update` in the goal. -/
+local macro "unfold_steps" : tactic =>
+  `(tactic| repeat first | delta Files.openChooser | delta Files.follow | delta Files.read)
 
 /-- `Files.update` hands over a session in the case of `loadedBy` and in no other. -/
 theorem files_outcome (msg : Files.Msg) (s : Files.State) :
@@ -140,11 +136,11 @@ theorem files_outcome (msg : Files.Msg) (s : Files.State) :
     cases answer with
     | listed ticket entries =>
       simp only [Files.update, loadedBy]
-      unfold_private
+      unfold_steps
       (repeat' split) <;> rfl
     | asked number answer =>
       simp only [Files.update, loadedBy]
-      unfold_private
+      unfold_steps
       try dsimp only
       (repeat' split) <;> rfl
     | read grant result =>
@@ -155,7 +151,7 @@ theorem files_outcome (msg : Files.Msg) (s : Files.State) :
       · simp [Files.update, loadedBy, h, outcomeSession]
   | _ =>
     simp only [Files.update, loadedBy]
-    unfold_private
+    unfold_steps
     try dsimp only
     (repeat' split) <;> rfl
 
