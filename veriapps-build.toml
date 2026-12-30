@@ -70,13 +70,13 @@ version = "9.0.4"
 file = "tk9.0.4-src.tar.gz"
 sha256 = "d7a146d2917eb8b5cc95276dbf0e3d03c7464d2b19c1675357857c989301dbb4"
 
-# The files of lean-gtk's commit bbb74cd4e5bf10e7410fc48cf86fae023f69fdc7, as this command writes them there:
-#   git archive --format=tar --prefix=lean-gtk-<commit>/ -o lean-gtk-bbb74cd.tar <commit>
+# The files of lean-gtk's commit fef55fd545f7b472b0bafc3f7d91d97d08f3136a, as this command writes them there:
+#   git archive --format=tar --prefix=lean-gtk-<commit>/ -o lean-gtk-fef55fd.tar <commit>
 [[source]]
 name = "lean-gtk"
-version = "1.0.0-rc1"
-file = "lean-gtk-bbb74cd.tar"
-sha256 = "9c1aaac1271590ddeb4b970618d1cc31747dd5dcca465acd60b53845a16ed5ea"
+version = "1.0.0-rc2"
+file = "lean-gtk-fef55fd.tar"
+sha256 = "0660be044210345eb5339fe1d4698a50ec8cb1a2d2ed82a4c8559c6a82621505"
 platforms = ["macos-arm64"]
 
 [[source]]
