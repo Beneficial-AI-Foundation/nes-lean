@@ -281,7 +281,7 @@ def parents (folder : String) : List Nat := Id.run do
   return out
 
 /-- Go on with what the chooser's state machine answered. -/
-private def follow (s : State) : FileChooser.Output → Step
+def follow (s : State) : FileChooser.Output → Step
   | .active chooser request =>
     { state := {s with panel := .choosing chooser}
       effects := request.toList.map fun (.list ticket) => .list ticket }
@@ -296,7 +296,7 @@ private def follow (s : State) : FileChooser.Output → Step
       effects := [.read grant] }
 
 /-- Open a chooser in the folder of the state, or in "/" if lean-gtk refuses that name. -/
-private def openChooser (s : State) : Step :=
+def openChooser (s : State) : Step :=
   let start : String → Result FileChooser.Output := fun folder => do
     match ← FileChooser.start { id := s.next, mode := .openFile, title := "Open a NES Game" } folder with
     | .active chooser request =>
@@ -307,7 +307,7 @@ private def openChooser (s : State) : Step :=
   | .error _ => {state := s}
 
 /-- Ask for the bytes of a file. The chooser and the box close; the game goes on. -/
-private def read (s : State) (source : Source) : Step :=
+def read (s : State) (source : Source) : Step :=
   let grant : Grant := ⟨s.next, source⟩
   { state := {s with next := s.next + 1, panel := .closed, reading := some grant}
     effects := [.read grant] }

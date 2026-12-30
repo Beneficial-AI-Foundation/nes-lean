@@ -10,6 +10,7 @@ import GUI.Shell
 import GUI.Sound
 import GUI.Spec.Frame
 import GUI.Spec.Lemmas
+import GUI.Spec.Requests
 import GUI.Start
 
 /-!
