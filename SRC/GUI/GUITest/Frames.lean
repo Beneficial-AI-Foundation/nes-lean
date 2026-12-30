@@ -52,9 +52,9 @@ def nes15 : IO ByteArray := do
       repository root")
   IO.FS.readBinFile path
 
-/-- The release test program: the same bytes as `test_program()` of `SRC/packaging/package.py`. It
-turns the picture on with one colour, plays a tone of 440 Hz, and waits for ever. Not a game. -/
-def testProgram : ByteArray :=
+/-- A program that turns the picture on with one colour, plays a tone of 440 Hz, and waits for ever. In each
+vertical blank it runs `blank`, if that is not empty. -/
+def toneAnd (blank : ByteArray) : ByteArray :=
   let start := ByteArray.mk #[
     0x78, 0xD8, 0xA2, 0xFF, 0x9A,             -- SEI; CLD; LDX #$FF; TXS
     0x2C, 0x02, 0x20, 0x10, 0xFB,             -- wait for the first vertical blank
@@ -65,15 +65,27 @@ def testProgram : ByteArray :=
     0xA9, 0xBF, 0x8D, 0x00, 0x40,             -- full, constant volume
     0xA9, 0xFD, 0x8D, 0x02, 0x40, 0xA9, 0x08, 0x8D, 0x03, 0x40, -- about 440 Hz
     0xA9, 0x1E, 0x8D, 0x01, 0x20]             -- the picture on
+  let interrupt := if blank.isEmpty then .empty else ByteArray.mk #[0xA9, 0x80, 0x8D, 0x00, 0x20] -- NMI on
+  let start := start ++ interrupt
   let low := fun (n : Nat) => n.toUInt8
   let wait := 0xC000 + start.size
-  let code := start ++ ByteArray.mk #[0x4C, low wait, low (wait / 256), 0x40] -- JMP to itself; RTI
-  let rti := wait + 3
+  let code := start ++ ByteArray.mk #[0x4C, low wait, low (wait / 256)] ++ blank ++ ByteArray.mk #[0x40] -- JMP to itself; RTI
+  let nmi := wait + 3
   let vectors := ByteArray.mk
-    #[low rti, low (rti / 256), 0x00, 0xC0, low rti, low (rti / 256)]
+    #[low nmi, low (nmi / 256), 0x00, 0xC0, low nmi, low (nmi / 256)]
   let zeros := fun (n : Nat) => ByteArray.mk (Array.replicate n 0)
   ByteArray.mk #[0x4E, 0x45, 0x53, 0x1A, 1, 1] ++ zeros 10 ++
     code ++ zeros (0x4000 - 6 - code.size) ++ vectors ++ zeros 0x2000
+
+/-- The release test program: the same bytes as `test_program()` of `SRC/packaging/package.py`. Not a game. -/
+def testProgram : ByteArray := toneAnd .empty
+
+/-- One whose colour changes in every frame, red and green in turn. On macOS lean-gtk does not show a picture
+that is equal to the last one, so a test that counts pictures needs this. -/
+def movingProgram : ByteArray := toneAnd <| ByteArray.mk #[
+  0xA9, 0x3F, 0x8D, 0x06, 0x20, 0xA9, 0x00, 0x8D, 0x06, 0x20, -- the address of the colour
+  0xA5, 0x00, 0x49, 0x3C, 0x85, 0x00, 0x49, 0x16, 0x8D, 0x07, 0x20, -- $00 ^= $3C; $00 ^ $16 is red or green
+  0xA9, 0x00, 0x8D, 0x06, 0x20, 0x8D, 0x06, 0x20] -- address back to $0000
 
 /-! ## The script -/
 

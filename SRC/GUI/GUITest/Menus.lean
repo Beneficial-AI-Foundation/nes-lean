@@ -71,7 +71,7 @@ def tclRows (mac : Bool) : List Row := Id.run do
 
 /-- An entry of `GUI.Menus` in the same form, when no game is loaded. -/
 def rowOf (e : Entry) : Row :=
-  { menu := if e.menu == .app then "apple" else e.menu.key
+  { menu := e.menu.key
     title := e.title, hint := (e.shortcut.map hint).getD ""
     kind := match e.mark with | .none => "command" | .check _ => "checkbutton" | .radio _ => "radiobutton"
     separated := e.separated, disabled := !e.action.enabled {} }
@@ -81,13 +81,14 @@ titles, shortcuts, kinds, separators and order, and the same entries disabled at
 def reference : Case where
   name := "menus.reference"
   run := do
-    for (backend, count) in [(Pad.Backend.x11, 11), (.wayland, 11), (.mac, 10)] do
-      let wanted := tclRows (backend == .mac)
+    for (backend, count) in [(Pad.Backend.x11, 11), (.wayland, 11), (.mac, 9)] do
+      -- The application menu of macOS is lean-gtk's, not one of `entries`.
+      let wanted := (tclRows (backend == .mac)).filter (·.menu != "apple")
       check s!"window.tcl has {count} entries, found {wanted.length}" (wanted.length == count)
       let found := (entries backend {}).map rowOf
       check s!"the entries are {repr wanted}, found {repr found}" (found == wanted)
       let headings := ((table backend {} id).groups menuTitle).map (·.title)
-      let expected := (if backend == .mac then ["LeanNES"] else []) ++ ["File", "Game", "View", "Help"]
+      let expected := ["File", "Game", "View", "Help"]
       check s!"the headings are {expected}, found {headings}" (headings == expected)
 
 /-- Row 10: Pause and Reset are enabled only with a game, all others always; the marks follow the
@@ -342,16 +343,16 @@ def layout : Case where
       let t ← get "measure" ((build v.one).toLayout fonts (lim := .default))
       return (t.node.intrinsic t.layoutEnv).natural
     let status : Status := { loaded := true, paused := true }
-    for (menu, group) in (menus .x11).zip ((table .x11 status GUI.Menus.Msg.choose).groups menuTitle) do
+    for (menu, group) in menus.zip ((table .x11 status GUI.Menus.Msg.choose).groups menuTitle) do
       let size ← natural
         (Start.sized (ViewM.emit (MenuBar.heading ⟨none, fun _ => .show none⟩ group)) textHeight)
       check s!"{menu.title} is {barHeight .x11} high, found {size.h}" (size.h == .ofPx (barHeight .x11))
       check s!"{menu.title} fits {headingWidth menu}, needs {size.w}"
         (decide (size.w ≤ .ofPx (headingWidth menu)))
-    check "the bar fits a width of 256" (((menus .x11).map headingWidth).sum ≤ 256)
+    check "the bar fits a width of 256" ((menus.map headingWidth).sum ≤ 256)
     check "no bar in the window on macOS" (barHeight .mac == 0)
     for loaded in [true, false] do
-      for menu in menus .x11 do
+      for menu in menus do
         let status := { status with loaded }
         let rows := (entries .x11 status).filter (·.menu == menu)
         let size ← natural (menuView .x11 status menu)

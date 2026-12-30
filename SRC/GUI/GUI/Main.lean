@@ -426,6 +426,8 @@ structure AppKit where
   now : IO Nat
   openWindow : UInt32 → UInt32 → String → IO Unit
   closeWindow : IO Unit
+  /-- Give the open window its title and the bounds of its size. -/
+  configure : Mac.Loop.Settings → IO Unit
   /-- Wait at most so many milliseconds for an input record. -/
   next : UInt32 → IO (Option ByteArray)
   /-- Show a picture of this width and height, in RGBA. With `surfaces` only when those fail. -/
@@ -438,6 +440,8 @@ structure AppKit where
   publish : UInt64 → Mac.Ax.Rows → IO Unit
   /-- Memory shared with the window server, in which pictures are shown without a copy of the whole. -/
   surfaces : Option (Mac.Surfaces.Ops IO) := none
+  /-- Say whether the place under a file that is dragged over the window takes it. -/
+  dragAnswer : Option (Bool → IO Unit) := none
 
 /-- `kit`, with `seen` called after each picture that was shown; it is told whether that was a surface. -/
 def AppKit.watched (kit : AppKit) (seen : Bool → IO Unit) : AppKit :=
@@ -523,6 +527,7 @@ def runMac {σ μ ε ρ : Type} (kit : AppKit) (p : Program σ μ ε ρ)
   let adapt := fun (record : ByteArray) => return if ← sharp.get then record else onePixelAPoint record
   let ops : Mac.Loop.Ops IO μ (Step σ ε) ρ (_root_.Task μ) := {
     now := kit.now, openWindow := kit.openWindow, closeWindow := kit.closeWindow
+    configure := kit.configure, dragAnswer := kit.dragAnswer
     next := fun ms => do
       if ← again.swap false then return some (← adapt (← size.get))
       let some record ← kit.next ms | return none
@@ -556,7 +561,8 @@ def runMac {σ μ ε ρ : Type} (kit : AppKit) (p : Program σ μ ε ρ)
     total := { frames := total.frames + stats.frames, checked := total.checked + stats.checked
                code := stats.code
                surfaces := total.surfaces + stats.surfaces, reused := total.reused + stats.reused
-               refused := total.refused + stats.refused, refusal := total.refusal <|> stats.refusal }
+               refused := total.refused + stats.refused, refusal := total.refusal <|> stats.refusal
+               unchanged := total.unchanged + stats.unchanged, merged := total.merged + stats.merged }
     match ← left.swap none with
     | none => break
     | some model => start := (moved model, [])

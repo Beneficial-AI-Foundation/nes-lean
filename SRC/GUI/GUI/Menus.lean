@@ -77,22 +77,22 @@ structure Status where
   size : Nat := 1
   deriving DecidableEq, Repr
 
-/-- The menus. `app` is the application menu, on macOS only. -/
+/-- The menus. The application menu of macOS is lean-gtk's. -/
 inductive Menu where
-  | app | file | game | view | help
+  | file | game | view | help
   deriving DecidableEq, Repr
 
 /-- The key of a menu in lean-gtk's tables. -/
 def Menu.key : Menu → String
-  | .app => "app" | .file => "file" | .game => "game" | .view => "view" | .help => "help"
+  | .file => "file" | .game => "game" | .view => "view" | .help => "help"
 
 /-- The heading of a menu. -/
 def Menu.title : Menu → String
-  | .app => "LeanNES" | .file => "File" | .game => "Game" | .view => "View" | .help => "Help"
+  | .file => "File" | .game => "Game" | .view => "View" | .help => "Help"
 
-/-- The menus of a platform, in order. -/
-def menus (backend : Pad.Backend) : List Menu :=
-  (if backend == .mac then [.app] else []) ++ [.file, .game, .view, .help]
+/-- The menus, in order. -/
+def menus : List Menu :=
+  [.file, .game, .view, .help]
 
 /-- The mark before an entry's title. -/
 inductive Mark where
@@ -134,17 +134,16 @@ def Action.enabled (status : Status) : Action → Bool
   | .togglePause | .reset => status.loaded
   | _ => true
 
-/-- Every entry of every menu, in order. On macOS the modifier is Cmd, "About LeanNES" is in the
-application menu and has no shortcut, and File has no "Quit". -/
+/-- Every entry of every menu, in order. On macOS the modifier is Cmd, and
+"About LeanNES" and "Quit" are in the application menu, which lean-gtk makes. -/
 def entries (backend : Pad.Backend) (status : Status) : List Entry :=
   let mac := backend == .mac
   let withModifier (c : Char) : Option Shortcut.Chord :=
     some { key := .character c, control := !mac, «meta» := mac }
   let letter (c : Char) : Option Shortcut.Chord := some { key := .character c }
   let about : Entry :=
-    { menu := if mac then .app else .help, key := "about", title := "About LeanNES",
-      action := .about, shortcut := if mac then none else some { key := .function 1 } }
-  (if mac then [about] else []) ++
+    { menu := .help, key := "about", title := "About LeanNES", action := .about
+      shortcut := some { key := .function 1 } }
   [{ menu := .file, key := "open", title := "Open Game…", action := .openGame,
      shortcut := withModifier 'o' }] ++
   (if mac then [] else
@@ -184,7 +183,7 @@ def table {μ : Type} (backend : Pad.Backend) (status : Status) (send : Action �
 
 /-- The heading of a group of `table`. -/
 def menuTitle (key : String) : String :=
-  (([.app, .file, .game, .view, .help] : List Menu).find? (·.key == key)).elim key Menu.title
+  (menus.find? (·.key == key)).elim key Menu.title
 
 /-- The shortcuts: those of `table`, and again with Shift where that is allowed. -/
 def shortcuts (backend : Pad.Backend) (status : Status) : Shortcut.Table Action :=
@@ -241,11 +240,11 @@ def barHeight (backend : Pad.Backend) : Nat := if backend == .mac then 0 else ro
 
 /-- The width of a heading in the bar. -/
 def headingWidth : Menu → Nat
-  | .app => 72 | .file => 40 | .game => 54 | .view => 48 | .help => 46
+  | .file => 40 | .game => 54 | .view => 48 | .help => 46
 
 /-- The width of an open menu, its frame included. -/
 def menuWidth : Menu → Nat
-  | .app => 150 | .file => 168 | .game => 110 | .view => 92 | .help => 160
+  | .file => 168 | .game => 110 | .view => 92 | .help => 160
 
 /-- The height of the line above a separated entry, with the space around it. -/
 def separatorHeight : Nat := 7
@@ -255,8 +254,8 @@ def menuHeight (rows : List Entry) : Nat :=
   2 + (rows.map fun e => rowHeight + if e.separated then separatorHeight else 0).sum
 
 /-- The left edge of an open menu: that of its heading, or further left where the window ends. -/
-def menuLeft (backend : Pad.Backend) (windowWidth : Nat) (menu : Menu) : Nat :=
-  let before := (menus backend).takeWhile (· != menu)
+def menuLeft (windowWidth : Nat) (menu : Menu) : Nat :=
+  let before := menus.takeWhile (· != menu)
   min (before.map headingWidth).sum (windowWidth - menuWidth menu)
 
 /-- The kind of the invisible node that closes an open menu when it is clicked. -/
@@ -317,10 +316,10 @@ are plain grey text: lean-gtk draws a disabled heading as a box. -/
 def barView (backend : Pad.Backend) (status : Status) (windowWidth : Nat) (s : State)
     (covered : Bool := false) : View Msg :=
   let opened : Binding (Option String) Msg :=
-    ⟨s.opened.map Menu.key, fun key => .show ((menus backend).find? (some ·.key == key))⟩
+    ⟨s.opened.map Menu.key, fun key => .show (menus.find? (some ·.key == key))⟩
   let groups := (table backend status Msg.choose).groups menuTitle
   let headings : View Msg := HStack (spacing := 0) do
-    for (menu, group) in (menus backend).zip groups do
+    for (menu, group) in menus.zip groups do
       filled (headingWidth menu) rowHeight (if covered
         then ((Text menu.title).frame (width := some (.ofPx (headingWidth menu)))
           (height := some (.ofPx rowHeight))).foreground .secondary
@@ -350,6 +349,6 @@ def view {μ : Type} (backend : Pad.Backend) (width height : Nat) (status : Stat
     ((View.map wrap (barView backend status width s covered)).insets { bottom := .ofPx height }).id "bar"
     if let some menu := s.opened then
       ((View.map wrap (menuView backend status menu)).insets
-        { top := .ofPx bar, leading := .ofPx (menuLeft backend width menu) }).id "menu"
+        { top := .ofPx bar, leading := .ofPx (menuLeft width menu) }).id "menu"
 
 end GUI.Menus

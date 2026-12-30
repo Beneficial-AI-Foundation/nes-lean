@@ -33,6 +33,8 @@ structure Desk where
   times : Array Nat := #[]
   /-- The width in pixels of the picture in the window. -/
   drawn : Nat := 0
+  /-- The titles and bounds that windows were given while they were open. -/
+  settings : Array Mac.Loop.Settings := #[]
   /-- The menus that the open window was given, with their numbers. -/
   menus : Array (UInt64 × Mac.Service.Rows) := #[]
   /-- The number of the open panel. -/
@@ -41,6 +43,10 @@ structure Desk where
   panels : Array String := #[]
   /-- What the user did with the latest panel. -/
   answer : Files.Answer := .open
+  /-- The file that was dropped last. -/
+  dropped : String := ""
+  /-- The answers whether the place under a dragged file takes it. -/
+  takes : Array Bool := #[]
   /-- Panels that went with their window. -/
   revoked : Nat := 0
 
@@ -56,6 +62,10 @@ inductive Act where
   | hold (code : UInt32) (text : String)
   /-- End the panel. -/
   | answer (what : Files.Answer)
+  /-- Choose About in the application menu, which lean-gtk makes. -/
+  | about
+  /-- Drop a file on the window. -/
+  | drop (path : String)
   /-- Look at the desk. -/
   | look (what : String) (ok : Desk → Bool)
   /-- Take the window to a screen where a point is `scale` pixels wide. -/
@@ -90,10 +100,8 @@ structure Ran where
   files : List String
 
 /-- Run the app with this user, who quits by closing the window after the last step. A picture takes
-the app `cost` nanoseconds, and every wait ends `late` nanoseconds late. With `keep` off lean-gtk talks
-to AppKit directly. -/
-def play (game : Option String) (acts : List Act) (cost : Nat := 0) (keep : Bool := true)
-    (late : Nat := 0) : IO Ran := do
+the app `cost` nanoseconds, and every wait ends `late` nanoseconds late. -/
+def play (game : Option String) (acts : List Act) (cost : Nat := 0) (late : Nat := 0) : IO Ran := do
   let desk : IO.Ref Desk ← IO.mkRef {}
   let todo ← IO.mkRef acts
   -- What the present wait goes on until: pictures left and the end of the time.
@@ -120,6 +128,11 @@ def play (game : Option String) (acts : List Act) (cost : Nat := 0) (keep : Bool
     | .answer what =>
       check "a panel is open to be answered" d.panel.isSome
       desk.set { d with answer := what, panel := none }
+    | .about => give [record [23]]
+    | .drop path =>
+      let place : Point := ⟨.ofPx 20, .ofPx 20⟩
+      desk.set { d with dropped := path }
+      give [(Mac.Files.Notice.over place).record, (Mac.Files.Notice.dropped 1 place).record]
     | .look what ok => check what (ok d)
     | .move scale =>
       let some (w, h, _) := d.windows.back? | throw (IO.userError "no window")
@@ -138,6 +151,10 @@ def play (game : Option String) (acts : List Act) (cost : Nat := 0) (keep : Bool
       desk.set { d with
         opened := false, records := [], panel := none, revoked := d.revoked + d.panel.isSome.toNat
         answer := if d.panel.isSome then .cancelled else d.answer }
+    configure := fun settings => do
+      let d ← desk.get
+      check "an open window is configured" d.opened
+      desk.set { d with settings := d.settings.push settings }
     next := fun ms => do
       -- The user acts at any time, also while a picture is due, but not in a window without one.
       let d ← desk.get
@@ -164,7 +181,13 @@ def play (game : Option String) (acts : List Act) (cost : Nat := 0) (keep : Bool
     service := fun number rows => do
       check "only menus are asked for" (number != 0)
       desk.modify fun d => { d with menus := d.menus.push (number, rows) }
-    transfer := fun _ _ _ _ _ => throw (IO.userError "nothing is asked of lean-gtk's services")
+    dragAnswer := some fun takes => desk.modify fun d => { d with takes := d.takes.push takes }
+    -- The names of dropped files, in the layout of lean-gtk's `Mac.Files`.
+    transfer := fun op serial _ _ _ => do
+      check "only names of files are asked for" (op == 8 && serial == 1)
+      let names := s!"file://{(← desk.get).dropped}\n".toUTF8
+      let word := fun (n : Nat) => (record [n.toUInt32]).extract 0 4
+      return "LPF1".toUTF8 ++ word 1 ++ word 2 ++ word names.size ++ word 1 ++ word 0 ++ word 0 ++ word 0 ++ names
     publish := fun _ _ => throw (IO.userError "no accessibility is asked for") }
   let dialog : Dialog := {
     ask := fun number folder => do
@@ -178,9 +201,7 @@ def play (game : Option String) (acts : List Act) (cost : Nat := 0) (keep : Bool
       if let .files (.read grant) := fx then files.modify (· ++ [grant.source.path])
       GUI.Main.perform GUI.Sound.silent dialog fx
     | .openLink _ => throw (IO.userError "a link is opened")
-  let stats ← if keep then GUI.Mac.runOnMac kit p effect else
-    GUI.Main.runMac kit p (GUI.Main.windowKey ·.app) GUI.Main.restartClock
-      (GUI.Main.still ·.app) GUI.App.host effect GUI.Mac.services
+  let stats ← GUI.Mac.runOnMac kit p effect
   check "every step was taken" (← todo.get).isEmpty
   let desk ← desk.get
   check s!"the user ended the program, found {repr stats}" (stats.code == 0 && !desk.opened)
@@ -191,7 +212,7 @@ def withGames (run : String → String → IO Unit) : IO Unit :=
   IO.FS.withTempDir fun dir => do
     let game := (dir / "test.nes").toString
     let bad := (dir / "bad.nes").toString
-    IO.FS.writeBinFile game Frames.testProgram
+    IO.FS.writeBinFile game Frames.movingProgram
     IO.FS.writeBinFile bad (ByteArray.mk #[1, 2, 3])
     run game bad
 
@@ -204,8 +225,7 @@ def gameTitle : String := "LeanNES – test"
 /-! ## The menu bar -/
 
 /-- Row 10: the native table. Its headings, entries, marks and grey entries follow the status; it has no
-shortcut that lean-gtk could act on; and a row's message never depends on the status, which
-`GUI.Mac.keepMenu` relies on. -/
+shortcut that lean-gtk could act on; and a row's message never depends on the status. -/
 def menu : Case where
   name := "mac.menu"
   run := do
@@ -213,8 +233,7 @@ def menu : Case where
       (GUI.Mac.menuTable status covered).groups Menus.menuTitle |>.map fun g =>
         (g.title, g.items.map fun i => (i.title, i.enabled))
     let wanted := fun (loaded : Bool) (pause sound : String) (size : Nat) =>
-      [("LeanNES", [("About LeanNES", true)]),
-       ("File", [("Open Game…   Cmd+O", true)]),
+      [("File", [("Open Game…   Cmd+O", true)]),
        ("Game", [(pause ++ "Pause   P", loaded), ("Reset   R", loaded), (sound ++ "Sound", true)]),
        ("View", [1, 2, 3, 4].map fun n => ((if n == size then "• " else "") ++ s!"Size {n}×", true)),
        ("Help", [("Keys", true)])]
@@ -261,7 +280,9 @@ def choose : Case where
           d.offers "Sound" && d.menus.size == 1),
       .choose "Sound", .wait 3, .look "which works" (·.offers "✓ Sound"),
       .choose "Keys", .wait 3, .look "a sheet greys the menu" (·.grey "Reset   R"),
-      .tap 53, .wait 3, .look "until it is closed" (·.offers "Reset   R")]
+      .tap 53, .wait 3, .look "until it is closed" (·.offers "Reset   R"),
+      .about, .wait 3, .look "About in the application menu opens the sheet" (·.grey "Reset   R"),
+      .tap 53, .wait 3, .look "and goes" (·.offers "Reset   R")]
     for cost in [0, 5000000, 40000000] do
       let ran ← play (some game) acts cost
       check s!"three windows at {cost}, found {ran.desk.windows}" (ran.desk.windows.size == 3)
@@ -328,6 +349,26 @@ def refused : Case where
     let ran ← play (some game) [.wait 3, openKey, .wait 3]
     check "the panel goes with its window" (ran.desk.revoked == 1 && ran.desk.windows.size == 2)
 
+/-- Row 7: a game that is dropped on the window starts, on the start screen and in place of another game. -/
+def drop : Case where
+  name := "mac.drop"
+  run := withGames fun game bad => do
+    let ran ← play none [
+      .wait 1, .drop game, .wait 5, .look "the game runs" (·.windows.back? == some (256, 240, gameTitle)),
+      .drop bad, .wait 12, .look "a file that is no game brings the box" (·.grey "Pause   P")]
+    check s!"both are read, found {ran.files}" (ran.files == [game, bad])
+    check s!"the window takes files, found {ran.desk.takes}" (ran.desk.takes == #[true, true])
+    check "nothing was refused" (ran.stats.refused == 0)
+
+/-- The title and the bounds that lean-gtk gives an open window are those it was opened with. -/
+def configured : Case where
+  name := "mac.configured"
+  run := withGames fun game _ => do
+    let ran ← play (some game) [.wait 3, .choose "Size 2×", .wait 3, .tap 35 "p", .wait 3]
+    let found := ran.desk.settings.map fun s => (s.title, s.least, s.most)
+    check s!"titles and bounds, found {repr found}" (found.all fun (title, least, most) =>
+      (titles ran.desk).contains title && least == most && (least == (256, 240) || least == (512, 480)))
+
 /-! ## The clock and the pixels -/
 
 /-- Row 2: a picture for every frame of the game, 60.0988 in a second, although each takes 12 ms and every
@@ -336,8 +377,14 @@ surfaces, so `present` shows the pictures. -/
 def pace : Case where
   name := "mac.pace"
   run := withGames fun game _ => do
+    let mut session ← get "game" (Play.load Frames.movingProgram)
+    for _ in [0:10] do session := Play.frame session 0
+    for k in [0:60] do
+      let before := session.rgb
+      session := Play.frame session 0
+      check s!"the test game changes its picture in every frame, not in {k}" (session.rgb != before)
     let shown := 50
-    let ran ← play (some game) [.wait 25, .wait 30] 12000000 true 1300000
+    let ran ← play (some game) [.wait 25, .wait 30] 12000000 1300000
     let times := ran.desk.times
     check s!"enough pictures, found {times.size}" (times.size > shown)
     let took := times.back! - times[times.size - 1 - shown]!
@@ -402,7 +449,7 @@ def ownership : Case where
         m := (p.update (.files (.reply (.asked 1 .cancelled))) m).1
         check "and closes" !m.app.asking
       let table := GUI.Mac.menuTable m.app.status (m.app.covered || m.app.asking)
-      check "a menu" (table.rows.length == 10)
+      check "a menu" (table.rows.length == 9)
     let after ← places m
     check "the game ran" (after.2.2 > before.2.2 + 30 * 29000)
     check "no buffer moved" (after.1 == before.1 && after.2.1 == before.2.1)

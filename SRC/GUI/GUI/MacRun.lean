@@ -12,8 +12,8 @@ this module gives it lean-gtk's native functions, and the command line of the Ma
 **Only the root `apps/LeannesMac.lean` may import this module.** The functions declared here, and those of
 `LeanGtk.Driver.MacAudio` for the sound, are C functions of lean-gtk's `c/macos/`, which only
 `leannes-mac` is linked with; every other program that imported it would not link. `LeanGtk.Driver.Mac` declares the same functions, but
-privately, and its `run` leaves no place for what `Mac.adapted` and `Main.runMac` put between lean-gtk and
-AppKit. A new pin of lean-gtk must compare the two. The functions named `gui_mac_` are our own, from
+privately, and its `run` leaves no place for what `Main.runMac` puts between lean-gtk and AppKit. **A new pin
+of lean-gtk must compare the two by hand**: nothing notices when a C function has got another argument. The functions named `gui_mac_` are our own, from
 `c/gui_mac.m`; `gui_mac_picture` relies on how `lgtk_appkit.m` builds its window.
 
 ## The size at the start
@@ -35,8 +35,11 @@ namespace GUI.MacRun
 open LeanGtk
 
 @[extern "lgtk_mac_lean_now"] private opaque now : IO Nat
-@[extern "lgtk_mac_lean_open"] private opaque openWindow (w h : UInt32) (title : @& String) : IO Unit
+@[extern "lgtk_mac_lean_open"] private opaque openWindow (w h : UInt32) (title : @& String) (about : Bool) : IO Unit
 @[extern "lgtk_mac_lean_close"] private opaque closeWindow : IO Unit
+@[extern "lgtk_mac_lean_configure"]
+private opaque configure (title : @& String) (minW minH maxW maxH : UInt32) : IO Unit
+@[extern "lgtk_mac_lean_drag_answer"] private opaque answerDrag (takes : Bool) : IO Unit
 @[extern "lgtk_mac_lean_next"] private opaque next (ms : UInt32) : IO (Option ByteArray)
 @[extern "lgtk_mac_lean_present"]
 private opaque present (w h : UInt32) (pixels : @& ByteArray) : IO Unit
@@ -85,8 +88,11 @@ def appKit : Main.AppKit := {
   closeWindow := do closeDialog; closeWindow
   openWindow := fun w h title => do
     interactive
-    openWindow w h title
+    -- `Mac.services` has a message for About.
+    openWindow w h title true
     discard setPicture
+  configure := fun s => configure s.title s.least.1 s.least.2 s.most.1 s.most.2
+  dragAnswer := some answerDrag
   surfaces := some {
     inUse := surfacesInUse, create := createSurface, write := writeSurface, assign := showSurface
     clear := clearSurfaces } }
@@ -121,12 +127,12 @@ def measureApp (game : String) (size seconds : Nat) : IO Measure.Summary := do
     let time ← IO.monoNanosNow
     shown.modify fun times => some ((times.elim time (·.1)), time)
   let p := Measure.sized (Main.program settings) size
-  let stats ← Main.runMac (← Mac.keepMenu kit) (Measure.program p (·.app))
+  let stats ← Main.runMac kit (Measure.program p (·.app))
     (Main.windowKey ·.main.app) (fun ⟨main, tally⟩ => ⟨Main.restartClock main, tally⟩)
     (Main.still ·.main.app) App.host
     (Measure.perform (Main.carryOut Sound.silent started .none) watch (seconds * 1000000000))
     { menu := Mac.services.menu.map fun table m => table (m.map (·.main))
-      title := Mac.services.title }
+      title := Mac.services.title, about := Mac.services.about }
   let watch ← watch.get
   if watch.elapsed == 0 then throw (.userError "the window was closed before two frames were run")
   let (first, last) := (← shown.get).getD (0, 0)

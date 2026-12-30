@@ -11,8 +11,8 @@
 # Usage: SRC/scripts/fetch-lean-gtk.sh
 set -euo pipefail
 
-# The commit of lean-gtk's tag v1.0.0-rc1.
-SHA="cbd1e9e317af28809b3c39671e57aa37ce20b222"
+# lean-gtk's main of 29 December 2026, after its tag v1.0.0-rc1.
+SHA="fedce3246fb3ba755615f753e9ece63f56523535"
 URL="${LEAN_GTK_URL:-git@github.com:Beneficial-AI-Foundation/lean-gtk.git}"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

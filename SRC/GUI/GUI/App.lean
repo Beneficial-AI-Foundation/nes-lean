@@ -192,7 +192,7 @@ def act (action : Menus.Action) (m : Model) : Next :=
   | .toggleSound => let on := !m.status.sound; toShell (.sound on) m
   | .size n => toShell (.size n) m
   | .keys => if m.files.isOpen then (m, []) else toStart (.show .keys) m
-  | .about => if m.files.isOpen then (m, []) else toStart (.show .about) m
+  | .about => if m.files.isOpen || m.asking then (m, []) else toStart (.show .about) m
 
 /-- A message for the menus. -/
 def toMenus (msg : Menus.Msg) (m : Model) : Next :=

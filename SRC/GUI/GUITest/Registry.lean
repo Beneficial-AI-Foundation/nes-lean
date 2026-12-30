@@ -125,6 +125,8 @@ def registry : List Case := [
   Mac.shortcut,
   Mac.panel,
   Mac.refused,
+  Mac.drop,
+  Mac.configured,
   Mac.pace,
   Mac.sharp,
   Mac.ownership,
