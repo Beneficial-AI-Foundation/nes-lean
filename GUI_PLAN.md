@@ -6,6 +6,11 @@ conventions are in [CLAUDE.md](CLAUDE.md) and [AGENTS.md](AGENTS.md).
 Lean 4: the GTK stack rebuilt, not bound. This plan was written against its commit `d7a0124`
 (22 December 2026, public API frozen as 0.9) and `main` of this repository at `90f754d`.
 
+*Status on 2026-12-30 (ledger D58):* LeanNES is on lean-gtk on Linux, macOS and Windows, and the Tcl/Tk app
+with `SRC/NATIVE` is gone. By the human's decision this did not wait for the gate of section 5 on Linux and
+Windows. What the sections below say about the Tcl/Tk app, about Windows without a backend and about what stays
+C is how things were when the plan was written. The browser player is still on SDL3 (W6.2).
+
 ## 1. What "the GUI" is today
 
 `main` has three user interfaces. None uses GTK.

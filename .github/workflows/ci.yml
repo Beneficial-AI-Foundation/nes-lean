@@ -358,8 +358,12 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         run: |
+          game=SRC/LEAN/testdata/nes-test-roms/spritecans-2011/spritecans.nes
+          # The emulator alone, the toolkit alone, and the app: which of them is slow on this machine.
+          SRC/LEAN/.lake/build/bin/nes.exe run "$game" --frames 600
+          SRC/GUI/.lake/build/bin/leannes.exe --measure-toolkit "$game" 3
           for size in 1 3; do
-            SRC/GUI/.lake/build/bin/leannes.exe --measure SRC/LEAN/testdata/nes-test-roms/spritecans-2011/spritecans.nes $size 15
+            SRC/GUI/.lake/build/bin/leannes.exe --measure "$game" $size 15
           done
 
   # The release script of Windows, as VeriLib runs it, from the pinned files of veriapps-build.toml.
