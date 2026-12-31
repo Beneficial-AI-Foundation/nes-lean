@@ -149,22 +149,6 @@ def stale : Case where
     check s!"a click elsewhere opens nothing, found {opened}" opened.isEmpty
     check "the request is dropped" (m.state.model.start == {})
 
-/-- The texts are those of the Tcl/Tk app. `include_str` puts `window.tcl` into the test program
-when it is compiled, so the test does not depend on the folder it runs in. -/
-def texts : Case where
-  name := "start.texts"
-  run := do
-    -- Tcl's line continuation inside a string, and its escape for a new line.
-    let tcl := ((include_str "../../NATIVE/window.tcl").replace "\\\n" "").replace "\\n" "\n"
-    let start := [s!"-text \"{title}\"", "\n".intercalate introduction, s!"-text \"{openLabel}\"",
-      s!"\"{freeGamesLine}\"", s!"\"{keysLine}\""]
-    let games := freeGames.flatMap fun (words, address) => [s!"\"{words}\"", s!"\"{address}\""]
-    let sheets := [s!"-message \"{aboutHeading "$::version"}\"",
-      s!"\"{aboutText}\n\n{projectAddress} {licenceText}\n\n{trademarkText}\"",
-      s!"-message \"{keysHeading}\"", s!"\"{"\n".intercalate keysText}\""]
-    for text in start ++ games ++ sheets do
-      check s!"window.tcl has {text}" ((tcl.splitOn text).length > 1)
-
 /-- Whether `inner` lies in `outer`. -/
 def inside (inner outer : Rect) : Bool :=
   decide (outer.x0 ≤ inner.x0 ∧ outer.y0 ≤ inner.y0 ∧ inner.x1 ≤ outer.x1 ∧ inner.y1 ≤ outer.y1)

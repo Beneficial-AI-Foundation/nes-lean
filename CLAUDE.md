@@ -134,7 +134,7 @@ These add to AGENTS.md and are explained in `REVIEW_PLAN.md` section 3.
 
 ## The GUI package (`SRC/GUI`)
 
-Phases W0 to W6 move the LeanNES window from Tcl/Tk to lean-gtk, a GUI toolkit written in
+Phases W0 to W6 moved the LeanNES window from Tcl/Tk to lean-gtk, a GUI toolkit written in
 Lean. Read `GUI_PLAN.md` before any task there. These rules hold in every W phase:
 
 - No file under `SRC/LEAN/CODE/Nes`, `SPEC` or `PROOF` changes, and `SRC/LEAN` takes no Lake
@@ -145,9 +145,9 @@ Lean. Read `GUI_PLAN.md` before any task there. These rules hold in every W phas
   edited from here: a missing piece is a Blocked entry in the ledger that names it. The
   script's default address is SSH; `LEAN_GTK_URL` names another one (an https address or a
   local clone).
-- The Tcl/Tk app (`SRC/NATIVE/window.c` and `window.tcl`) keeps building and passing its
-  packaging self-test until phase W5. Its sound is C, `SRC/NATIVE/audio.c`, which
-  includes no Tcl, Tk or Lean header. The lean-gtk app plays through lean-gtk (`GUI.Sound`).
+- The Tcl/Tk app is gone (ledger D58): `SRC/GUI` is the released app on Linux, macOS and Windows, and its
+  sound is lean-gtk's (`GUI.Sound`). `GUI.Main` has the X11 window, `GUI.MacRun` the Mac's, `GUI.Win` that of
+  Windows.
 - Modules are `GUI.*` (the window) and `GUITest.*` (its tests). Both libraries are found by
   globs, so a new module needs no line in the lakefile; a new executable or C object does.
   The executables' root modules are in `SRC/GUI/apps/`: a `main` and nothing else. lean-gtk

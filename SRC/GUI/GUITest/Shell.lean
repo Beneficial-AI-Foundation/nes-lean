@@ -67,7 +67,7 @@ private def gameOf (m : Model) : IO Game := do
 private def showsSession (game : Game) : Bool :=
   (game.picture.map (·.image.bytes)) == some (opaqueRgba game.session.rgb)
 
-/-- Row 1: the starting size on screens of many heights, by the rule of `window.tcl`; what the
+/-- Row 1: the starting size on screens of many heights; what the
 View menu does; and size 2 for the file chooser at size 1 (D32). -/
 def size : Case where
   name := "shell.size"
@@ -202,7 +202,7 @@ where
   stateAfterX : IO Play.Session := do return Play.frame (← power) 0x01
 
 /-- Row 5: the console's reset button is pressed before the next frame, once; in a pause
-when the game goes on. The queued sound is kept, as in the Tcl/Tk app. -/
+when the game goes on. The queued sound is kept. -/
 def reset : Case where
   name := "shell.reset"
   run := do

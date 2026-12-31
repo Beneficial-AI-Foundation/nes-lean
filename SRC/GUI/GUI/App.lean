@@ -54,10 +54,8 @@ key was pressed.
 
 ## The game behind a sheet or the chooser goes on
 
-As in the Tcl/Tk app: its `tk_messageBox` and `tk_getOpenFile` (on X11, scripts of Tk's library) wait
-in Tcl's event loop (`vwait`), which goes on calling the timer of `window.c`: the game runs, with its
-sound. They take the keyboard, and the window's `<FocusOut>` releases every button. Here too
-the pad is released when something opens, and the game runs on without keys. P before opening the
+A sheet or a file dialog takes the keyboard, and the game runs on without keys: the pad is released when
+something opens. P before opening the
 menu pauses it.
 -/
 
@@ -181,8 +179,7 @@ def toStart (msg : Start.Msg) (m : Model) : Next :=
     (m, cmds ++ more)
 
 /-- Carry out an entry of the menus. A sheet does not open over the chooser or the box: only a
-native menu bar can ask for that. Without a sound device "Sound" stays off, as in the Tcl/Tk
-app. -/
+native menu bar can ask for that. Without a sound device "Sound" stays off. -/
 def act (action : Menus.Action) (m : Model) : Next :=
   match action with
   | .openGame => toFiles .open m

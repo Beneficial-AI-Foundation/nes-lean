@@ -11,18 +11,18 @@ import LeanGtk.Graphics.Png.Decode
 
 The only module of the app with `IO`. It reads the command line, carries out the effects of
 `GUI.App` (sound, one folder's names, one file's bytes), hands a link to the desktop, and runs the window on lean-gtk's X11
-client or, for `GUI.MacRun`, on its AppKit loop. The reference is `main`, `selftest` and the texts of `SRC/NATIVE/window.c`.
+client. `GUI.MacRun` runs it on lean-gtk's AppKit loop and `GUI.Win` on its Win32 loop.
 
 It opens the files it is asked for, local connections to the X server, and one to the sound server, whose
-cookie file lean-gtk reads (on macOS, with `GUI.MacRun`, the sound device instead). It
+cookie file lean-gtk reads (on macOS and Windows the sound device instead). It
 opens no other connection, so not the desktop's message bus either. It starts other programs in two cases:
-the desktop's own for opening an address, `xdg-open` (`open` on macOS), for a link that the user pressed,
+the desktop's own for opening an address, `xdg-open` (`open` on macOS, `rundll32` on Windows), for a link that the user pressed,
 and on X11 the desktop's file dialog (`GUI.Dialog`) for Open Game; what those and the browser then do is theirs.
 
 ## Links
 
 lean-gtk's client without the message bus ignores `Cmd.openURI`. So `program` turns that command into
-an effect of its own, `Fx.openLink`, as `window.tcl` starts `xdg-open`. lean-gtk checks the user's
+an effect of its own, `Fx.openLink`. lean-gtk checks the user's
 gesture only for its own command, not for an effect, so `translate` keeps the rule itself: the command
 must come from a message `.gesture` whose event can press a control, and carry that message's token.
 lean-gtk alone sends that message, once for each real event, and `Start.update` answers it with at
@@ -76,7 +76,7 @@ def version : String := "1.0.0"
 
 /-! ## The command line -/
 
-/-- What `--help` prints, as in `window.c`. -/
+/-- What `--help` prints. -/
 def usage : String :=
   "LeanNES " ++ version ++ ": a NES emulator written in Lean 4, with proofs about the console it emulates.\n\
    \n\
@@ -178,26 +178,31 @@ def links : List String := Start.freeGames.map (·.2) ++ [Start.projectAddress]
 /-- Whether an address may be opened: one of `links`, and https. -/
 def mayOpen (address : String) : Bool := links.contains address && address.startsWith "https://"
 
-/-- The desktop's program that opens an address, as in `window.tcl`. -/
-def opener : String := if System.Platform.isOSX then "/usr/bin/open" else "xdg-open"
+/-- The system's program that opens an address, and what comes before the address in its arguments. On
+Windows it is named by its whole path, as Windows looks in the program's own folder first. -/
+def opener : IO (String × Array String) := do
+  if System.Platform.isWindows then
+    let root := (← IO.getEnv "SystemRoot").getD "C:\\Windows"
+    return (root ++ "\\System32\\rundll32.exe", #["url.dll,FileProtocolHandler"])
+  return (if System.Platform.isOSX then "/usr/bin/open" else "xdg-open", #[])
 
 /-- A started opener: nothing is written to it or read from it. -/
 abbrev Opener := IO.Process.Child { stdin := .null, stdout := .null, stderr := .null }
 
-/-- Start `command` with the address as its one argument, without a shell, in a session of its own,
+/-- Start `command` with the address as its last argument, after `before`, without a shell, in a session of its own,
 and do not wait for it: it may be the browser itself, and goes on when the window is closed. If it
 cannot be started nothing happens.
 
 `started` holds the openers not yet known to have ended. Each call first asks which have, without
 waiting, so that ended ones do not pile up as zombies. A task that waits for each would be simpler,
 but Lean may wait for such a task when the program ends. -/
-def openAddress (started : IO.Ref (List Opener)) (address : String) (command : String := opener) :
-    IO Unit := do
+def openAddress (started : IO.Ref (List Opener)) (address command : String)
+    (before : Array String := #[]) : IO Unit := do
   let running ← (← started.swap []).filterM fun child => do
     try return (← child.tryWait).isNone catch _ => return false
   let new ← try
       let child ← IO.Process.spawn {
-        cmd := command, args := #[address], setsid := true
+        cmd := command, args := before.push address, setsid := true
         stdin := .null, stdout := .null, stderr := .null }
       pure [child]
     catch _ => pure []
@@ -215,7 +220,10 @@ inductive Fx where
 def carryOut (output : Sound.Output) (started : IO.Ref (List Opener)) (dialog : Dialog) :
     Fx → IO (Option Files.Reply)
   | .app fx => perform output dialog fx
-  | .openLink address => do openAddress started address; return none
+  | .openLink address => do
+    let (command, before) ← opener
+    openAddress started address command before
+    return none
 
 /-- The command with another type of effects. -/
 def mapEffect {μ ε φ : Type} (f : ε → φ) : Cmd μ ε → Cmd μ φ

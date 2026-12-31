@@ -39,10 +39,10 @@ open LeanGtk
 
 /-! ## Names and the title -/
 
-/-- The largest game file: 16 MiB, as in the Tcl/Tk app (`MAX_GAME_BYTES` in `window.c`). -/
+/-- The largest game file: 16 MiB. -/
 def maxBytes : Nat := 16 * 1024 * 1024
 
-/-- Why a longer file is refused, in the words of `window.c`. -/
+/-- Why a longer file is refused. -/
 def tooLarge : String := "the file is too large for a NES game"
 
 /-- The most characters of a file name in the title and in the box. -/
@@ -77,8 +77,7 @@ def folderOf (path : String) : String :=
   let folder := (path.dropEnd ((fileName path).length + 1)).toString
   if folder.isEmpty then "/" else folder
 
-/-- A file name without its extension, that is without its last dot and what follows, as Tcl's
-`file rootname`. -/
+/-- A file name without its extension, that is without its last dot and what follows. -/
 def withoutExtension (name : String) : String :=
   let reversed := name.toList.reverse
   if reversed.contains '.' then
@@ -109,7 +108,8 @@ inductive Source where
 /-- The path to read. -/
 def Source.path : Source → String
   | .chosen grant => grant.path
-  | .dropped grant => grant.path
+  -- On Windows the path of a drop is that of its URI, `/C:/a.nes`, which cannot be opened.
+  | .dropped grant => grant.file
   | .given path => path
 
 /-- Leave to read one file once. The number tells this request from every other. -/

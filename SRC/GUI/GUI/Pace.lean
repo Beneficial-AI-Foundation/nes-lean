@@ -14,8 +14,7 @@ Two pure pieces for the shell's frame message:
 ## The rate
 
 The rate is exactly 150247/2500 = 60.0988 frames a second, the figure of GUI_PLAN.md and of
-`LeanGtk.NesShell.advance`. The Tcl/Tk app rounds the time of one frame to 16639267 ns, which is
-the same rate to within 0.02 millionths. The real console's rate is 60.09881…, so a game here
+`LeanGtk.NesShell.advance`. The real console's rate is 60.09881…, so a game here
 falls behind a console by about one frame in 20 hours. The time is converted to billionths of a
 frame before it reaches lean-gtk's `GameLoop.Clock`, so no rounding error adds up.
 

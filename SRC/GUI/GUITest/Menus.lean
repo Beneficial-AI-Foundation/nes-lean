@@ -8,7 +8,7 @@ import LeanGtk.Tree.BundledFonts
 /-!
 # Tests of `GUI.Menus`: the menus and their shortcuts
 
-The entries are compared with those that `SRC/NATIVE/window.tcl` makes, read out of that file. A
+The entries are compared with a list of them. A
 small shell holds the menus as the real one will and runs on the headless runtime, where entries
 are chosen with the pointer and shortcuts pressed as key events. No test opens a display.
 -/
@@ -17,58 +17,35 @@ namespace GUITest.Menus
 
 open LeanGtk GUI GUI.Menus
 
-/-! ## Against window.tcl -/
+/-! ## The entries -/
 
-/-- One menu entry of `window.tcl`. -/
+/-- One menu entry. -/
 structure Row where
-  /-- The menu, by its Tk name: "apple", "file", "game", "view" or "help". -/
+  /-- The menu: "file", "game", "view" or "help". -/
   menu : String
-  /-- Its label. -/
   title : String
-  /-- Its accelerator text, or "". -/
-  hint : String
+  /-- Its shortcut as it is shown, or "". -/
+  hint : String := ""
   /-- "command", "checkbutton" or "radiobutton". -/
-  kind : String
+  kind : String := "command"
   /-- A separator comes before it. -/
-  separated : Bool
+  separated : Bool := false
   /-- It is disabled when the window opens. -/
-  disabled : Bool
+  disabled : Bool := false
   deriving DecidableEq, Repr
 
-/-- What stands between `before` and the next `after` in a text, or "". -/
-def between (text before after : String) : String :=
-  match text.splitOn before with
-  | _ :: rest :: _ => (rest.splitOn after).headD ""
-  | _ => ""
-
-/-- The entries `window.tcl` makes, in order, on the Mac or elsewhere. Read are its lines with
-".menu.<name> add", with the two forms of `if` that stand around some of them. -/
-def tclRows (mac : Bool) : List Row := Id.run do
-  let mut rows := []
-  let mut active := true
-  let mut separated := false
-  for line in (include_str "../../NATIVE/window.tcl").splitOn "\n" do
-    let onMac := (line.splitOn "if {$system eq \"aqua\"} {").length > 1
-    let offMac := (line.splitOn "if {$system ne \"aqua\"} {").length > 1
-    let here := active && !(onMac && !mac) && !(offMac && mac)
-    if (onMac || offMac) && line.endsWith "{" then active := here
-    if line == "}" then active := true
-    if !here then continue
-    let menu := between line ".menu." " add "
-    let kind := ((between line " add " "\n").splitOn " ").headD ""
-    if menu.isEmpty || menu.contains ' ' || kind == "cascade" then continue
-    if kind == "separator" then
-      separated := true
-      continue
-    let title := between line "-label \"" "\""
-    let hint := (between line "-accelerator \"" "\"").replace "$mod_text" (if mac then "Cmd" else "Ctrl")
-    let numbers := if (title.splitOn "${n}").length > 1 then ["1", "2", "3", "4"] else [""]
-    for n in numbers do
-      rows := rows ++ [{ menu, title := title.replace "${n}" n, hint, kind, separated,
-                         disabled := (line.splitOn "-state disabled").length > 1 }]
-      separated := false
-  return rows
-
+/-- The entries, in order, on the Mac or elsewhere, when no game is loaded. -/
+def rows (mac : Bool) : List Row :=
+  let mod := if mac then "Cmd" else "Ctrl"
+  [{ menu := "file", title := "Open Game…", hint := s!"{mod}+O" }] ++
+  (if mac then [] else [{ menu := "file", title := "Quit", hint := "Ctrl+Q", separated := true }]) ++
+  [{ menu := "game", title := "Pause", hint := "P", kind := "checkbutton", disabled := true },
+   { menu := "game", title := "Reset", hint := "R", disabled := true },
+   { menu := "game", title := "Sound", kind := "checkbutton", separated := true }] ++
+  ["1", "2", "3", "4"].map (fun n =>
+    { menu := "view", title := s!"Size {n}×", kind := "radiobutton" }) ++
+  [{ menu := "help", title := "Keys" }] ++
+  (if mac then [] else [{ menu := "help", title := "About LeanNES", hint := "F1" }])
 /-- An entry of `GUI.Menus` in the same form, when no game is loaded. -/
 def rowOf (e : Entry) : Row :=
   { menu := e.menu.key
@@ -76,15 +53,15 @@ def rowOf (e : Entry) : Row :=
     kind := match e.mark with | .none => "command" | .check _ => "checkbutton" | .radio _ => "radiobutton"
     separated := e.separated, disabled := !e.action.enabled {} }
 
-/-- Row 10: on Linux and on macOS the menus have the entries of `window.tcl`: the same menus,
-titles, shortcuts, kinds, separators and order, and the same entries disabled at the start. -/
+/-- Row 10: the menus have these entries on every system: their menus, titles, shortcuts, kinds,
+separators and order, and which are disabled at the start. -/
 def reference : Case where
   name := "menus.reference"
   run := do
-    for (backend, count) in [(Pad.Backend.x11, 11), (.wayland, 11), (.mac, 9)] do
+    for (backend, count) in [(Pad.Backend.x11, 11), (.wayland, 11), (.win, 11), (.mac, 9)] do
       -- The application menu of macOS is lean-gtk's, not one of `entries`.
-      let wanted := (tclRows (backend == .mac)).filter (·.menu != "apple")
-      check s!"window.tcl has {count} entries, found {wanted.length}" (wanted.length == count)
+      let wanted := rows (backend == .mac)
+      check s!"there are {count} entries, found {wanted.length}" (wanted.length == count)
       let found := (entries backend {}).map rowOf
       check s!"the entries are {repr wanted}, found {repr found}" (found == wanted)
       let headings := ((table backend {} id).groups menuTitle).map (·.title)
@@ -125,7 +102,7 @@ def conflicts : Case where
   run := do
     let padKeys : List LogicalKey := [.up, .down, .left, .right, .enter, .tab, .shift,
       .character 'x', .character 'z']
-    for backend in [Pad.Backend.x11, .wayland, .mac] do
+    for backend in [Pad.Backend.x11, .wayland, .win, .mac] do
       for loaded in [false, true] do
         let shortcuts := shortcuts backend { loaded }
         check s!"no conflicts, found {repr shortcuts.conflicts}" shortcuts.conflicts.isEmpty

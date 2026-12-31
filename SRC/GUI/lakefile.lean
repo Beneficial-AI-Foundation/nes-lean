@@ -30,7 +30,12 @@ imports them. Module names are global across the three packages: lean-gtk owns `
 
 lean-gtk plays the sound (`GUI.Sound`). On Linux that needs no C beyond lean-gtk's socket functions,
 which Lake links by itself. On macOS lean-gtk's `c/macos/lgtk_audio.c` calls AudioToolbox; only
-`leannes-mac` is linked with it. The Tcl/Tk app keeps its own sound output, `SRC/NATIVE/audio.c`.
+`leannes-mac` is linked with it. On Windows it is lean-gtk's `c/win/lgtk_wasapi.c`, which Lake links by itself.
+
+## Windows
+
+lean-gtk's C files for Windows need the clang of MSYS2's CLANG64 (`LGTK_CLANG64`, or `C:/msys64/clang64`). Without it
+the programs build, but say that they cannot open a window.
 
 ## macOS
 
@@ -116,11 +121,14 @@ lean_exe «leannes-hello» where
   srcDir := "apps"
   root := `LeannesHello
 
-/-- LeanNES, the window on lean-gtk, with `--help`, `--version` and `--selftest`. -/
+/-- LeanNES, the window on lean-gtk, with `--help`, `--version` and `--selftest`: on X11 and on Windows. On
+Windows it has no link time and no symbols, so that the same sources give the same file. -/
 @[default_target]
 lean_exe leannes where
   srcDir := "apps"
   root := `Leannes
+  moreLinkArgs := if System.Platform.isWindows then
+    #["-Wl,--no-insert-timestamp", "-Wl,--build-id=none", "-Wl,-s", "-Wl,--stack,16777216"] else #[]
 
 /-- The test runner (`lake exe gui-tests`, `lake test`): every test of `GUITest.registry`.
 Needs no display. -/

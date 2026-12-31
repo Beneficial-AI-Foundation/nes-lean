@@ -15,6 +15,7 @@ import GUITest.Frames
 import GUITest.Golden
 import GUITest.Main
 import GUITest.Mac
+import GUITest.Win
 import GUITest.Measure
 
 /-!
@@ -59,7 +60,6 @@ def registry : List Case := [
   Start.keyboard,
   Start.openGame,
   Start.stale,
-  Start.texts,
   Start.layout,
   Start.aboutOpens,
   Start.aboutLink,
@@ -130,6 +130,8 @@ def registry : List Case := [
   Mac.pace,
   Mac.sharp,
   Mac.ownership,
+  Win.tour,
+  Win.dialog,
   Measure.options,
   Measure.arithmetic,
   Measure.toolkit,

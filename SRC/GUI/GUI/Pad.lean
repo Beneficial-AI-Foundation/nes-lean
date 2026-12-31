@@ -5,8 +5,7 @@ import LeanGtk.App.Activation
 # The keyboard as controller 1 (GUI_PLAN.md section 4, row 4)
 
 Pure: key transitions and window events go in, and once per emulated frame `State.poll` gives the
-buttons as `Play.frame` takes them. The rules are those of `nes_key`, `nes_release_all` and
-`read_pad` in `SRC/NATIVE/window.c`:
+buttons as `Play.frame` takes them. The rules:
 
 * the arrow keys are the control pad, X is A, Z is B, Enter (either one) is Start, Tab or the
   right Shift key is Select;
@@ -17,7 +16,7 @@ buttons as `Play.frame` takes them. The rules are those of `nes_key`, `nes_relea
 * opposite directions cancel each other;
 * nothing stays pressed when the window loses the keyboard.
 
-The state is kept for each button, not for each key, as in the C. So lean-gtk's `KeyState`, which
+The state is kept for each button, not for each key. So lean-gtk's `KeyState`, which
 keeps the keys, is not used: with Tab and the right Shift key both held, letting go of either one
 releases Select, until a key of Select is pressed (or repeated) again.
 
@@ -67,7 +66,7 @@ def Button.bit : Button → UInt32
 
 /-- The window systems of lean-gtk. Each numbers the physical keys in its own way. -/
 inductive Backend where
-  | x11 | wayland | mac
+  | x11 | wayland | mac | win
   deriving DecidableEq, Repr, Inhabited
 
 /-- One key of the pad: its button and its physical code on each backend. -/
@@ -82,6 +81,8 @@ structure Binding where
   wayland : UInt32
   /-- The macOS virtual key code. -/
   mac : UInt32
+  /-- The Windows scan code, plus 0x100 for a key with the extended prefix. -/
+  win : UInt32
   deriving Repr
 
 /-- The physical code of the key on a backend. -/
@@ -89,27 +90,28 @@ def Binding.code (k : Binding) : Backend → UInt32
   | .x11 => k.x11
   | .wayland => k.wayland
   | .mac => k.mac
+  | .win => k.win
 
 /-- Every key of the pad with its physical codes. On macOS lean-gtk cannot tell the two Shift keys
 apart when both are held, so there the right one may then seem to stay pressed. -/
 def bindings : List Binding := [
-  { key := "X",           button := .a,      x11 := 53,  wayland := 45,  mac := 7 },
-  { key := "Z",           button := .b,      x11 := 52,  wayland := 44,  mac := 6 },
-  { key := "Tab",         button := .select, x11 := 23,  wayland := 15,  mac := 48 },
-  { key := "Right Shift", button := .select, x11 := 62,  wayland := 54,  mac := 60 },
-  { key := "Enter",       button := .start,  x11 := 36,  wayland := 28,  mac := 36 },
-  { key := "Keypad Enter", button := .start, x11 := 104, wayland := 96,  mac := 76 },
-  { key := "Up",          button := .up,     x11 := 111, wayland := 103, mac := 126 },
-  { key := "Down",        button := .down,   x11 := 116, wayland := 108, mac := 125 },
-  { key := "Left",        button := .left,   x11 := 113, wayland := 105, mac := 123 },
-  { key := "Right",       button := .right,  x11 := 114, wayland := 106, mac := 124 } ]
+  { key := "X",           button := .a,      x11 := 53,  wayland := 45,  mac := 7, win := 0x2D },
+  { key := "Z",           button := .b,      x11 := 52,  wayland := 44,  mac := 6, win := 0x2C },
+  { key := "Tab",         button := .select, x11 := 23,  wayland := 15,  mac := 48, win := 0x0F },
+  { key := "Right Shift", button := .select, x11 := 62,  wayland := 54,  mac := 60, win := 0x36 },
+  { key := "Enter",       button := .start,  x11 := 36,  wayland := 28,  mac := 36, win := 0x1C },
+  { key := "Keypad Enter", button := .start, x11 := 104, wayland := 96,  mac := 76, win := 0x11C },
+  { key := "Up",          button := .up,     x11 := 111, wayland := 103, mac := 126, win := 0x148 },
+  { key := "Down",        button := .down,   x11 := 116, wayland := 108, mac := 125, win := 0x150 },
+  { key := "Left",        button := .left,   x11 := 113, wayland := 105, mac := 123, win := 0x14B },
+  { key := "Right",       button := .right,  x11 := 114, wayland := 106, mac := 124, win := 0x14D } ]
 
 /-- The button of a physical key, by the table alone. -/
 def physical? (backend : Backend) (code : UInt32) : Option Button :=
   (bindings.find? (·.code backend == code)).map (·.button)
 
 /-- The button a key event is for, if any. A key that types an ASCII character goes by that
-character, as in the C: X and Z are the keys with those letters on them, wherever the keyboard
+character: X and Z are the keys with those letters on them, wherever the keyboard
 layout has them. Every other key goes by its place in the table; this includes the keys at X and Z
 when they type a letter outside ASCII, so that a Greek or Russian layout can play too. -/
 def button? (backend : Backend) (event : KeyEvent) : Option Button :=
