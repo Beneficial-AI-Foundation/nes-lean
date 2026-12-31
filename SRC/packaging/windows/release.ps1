@@ -6,7 +6,7 @@
 .DESCRIPTION
   -Deps holds the files that veriapps-build.toml names for Windows, in this folder or one folder below. Their
   SHA-256 is checked. Everything is unpacked and built in -Work, which is wiped first: MSYS2 with its C compiler,
-  Lean, Python and Tcl/Tk. Nothing is installed on the computer. Tcl writes down where it was installed, so the
+  Lean, Python and lean-gtk. Nothing is installed on the computer. The program names folders of -Work, so the
   same -Work gives the same bytes.
 
   Adapted from LeanEdit (https://github.com/metegmark), Copyright (c) 2026 metegmark, MIT licence (the terms are
@@ -18,8 +18,7 @@
 param(
     [Parameter(Mandatory = $true)] [string] $Deps,
     [Parameter(Mandatory = $true)] [string] $Out,
-    [string] $Work = 'C:\lnes',
-    [int] $Jobs = 4
+    [string] $Work = 'C:\lnes'
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -30,8 +29,7 @@ $Out = (Resolve-Path $Out).Path
 if (-not $env:SOURCE_DATE_EPOCH) { throw 'Set SOURCE_DATE_EPOCH (the time of the commit, in seconds since 1970).' }
 $env:TZ = 'UTC'
 $env:PYTHONDONTWRITEBYTECODE = '1'
-foreach ($name in 'CFLAGS', 'CPPFLAGS', 'LDFLAGS', 'CC', 'CXX', 'LEAN_PATH', 'LEAN_SYSROOT', 'LEAN_CC', 'LAKE_HOME',
-                  'TCL_LIBRARY', 'TK_LIBRARY') {
+foreach ($name in 'CFLAGS', 'CPPFLAGS', 'LDFLAGS', 'CC', 'CXX', 'LEAN_PATH', 'LEAN_SYSROOT', 'LEAN_CC', 'LAKE_HOME') {
     Remove-Item "Env:$name" -ErrorAction SilentlyContinue
 }
 
@@ -94,19 +92,21 @@ Invoke-Msys "rm -f /var/lib/pacman/sync/*.db*; pacman -U --noconfirm --noprogres
 
 Write-Host '==> Copying the app'
 $Copy = Join-Path $Work 'src'
-robocopy $Source $Copy /MIR /NFL /NDL /NJH /NJS /NP /XD .git .lake build __pycache__ testdata | Out-Null
+robocopy $Source $Copy /MIR /NFL /NDL /NJH /NJS /NP /XD .git .lake build deps __pycache__ testdata | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "Copying failed ($LASTEXITCODE)" }
 $global:LASTEXITCODE = 0
 
-Write-Host '==> Tcl/Tk 9.0.4'
-Invoke-Msys "JOBS=$Jobs bash '$(Unix $Copy)/SRC/packaging/windows/tcltk_windows.sh' '$(Unix (Find-Source 'tcl9*'))' '$(Unix (Find-Source 'tk9*'))' '$(Unix $Work)'"
+$Gtk = Join-Path $Copy 'deps\lean-gtk'
+New-Item -ItemType Directory -Force $Gtk | Out-Null
+$GtkTar = Find-Source 'lean-gtk-*.tar'
+Invoke-Checked 'lean-gtk' { & $Tar -xf $GtkTar -C $Gtk --strip-components=1 }
 
 Write-Host '==> Proofs, program and package'
 $Zip = Join-Path $Out 'LeanNES-windows-x86_64.zip'
 Push-Location $Copy
 try {
     Invoke-Checked 'package.py' {
-        & (Join-Path $Python 'python.exe') -X utf8 SRC\packaging\package.py --toolchain $Lean --tcltk (Join-Path $Work 'tcltk') `
+        & (Join-Path $Python 'python.exe') -X utf8 SRC\packaging\package.py --toolchain $Lean `
             --sysroot (Join-Path $Msys 'clang64') --out $Zip
     }
 } finally { Pop-Location }

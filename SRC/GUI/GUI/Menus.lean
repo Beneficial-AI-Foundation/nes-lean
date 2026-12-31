@@ -7,7 +7,7 @@ import LeanGtk.Widgets.Divider
 /-!
 # The menus File, Game, View and Help
 
-Row 10 of `GUI_PLAN.md` section 4: the menus and shortcuts at the end of `SRC/NATIVE/window.tcl`.
+Row 10 of `GUI_PLAN.md` section 4: the menus and shortcuts.
 One list, `entries`, is the source of everything here: the menu bar drawn in the window
 (`view`), the keyboard (`key`), and lean-gtk's `MenuCommands` table (`table`), which the native
 menu bar of macOS takes.
@@ -71,7 +71,7 @@ structure Status where
   loaded : Bool := false
   /-- The game is paused. -/
   paused : Bool := false
-  /-- Sound is on. As in the Tcl/Tk app this is `false` when there is no sound device. -/
+  /-- Sound is on. It is `false` when there is no sound device. -/
   sound : Bool := true
   /-- The chosen size, 1 to 4. -/
   size : Nat := 1
@@ -129,7 +129,7 @@ structure Entry where
   /-- A line is drawn above it. -/
   separated : Bool := false
 
-/-- Whether an action can be asked for now. Sound can be without a game, as in the Tcl/Tk app. -/
+/-- Whether an action can be asked for now. Sound can be without a game. -/
 def Action.enabled (status : Status) : Action → Bool
   | .togglePause | .reset => status.loaded
   | _ => true

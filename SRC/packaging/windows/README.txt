@@ -3,14 +3,14 @@ the console it emulates.
 
   LeanNES.exe   the app: opens a window. LeanNES.exe <game.nes> opens that game at once.
   nes.exe       the command-line emulator, without a window (run it from PowerShell or Command Prompt)
-  lib\          Tcl/Tk 9.0.4 scripts and the window script; tcl90.dll and tcl9tk90.dll draw the window
+  licenses\     the licences of LeanNES and of what is in it
 
 The programs are not signed with an Authenticode certificate: Windows may say "Windows protected your
 PC"; choose "More info", then "Run anyway".
 
 Keys: arrow keys = control pad, X = A, Z = B, Enter = Start, Tab or right Shift = Select,
 P = pause, R = reset. The Game menu also pauses, resets and turns the sound off; the View menu
-changes the size of the picture.
+changes the size of the picture. A game file can also be dropped on the window.
 
 No game is included. Open a game file that you have the right to use. These NES homebrew games are
 free software, released by their authors with their source code (the start screen links them):

@@ -11,9 +11,7 @@ import LeanGtk.Widgets.PixelView
 The part of the window that runs a game and shows it: a model, its messages, a pure `update`, the
 scene and the subscriptions. `GUI.App` is the whole window, with the start screen, the menus, the
 sheets and the file chooser around this part.
-The reference is the Tcl/Tk app: `tick`, `nes_load`, `nes_pause`, `nes_reset`, `nes_sound` and
-`nes_size` of `SRC/NATIVE/window.c`, and the key bindings, `toggle_pause` and `set_size` of
-`window.tcl`. As there, a reset does not drop the sound that is waiting: it presses the
+A reset does not drop the sound that is waiting: it presses the
 console's reset button before the next frame, and the game's sound goes on from there.
 
 ## One frame of the app is one frame of the emulator

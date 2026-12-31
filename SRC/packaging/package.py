@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
 """Check the proofs, build LeanNES and the command-line emulator nes, test them, put the app together and
-pack it. One script for all three systems. On Linux and Windows the window is made with Tcl/Tk; on macOS it is
-that of SRC/GUI, made with lean-gtk. build-release.sh (Linux), macos/release.sh and windows/release.ps1 prepare
-the pinned sources and call it.
+pack it. One script for all three systems. The window is
+that of SRC/GUI, made with lean-gtk, which must be in deps/lean-gtk. linux/build-release.sh, macos/release.sh and
+windows/release.ps1 prepare the pinned sources and call it.
 
-    python3 SRC/packaging/package.py --toolchain LEAN --out FILE --tcltk TCLTK [--sysroot DIR]     Linux, Windows
-    python3 SRC/packaging/package.py --toolchain LEAN --out FILE --compat DIR                      macOS
+    python3 SRC/packaging/package.py --toolchain LEAN --out FILE                    Linux
+    python3 SRC/packaging/package.py --toolchain LEAN --out FILE --compat DIR       macOS
+    python3 SRC/packaging/package.py --toolchain LEAN --out FILE --sysroot DIR      Windows
 
-LEAN is the Lean toolchain, TCLTK an install of Tcl/Tk 9.0.4 with its licence texts in TCLTK/licenses.
-Windows also needs --sysroot: the MSYS2 CLANG64 folder with the C headers and windres.
-macOS needs --compat: libgmp.a and libuv.a for macOS 14, with licence texts in licenses/; deps/lean-gtk; and
-Apple's Command Line Tools.
+LEAN is the Lean toolchain. Linux also needs a C compiler, named cc.
+macOS needs --compat: libgmp.a and libuv.a for macOS 14, with licence texts in licenses/; and Apple's Command
+Line Tools. Windows needs --sysroot: the MSYS2 CLANG64 folder with clang and the C headers.
 
 The same inputs give the same bytes: sorted names, one time for all files (SOURCE_DATE_EPOCH), no build paths.
 No game is built in or shipped. The test at the end runs a small test program that this script writes
 (it fills the screen with one colour and plays one tone), through the app and through nes, and compares them.
 """
 import argparse
-import concurrent.futures
 import gzip
+import importlib.util
 import os
 import plistlib
 import re
@@ -33,18 +33,20 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 LEAN = ROOT / "SRC" / "LEAN"
-NATIVE = ROOT / "SRC" / "NATIVE"
 GUI = ROOT / "SRC" / "GUI"
 LEAN_GTK = ROOT / "deps" / "lean-gtk"
 BUILD = ROOT / "build"
 SYSTEM = {"darwin": "macos", "win32": "windows"}.get(sys.platform, "linux")
 EXE = ".exe" if SYSTEM == "windows" else ""
+# The C library and the dynamic linker, which every Linux has.
+LINUX_LIBRARIES = {"libc.so.6", "libm.so.6", "libdl.so.2", "libpthread.so.0", "librt.so.1", "ld-linux-x86-64.so.2",
+                   "ld-linux-aarch64.so.1"}
 # Libraries that Windows itself has (Windows 10 1903 or later). Everything else must be in the package.
 WINDOWS_LIBRARIES = {name + ".dll" for name in """kernel32 user32 gdi32 advapi32 shell32 ole32 oleaut32 comdlg32
     comctl32 imm32 netapi32 userenv ws2_32 psapi iphlpapi dbghelp crypt32 bcrypt ucrtbase icu uxtheme
     version""".split()} | {"winspool.drv"}
 
-# What is in the lean-gtk app and is not ours or Lean's: lean-gtk, the six fonts it embeds, and what the tables
+# What is in the app and is not ours or Lean's: lean-gtk, the six fonts it embeds, and what the tables
 # compiled into it are made from. The name in the app, and the text below deps/lean-gtk.
 LEAN_GTK_LICENSES = {
     "lean-gtk-LICENSE.txt": "LICENSE",
@@ -69,8 +71,6 @@ def output(*command, **options):
 def version():
     """The version, which must be the same wherever it is written."""
     found = {re.search(pattern, path.read_text(encoding="utf-8")).group(1) for path, pattern in [
-        (NATIVE / "window.c", r'#define VERSION "([^"]+)"'),
-        (NATIVE / "window.rc", r'"ProductVersion", "([^"]+)"'),
         (LEAN / "lakefile.lean", r'version := v!"([^"]+)"'),
         (LEAN / "CODE/Main.lean", r'def version : String := "([^"]+)"'),
         (GUI / "GUI/Main.lean", r'def version : String := "([^"]+)"')]}
@@ -115,12 +115,14 @@ def check_proofs(toolchain):
 
 
 def prepare_lean_gtk():
-    """Before the long checks: what the lean-gtk app needs, and nes for macOS 14."""
-    missing = [text for text in ("c/macos/lgtk_appkit.m", *LEAN_GTK_LICENSES.values())
+    """Before the long checks: whether lean-gtk is there, and on macOS nes for macOS 14."""
+    missing = [text for text in ("lakefile.lean", *LEAN_GTK_LICENSES.values())
                if not (LEAN_GTK / text).is_file()]
     if missing:
         sys.exit(f"deps/lean-gtk is missing or not complete (no {missing[0]}); "
                  "run bash SRC/scripts/fetch-lean-gtk.sh")
+    if SYSTEM != "macos":
+        return
     os.environ["MACOSX_DEPLOYMENT_TARGET"] = "14.0"
     # Lake does not see that the target has changed: it keeps a nes linked for another macOS.
     nes = LEAN / ".lake/build/bin/nes"
@@ -128,80 +130,61 @@ def prepare_lean_gtk():
         nes.unlink()
 
 
-def build_lean_gtk(options, program):
-    """The window on lean-gtk, by the script of SRC/GUI that also builds it for developers. The script checks the
-    program's signature, which codesign refuses for a program inside an app that is not signed yet."""
-    built = BUILD / "leannes-mac"
-    run("/bin/bash", GUI / "macos-build.sh", built,
-        env=dict(os.environ, LEANNES_COMPAT=str(options.compat),
-                 PATH=str(options.toolchain / "bin") + os.pathsep + os.environ["PATH"]))
-    # lean-gtk compiles one C file that puts the path of lean.h, in the toolchain's folder, into the program. It is
-    # written as lean/lean.h, with zeros up to the old length. The app is signed after this.
+def without_header_path(options, program):
+    """lean-gtk compiles C files that put the path of lean.h, in the toolchain's folder, into the program. It is
+    written as lean/lean.h, with zeros up to the old length."""
     path = str(options.toolchain / "include/lean/lean.h").encode()
-    built.write_bytes(built.read_bytes().replace(path, b"lean/lean.h".ljust(len(path), b"\0")))
-    shutil.move(built, program)
+    program.write_bytes(program.read_bytes().replace(path, b"lean/lean.h".ljust(len(path), b"\0")))
 
 
-def lean_sources():
-    """The C that Lean made from Play.Core and the emulator it imports; not the two programs' main modules."""
-    ir = LEAN / ".lake/build/ir"
-    names = [ir / "CODE/Nes.c", ir / "CODE/Play/Core.c", *sorted((ir / "CODE/Nes").rglob("*.c"))]
-    return sorted(names, key=lambda p: p.relative_to(ir).as_posix())
-
-
-def compile_program(options, program):
-    """The C files that Lean made, the window (window.c) and the sound output (audio.c), into one program."""
-    toolchain, tcltk = options.toolchain, options.tcltk
-    leanc = toolchain / "bin" / ("leanc" + EXE)
-    paths = [f"-ffile-prefix-map={ROOT}=.", f"-ffile-prefix-map={toolchain}=lean"]
+def build_window(options, program, number):
+    """The window of SRC/GUI. Lake builds it; on macOS with the script that also builds it for developers."""
+    environment = dict(os.environ, PATH=str(options.toolchain / "bin") + os.pathsep + os.environ["PATH"])
+    if SYSTEM == "macos":
+        # The script checks the program's signature, which codesign refuses for a program inside an app that is not
+        # signed yet. The app is signed after this.
+        built = BUILD / "leannes-mac"
+        run("/bin/bash", GUI / "macos-build.sh", built, env=dict(environment, LEANNES_COMPAT=str(options.compat)))
+        without_header_path(options, built)
+        shutil.move(built, program)
+        return
     if SYSTEM == "windows":
-        root = str(toolchain)
-        paths.append(f"-ffile-prefix-map={root[0].lower() + root[1:]}=lean")
-    if SYSTEM == "linux":
-        os.environ["LEAN_CC"] = shutil.which("gcc") or "cc"
+        environment["LGTK_CLANG64"] = options.sysroot.as_posix()
+    run(options.toolchain / "bin" / ("lake" + EXE), "build", "leannes", cwd=GUI, env=environment)
+    built = GUI / ".lake/build/bin" / ("leannes" + EXE)
+    if SYSTEM == "windows":
+        windows_program(built, program, number)
+        return
+    shutil.copy(built, program)
+    run("strip", program)
+    without_header_path(options, program)
+    for folder in (ROOT, options.toolchain):
+        if str(folder).encode() + b"/" in program.read_bytes():
+            sys.exit(f"{program.name} names the folder {folder} of this computer")
 
-    # Each Lean C file at a fixed place, so that no path of this computer gets into the program.
-    ir = LEAN / ".lake/build/ir"
-    jobs = []
-    for source in lean_sources():
-        name = source.relative_to(ir).as_posix().replace("/", "_")[:-2]
-        copy = BUILD / "c" / (name + ".c")
-        copy.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(source, copy)
-        jobs.append((copy, BUILD / "o" / (name + ".o")))
-    (BUILD / "o").mkdir(parents=True, exist_ok=True)
 
-    def compile_one(job):
-        source, target = job
-        subprocess.run([str(leanc), "-c", "-O3", "-DNDEBUG", *paths, "-o", str(target), str(source)],
-                       check=True)
-    print(f"+ leanc -c -O3 ({len(jobs)} files)", flush=True)
-    with concurrent.futures.ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
-        list(pool.map(compile_one, jobs))
-    objects = [target for _, target in jobs]
+def windows_program(built, program, number):
+    """lean-gtk's own tool makes the program for Windows: no console, a manifest, the version and the icon. The
+    manifest also asks for UTF-8, so that a game file with any name can be given as an argument."""
+    spec = importlib.util.spec_from_file_location("win_program", LEAN_GTK / "scripts/win-program.py")
+    tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool)
+    manifest = tool.manifest
 
-    include = ["-I", tcltk / "include"]
-    # The two C files of SRC/NATIVE, compiled the same way: window.c, and audio.c (which needs none of the
-    # Tcl/Tk and Lean headers).
-    native = [(NATIVE / (name + ".c"), BUILD / "o" / (name + ".o")) for name in ("window", "audio")]
-    native_objects = [target for _, target in native]
-    if SYSTEM == "linux":
-        for source, target in native:
-            run(leanc, "-c", "-O2", "-DNDEBUG", *paths, *include, "-o", target, source)
-        run(leanc, "-o", program, *objects, *native_objects, "-L", toolchain / "lib", "-L", tcltk / "lib",
-            "-ltcl9tk9.0", "-ltcl9.0", "-ldl", "-Wl,-rpath,$ORIGIN/../lib", "-s")
-    else:
-        # leanc has no Windows headers: compile the two files with the same clang and the MinGW-w64 headers.
-        headers = sorted((options.sysroot / "lib/clang").glob("*/include"))[-1]
-        for source, target in native:
-            run(toolchain / "bin/clang.exe", "--target=x86_64-w64-windows-gnu", "-O2", "-DNDEBUG", *paths,
-                "-nostdinc", "-isystem", headers, "-isystem", options.sysroot / "include",
-                "-I", toolchain / "include", *include, "-c", source, "-o", target)
-        run(options.sysroot / "bin/windres.exe", "-i", "window.rc", "-O", "coff", "-o", BUILD / "o/icon.o",
-            cwd=NATIVE)
-        run(leanc, "-o", program, *objects, *native_objects, BUILD / "o/icon.o", "-L", tcltk / "lib",
-            "-ltcl90", "-ltcl9tk90", "-Wl,--subsystem,windows", "-Wl,--stack,16777216",
-            "-Wl,--no-insert-timestamp", "-Wl,--build-id=none", "-Wl,-s")
+    def with_utf8(name):
+        end = b"</windowsSettings>"
+        text = manifest(name)
+        if text.count(end) != 1:
+            sys.exit("lean-gtk's manifest for Windows has changed")
+        return text.replace(end, b'<activeCodePage xmlns="http://schemas.microsoft.com/SMI/2019/WindowsSettings">'
+                                 b"UTF-8</activeCodePage>" + end)
+    tool.manifest = with_utf8
+    arguments, sys.argv = sys.argv, ["win-program", str(built), str(program), "--name", "LeanNES", "--version", number,
+                                     "--icon", str(ROOT / "assets/icon/leannes.ico")]
+    try:
+        tool.main()
+    finally:
+        sys.argv = arguments
 
 
 def copy_command_line(folder):
@@ -215,29 +198,19 @@ def copy_command_line(folder):
     return target
 
 
-def copy_resources(options, folder):
-    """The scripts of Tcl/Tk, the window script and the icon."""
-    for name in ("tcl9.0", "tk9.0", "tcl9"):
-        shutil.copytree(options.tcltk / "lib" / name, folder / name,
-                        ignore=shutil.ignore_patterns("demos", "tzdata", "*.sh", "*.a", "*.lib", "pkgIndex.tcl.in"))
-    shutil.copy(NATIVE / "window.tcl", folder)
-    shutil.copy(ROOT / "assets/icon/leannes.png", folder / "icon.png")
-
-
 def copy_licenses(options, folder):
     folder.mkdir(parents=True)
     shutil.copy(ROOT / "LICENSE", folder / "LeanNES-LICENSE.txt")
     shutil.copy(options.toolchain / "LICENSE", folder / "Lean-LICENSE.txt")
     # Also covers GMP and other libraries that come with Lean, but does not name libuv.
     shutil.copy(options.toolchain / "LICENSES", folder / "Lean-libraries-LICENSES.txt")
+    for name, text in LEAN_GTK_LICENSES.items():
+        shutil.copy(LEAN_GTK / text, folder / name)
+    texts = []
     if SYSTEM == "macos":
-        for name, text in LEAN_GTK_LICENSES.items():
-            shutil.copy(LEAN_GTK / text, folder / name)
         texts = sorted((options.compat / "licenses").iterdir())
-    else:
-        texts = sorted((options.tcltk / "licenses").iterdir())
     if SYSTEM == "windows":
-        texts += sorted(p for p in (options.sysroot / "share/licenses/crt").iterdir() if p.is_file())
+        texts = sorted(p for p in (options.sysroot / "share/licenses/crt").iterdir() if p.is_file())
     for text in texts:
         shutil.copy(text, folder / (text.name if text.suffix == ".txt" else text.name + ".txt"))
 
@@ -263,16 +236,17 @@ def imports(path):
 
 def stage_linux(options, number):
     tree = BUILD / "LeanNES"
-    for folder in ("bin", "lib", "share/leannes", "share/applications", "share/icons/hicolor/512x512/apps"):
+    for folder in ("bin", "share/applications", "share/icons/hicolor/512x512/apps"):
         (tree / folder).mkdir(parents=True)
-    compile_program(options, tree / "bin/leannes")
+    build_window(options, tree / "bin/leannes", number)
     nes = copy_command_line(tree / "bin")
-    for name in ("libtcl9.0.so", "libtcl9tk9.0.so"):
-        shutil.copy(options.tcltk / "lib" / name, tree / "lib")
-        run("strip", "--strip-unneeded", tree / "lib" / name)
-        if "PATH)" in output("readelf", "-d", tree / "lib" / name):  # (RPATH) or (RUNPATH)
+    for name in ("leannes", "nes"):
+        asked = output("readelf", "-d", tree / "bin" / name)
+        if "PATH)" in asked:  # (RPATH) or (RUNPATH)
             sys.exit(f"{name} has a library search path of its own")
-    copy_resources(options, tree / "share/leannes")
+        extra = set(re.findall(r"\(NEEDED\).*\[(.+)\]", asked)) - LINUX_LIBRARIES
+        if extra:
+            sys.exit(f"{name} needs libraries that are not part of every Linux: {', '.join(sorted(extra))}")
     # Named after the package (nes-lean), as the .deb installs them; the command is leannes.
     shutil.copy(ROOT / "SRC/packaging/linux/nes-lean.desktop", tree / "share/applications")
     shutil.copy(ROOT / "assets/icon/leannes.png", tree / "share/icons/hicolor/512x512/apps/nes-lean.png")
@@ -283,15 +257,12 @@ def stage_linux(options, number):
 
 def stage_windows(options, number):
     tree = BUILD / "LeanNES"
-    (tree / "lib").mkdir(parents=True)
-    compile_program(options, tree / "LeanNES.exe")
+    tree.mkdir(parents=True)
+    build_window(options, tree / "LeanNES.exe", number)
     nes = copy_command_line(tree)
-    for name in ("tcl90.dll", "tcl9tk90.dll"):
-        shutil.copy(options.tcltk / "bin" / name, tree)
-    copy_resources(options, tree / "lib")
     shutil.copy(ROOT / "SRC/packaging/windows/README.txt", tree / "README.txt")
     copy_licenses(options, tree / "licenses")
-    for name in ("LeanNES.exe", "nes.exe", "tcl90.dll", "tcl9tk90.dll"):
+    for name in ("LeanNES.exe", "nes.exe"):
         missing = [n for n in imports(tree / name) if n not in WINDOWS_LIBRARIES and not n.startswith("api-ms-win-")
                    and not (tree / n).exists()]
         if missing:
@@ -305,7 +276,7 @@ def stage_macos(options, number):
     contents = tree / "Contents"
     for folder in ("MacOS", "Resources"):
         (contents / folder).mkdir(parents=True)
-    build_lean_gtk(options, contents / "MacOS/LeanNES")
+    build_window(options, contents / "MacOS/LeanNES", number)
     nes = copy_command_line(contents / "MacOS")
     copy_licenses(options, contents / "Resources/Licenses")
     shutil.copy(ROOT / "assets/icon/leannes.icns", contents / "Resources")
@@ -364,12 +335,13 @@ def test(program, nes, number):
     test_dir.mkdir()
     game = test_dir / "test-program.nes"
     game.write_bytes(test_program())
-    if SYSTEM != "windows":  # a program with a window has no text output there when it is started by hand
-        for binary, text in ((program, f"LeanNES {number}"), (nes, number)):
-            said = output(binary, "--version").strip()
-            if text not in said:
-                sys.exit(f"{binary.name} --version says {said!r}, not {text!r}")
-    said = output(program, "--selftest", game, 120, test_dir / "app.ppm")
+    for binary, text in ((program, f"LeanNES {number}"), (nes, number)):
+        said = output(binary, "--version").strip()
+        if text not in said:
+            sys.exit(f"{binary.name} --version says {said!r}, not {text!r}")
+    named = test_dir / "test – ü 日本.nes"  # the app must open a file with any name
+    shutil.copy(game, named)
+    said = output(program, "--selftest", named, 120, test_dir / "app.ppm")
     print(said, flush=True)
     found = re.search(r"(\d+) sound samples, (\d+) of them not silent", said)
     if not found or int(found.group(1)) < 120 * 700 or int(found.group(2)) < 1000:
@@ -431,19 +403,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for name in ("toolchain", "out"):
         parser.add_argument("--" + name, type=Path, required=True)
-    parser.add_argument("--tcltk", type=Path)
     parser.add_argument("--compat", type=Path)
     parser.add_argument("--sysroot", type=Path)
     options = parser.parse_args()
-    needed = {"linux": {"tcltk"}, "windows": {"tcltk", "sysroot"}, "macos": {"compat"}}[SYSTEM]
-    for name in ("tcltk", "compat", "sysroot"):
+    needed = {"linux": set(), "windows": {"sysroot"}, "macos": {"compat"}}[SYSTEM]
+    for name in ("compat", "sysroot"):
         if (getattr(options, name) is not None) != (name in needed):
             parser.error(f"--{name} is {'needed' if name in needed else 'not used'} on this system")
-    for name in ("toolchain", "tcltk", "out", "compat", "sysroot"):
+    for name in ("toolchain", "out", "compat", "sysroot"):
         if getattr(options, name):
             setattr(options, name, getattr(options, name).resolve())
-    if SYSTEM == "macos":
-        prepare_lean_gtk()
+    prepare_lean_gtk()
     when = int(os.environ["SOURCE_DATE_EPOCH"])
     number = version()
     if BUILD.exists():

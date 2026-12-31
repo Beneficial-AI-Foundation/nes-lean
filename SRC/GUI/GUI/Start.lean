@@ -8,8 +8,8 @@ import LeanGtk.Widgets.Text
 /-!
 # The start screen, About and Keys
 
-What the window shows until a game runs (`start_screen` of `SRC/NATIVE/window.tcl`), and the two
-sheets of the Help menu (`about` and `show_keys` there), with the same texts.
+What the window shows until a game runs, and the two
+sheets of the Help menu, About and Keys.
 
 The module is a part for a larger program: a `State`, messages `Msg`, a pure `update` and views.
 It never opens a file. A program that uses it

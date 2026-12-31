@@ -288,7 +288,7 @@ def frameAt (n : Nat) : Msg := .shell (.frame ⟨at_ n, Pace.period⟩)
 
 /-- Rows 4, 5, 7, 8, 10 and 11: a sheet, the chooser and the box take the keyboard. The pad is
 released when they open, an open menu closes, and no key reaches the game or the menus. The game
-goes on behind them, with its sound, as in the Tcl/Tk app. On the runtime: Tab and Enter work in a
+goes on behind them, with its sound. On the runtime: Tab and Enter work in a
 sheet, and the Enter that closes it is not Start. -/
 def covered : Case where
   name := "app.covered"

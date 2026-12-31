@@ -3,18 +3,17 @@ LeanNES (Linux x86_64): a NES emulator written in Lean 4, with proofs about the 
   bin/leannes    the app: opens a window. From the .deb: LeanNES in the menu, or the command leannes.
                  bin/leannes <game.nes> opens that game at once.
   bin/nes        the command-line emulator, without a window
-  lib/           Tcl/Tk 9.0.4, which draws the window
-  share/         the window script, the menu entry, the icon and the licences
+  share/         the menu entry, the icon and the licences
 
-Needs X11 (or Xwayland) and its fonts. Sound goes through ALSA (libasound2) when it is installed;
-without it the games run silently.
+Needs X11 (or Xwayland); the fonts are in the program. Sound needs PulseAudio, or PipeWire with
+pipewire-pulse, which most desktops have; without it the games run silently.
 
 Keys: arrow keys = control pad, X = A, Z = B, Enter = Start, Tab or right Shift = Select,
 P = pause, R = reset. The Game menu also pauses, resets and turns the sound off; the View menu
 changes the size of the picture.
 
 Open Game shows your desktop's file dialog if zenity or kdialog is installed, as most desktops have
-one of them; otherwise a simple dialog of its own.
+one of them; otherwise a simple dialog of its own. A game file can also be dropped on the window.
 
 No game is included. Open a game file that you have the right to use. These NES homebrew games are
 free software, released by their authors with their source code (the start screen links them):

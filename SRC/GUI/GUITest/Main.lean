@@ -49,19 +49,10 @@ def outcome (args : List String) : IO (UInt32 × String × String) := do
     | none => .error "output that is not UTF-8")
   return (code, ← text (← out.get), ← text (← err.get))
 
-/-- Row 12: the texts of `--help` and `--version`, the same as in `window.c`, and the exit codes. -/
+/-- Row 12: `--help` and `--version`, and the exit codes. -/
 def texts : Case where
   name := "main.texts"
   run := do
-    let source ← IO.FS.readFile ((← Frames.repository) / "SRC" / "NATIVE" / "window.c")
-    let some rest := (source.splitOn "static const char *const USAGE =\n")[1]?
-      | throw (IO.userError "no USAGE in window.c")
-    let some literal := (rest.splitOn ";\n\n")[0]? | throw (IO.userError "no end of USAGE")
-    let theirs := ((literal.replace "\" VERSION \"" "1.0.0").splitOn "\n").map fun line =>
-      ((line.trimAscii.toString.drop 1).toString.dropEnd 1).toString.replace "\\n" "\n"
-    check "the help text is that of window.c" ("".intercalate theirs == GUI.Main.usage)
-    check "the version is that of window.c"
-      (source.contains s!"#define VERSION \"{GUI.Main.version}\"")
     check "--help" ((← outcome ["--help"]) == (0, GUI.Main.usage, ""))
     check "--version" ((← outcome ["--version"]) == (0, s!"LeanNES {GUI.Main.version}\n", ""))
     check "an unknown option"

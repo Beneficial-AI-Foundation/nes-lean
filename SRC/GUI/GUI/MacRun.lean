@@ -1,3 +1,4 @@
+import GUI.Check
 import GUI.Mac
 import GUI.Measure
 import LeanGtk.Driver.MacAudio
@@ -157,22 +158,6 @@ structure Seen where
   menus : Nat := 0
   headings : List String := []
 
-/-- RGBA as packed RGB. -/
-def rgbOf (rgba : ByteArray) : ByteArray :=
-  (rgba.size / 4).fold (init := ByteArray.emptyWithCapacity (3 * (rgba.size / 4))) fun i _ rgb =>
-    ((rgb.push rgba[4 * i]!).push rgba[4 * i + 1]!).push rgba[4 * i + 2]!
-
-/-- The app, which chooses the next size a second after each window has opened, after size 4 chooses Open Game
-as the menu does, and quits a second later with the panel open. `files` is the number of files named at the
-start: the panel is the next request. -/
-def touring (files : Nat) (p : Program Main.Model App.Msg Main.Fx Files.Reply) :
-    Program Main.Model App.Msg Main.Fx Files.Reply :=
-  { p with subscriptions := fun m =>
-      let size := m.app.shell.size
-      let action := if size < 4 then .size (size + 1) else
-        if m.app.files.next == files then .openGame else .quit
-      .every 1000000000 (.menus (.choose action)) :: p.subscriptions m }
-
 /-- Run the check. The exit code is 1 when something fails. -/
 def checkWindow (folder : String) (game : Option String) : IO UInt32 := do
   try Sound.withOutput Driver.MacAudio.withSession fun output => do
@@ -206,14 +191,14 @@ def checkWindow (folder : String) (game : Option String) : IO UInt32 := do
     let effect := fun (fx : Main.Fx) => do
       if let .app (.shell (.pcm bytes)) := fx then samples.modify (· + bytes.size / 2)
       Main.carryOut output started dialog fx
-    let stats ← Mac.runOnMac kit (touring (if game.isSome then 1 else 0) (Main.program settings)) effect (readBack := true)
+    let stats ← Mac.runOnMac kit (Check.touring (if game.isSome then 1 else 0) (Main.program settings)) effect (readBack := true)
     let mut k := 0
     for s in ← seen.get do
       k := k + 1
       let (w, h, bytes) := s.last
       let bytes := if s.surface then PixelFormat.bgra.fromServerRow bytes else bytes
       IO.FS.writeBinFile (System.FilePath.mk folder / s!"window-{k}.ppm")
-        (Nes.Frontend.ppm (rgbOf bytes) w.toNat h.toNat)
+        (Nes.Frontend.ppm (Check.rgbOf bytes) w.toNat h.toNat)
       IO.println s!"window {k}: {s.width}x{s.height} \"{s.title}\" pictures={s.pictures} surfaces={s.surfaces} \
         last={w}x{h} squares={s.squares} menus={s.menus} {s.headings}"
     IO.println s!"check: usable_height={← usableHeight} starting_size={start} windows={k} pictures={stats.frames} read_back={stats.checked} \

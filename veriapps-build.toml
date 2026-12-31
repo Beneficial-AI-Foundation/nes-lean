@@ -3,8 +3,8 @@
 # WHAT is needed, never where to get it: no URLs.
 #
 # The download is the app LeanNES: a window with the picture, the sound and the keyboard as the
-# control pad, made with Tcl/Tk 9.0.4 on Linux and Windows and with lean-gtk on macOS, both from their
-# source archives. The command-line emulator `nes` (pure Lean) comes with it. No game is built in or shipped.
+# control pad, made with lean-gtk, a GUI toolkit written in Lean, from its source archive. The command-line
+# emulator `nes` (pure Lean) comes with it. No game is built in or shipped.
 
 [app]
 slug = "nes-lean"
@@ -13,24 +13,23 @@ platform = "linux/amd64"
 output = "LeanNES-linux-x86_64.tar.gz"
 reproducible = true
 
-# Linux: Debian 12 with Lean in /opt/lean and the sources in /deps. Builds Tcl/Tk, checks the proofs and
+# Linux: Debian 12 with Lean in /opt/lean and the sources in /deps. Checks the proofs and
 # their axioms, runs the tests, builds the app and nes, runs a test program through both and packs them.
 [build]
-system_packages = ["gcc", "make", "python3", "libx11-dev", "libxft-dev"]   # Debian 12 package names
+system_packages = ["gcc", "libc6-dev", "python3"]   # Debian 12 package names
 steps = [
   "bash SRC/packaging/linux/build-release.sh /opt/lean /deps /out/LeanNES-linux-x86_64.tar.gz",
 ]
 
-# The Lean code the certificate is about. No Lake dependencies. The app runs CODE.Play.Core, which
-# imports CODE.Nes; nes is CODE.Main.
+# The Lean code the certificate is about. No Lake dependencies. The app (SRC/GUI, a second
+# Lake package) runs CODE.Play.Core, which imports CODE.Nes; nes is CODE.Main.
 [lean]
 src_dir = "SRC/LEAN"
 modules = ["CODE.Nes", "SPEC.NesSpec", "PROOF.NesProofs"]
 exe_root = "CODE.Main"
 
-# macOS: the same on Apple silicon with the Xcode Command Line Tools, but the window is made with lean-gtk, a GUI
-# toolkit written in Lean, and no Tcl/Tk is built. Also builds GMP and libuv, because Lean's own copies need a
-# newer macOS.
+# macOS: the same on Apple silicon with the Xcode Command Line Tools. Also builds
+# GMP and libuv, because Lean's own copies need a newer macOS.
 [platform.macos-arm64]
 platform = "darwin/arm64"
 os = "macOS 15 on Apple silicon"
@@ -44,31 +43,19 @@ reproducible = true
 signing = "ad hoc (codesign --sign -); whoever releases the app signs it"
 steps = ["bash SRC/packaging/macos/release.sh {deps} {out}"]
 
-# Windows: the same with the C compiler of MSYS2 (CLANG64) for Tcl/Tk and the window, Lean's own C
+# Windows: the same with the C compiler of MSYS2 (CLANG64) for lean-gtk's C files, Lean's own C
 # compiler for the Lean code, and an embedded Python.
 [platform.windows-x86_64]
 platform = "windows/amd64"
 os = "Windows Server 2022 x86_64 (Windows 10 1903 or later works)"
 lean_toolchain = "leanprover/lean4:v4.36.0"   # must equal SRC/LEAN/lean-toolchain
-toolchain = "MSYS2 base 20261120 + CLANG64 clang/lld 23.1.6, MinGW-w64 14.0.0.r757 (UCRT), make 4.4.1"
+toolchain = "MSYS2 base 20261120 + CLANG64 clang/lld 23.1.6, MinGW-w64 14.0.0.r757 (UCRT)"
 requires = ["powershell 5.1", "tar.exe", "robocopy"]
-work_dir = 'C:\lnes'   # Tcl writes down where it was installed: the same folder gives the same bytes
-sources = ["tcl", "tk"]
+work_dir = 'C:\lnes'   # the program names folders in it: the same folder gives the same bytes
+sources = ["lean-gtk"]
 steps = ['powershell -NoProfile -ExecutionPolicy Bypass -File SRC\packaging\windows\release.ps1 -Deps "{deps}" -Out "{out}" -Work C:\lnes']
 output = "LeanNES-windows-x86_64.zip"
 reproducible = true
-
-[[source]]
-name = "tcl"
-version = "9.0.4"
-file = "tcl9.0.4-src.tar.gz"
-sha256 = "d0aed49230bc02a65c1e0229e65f34590a4b037ec40d546f32573b467f7551ea"
-
-[[source]]
-name = "tk"
-version = "9.0.4"
-file = "tk9.0.4-src.tar.gz"
-sha256 = "d7a146d2917eb8b5cc95276dbf0e3d03c7464d2b19c1675357857c989301dbb4"
 
 # The files of lean-gtk's commit fef55fd545f7b472b0bafc3f7d91d97d08f3136a, as this command writes them there:
 #   git archive --format=tar --prefix=lean-gtk-<commit>/ -o lean-gtk-fef55fd.tar <commit>
@@ -77,7 +64,6 @@ name = "lean-gtk"
 version = "1.0.0-rc2"
 file = "lean-gtk-fef55fd.tar"
 sha256 = "0660be044210345eb5339fe1d4698a50ec8cb1a2d2ed82a4c8559c6a82621505"
-platforms = ["macos-arm64"]
 
 [[source]]
 name = "gmp"
@@ -111,15 +97,7 @@ version = "20261120"
 file = "msys2-base-x86_64-20261120.sfx.exe"
 sha256 = "4f6dadfdb2c9be5fc1938e30b635cb72bb4344c35e8b6fd225bc3250fcab5897"
 
-# MSYS2 packages (repo.msys2.org, msys/ and clang64/): make and the CLANG64 C toolchain with
-# its dependencies, exactly the set `pacman -S make mingw-w64-clang-x86_64-clang
-# mingw-w64-clang-x86_64-llvm-tools` installs on msys2-base 20261120.
-[[platform.windows-x86_64.source]]
-name = "msys2-make"
-version = "4.4.1-3"
-file = "make-4.4.1-3-x86_64.pkg.tar.zst"
-sha256 = "af0bdba17f06fe037f0194069adaa31a8fe45f1a11381501896aea1fae37bd5d"
-
+# MSYS2 packages (repo.msys2.org, clang64/): the CLANG64 C toolchain with its dependencies.
 [[platform.windows-x86_64.source]]
 name = "mingw-w64-clang-x86_64-clang"
 version = "23.1.6-2"

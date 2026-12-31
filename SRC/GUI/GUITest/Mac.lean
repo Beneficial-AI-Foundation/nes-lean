@@ -185,7 +185,9 @@ def play (game : Option String) (acts : List Act) (cost : Nat := 0) (late : Nat 
     -- The names of dropped files, in the layout of lean-gtk's `Mac.Files`.
     transfer := fun op serial _ _ _ => do
       check "only names of files are asked for" (op == 8 && serial == 1)
-      let names := s!"file://{(← desk.get).dropped}\n".toUTF8
+      let path := (← desk.get).dropped
+      -- In a URI there is a "/" before the letter of a drive.
+      let names := s!"file://{if path.startsWith "/" then "" else "/"}{path}\n".toUTF8
       let word := fun (n : Nat) => (record [n.toUInt32]).extract 0 4
       return "LPF1".toUTF8 ++ word 1 ++ word 2 ++ word names.size ++ word 1 ++ word 0 ++ word 0 ++ word 0 ++ names
     publish := fun _ _ => throw (IO.userError "no accessibility is asked for") }
@@ -210,8 +212,10 @@ def play (game : Option String) (acts : List Act) (cost : Nat := 0) (late : Nat 
 /-- Write the test game in a folder of its own, and one that is no game. -/
 def withGames (run : String → String → IO Unit) : IO Unit :=
   IO.FS.withTempDir fun dir => do
-    let game := (dir / "test.nes").toString
-    let bad := (dir / "bad.nes").toString
+    -- With "/" also on Windows, as in the names of dropped files.
+    let folder := dir.toString.map fun c => if c == '\\' then '/' else c
+    let game := folder ++ "/test.nes"
+    let bad := folder ++ "/bad.nes"
     IO.FS.writeBinFile game Frames.movingProgram
     IO.FS.writeBinFile bad (ByteArray.mk #[1, 2, 3])
     run game bad

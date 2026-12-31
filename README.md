@@ -66,7 +66,7 @@ flowchart LR
   end
   subgraph trusted["Not verified: trusted"]
     cli["SRC/LEAN/CODE/Main.lean<br/>the nes command line: options, reads the game file,<br/>writes the frame, hash and audio files"]
-    players["The app LeanNES (window, keys, sound): SRC/GUI on lean-gtk (Lean and C) on macOS,<br/>SRC/NATIVE (C, Tcl/Tk) on Linux and Windows;<br/>the browser player (WebAssembly, JavaScript)"]
+    players["The app LeanNES (window, keys, sound): SRC/GUI on lean-gtk<br/>(Lean and C);<br/>the browser player (WebAssembly, JavaScript)"]
     tools["Lean compiler, C backend and runtime;<br/>C compiler; Emscripten"]
     os["Operating system, hardware, browser"]
   end
@@ -173,14 +173,10 @@ audit of `specs.csv` and `lake test`, compiles the app, runs a small test progra
 and through `nes` and compares their pictures, and packs an archive that is the same on every run.
 No game is built in or shipped.
 
-The window around the emulator differs by system:
-
-- **macOS:** `SRC/GUI`, written in Lean on [lean-gtk](https://github.com/Beneficial-AI-Foundation/lean-gtk),
-  a GUI toolkit in Lean. Open a game with the button on the start screen, File > Open Game or Cmd+O,
-  or drop it on the window. Opening a `.nes` file from the Finder, or dropping it on the app's icon, does not
-  work yet.
-- **Linux and Windows:** Tcl/Tk 9.0.4, built from its source archive, with `SRC/NATIVE/window.c`,
-  `window.tcl` and `audio.c`. The Linux window on lean-gtk is built and tested in CI but not released.
+The window is `SRC/GUI`, written in Lean on [lean-gtk](https://github.com/Beneficial-AI-Foundation/lean-gtk), a
+GUI toolkit in Lean, on all three systems. Open a game with the button on the start screen, File > Open Game
+or Ctrl+O (Cmd+O on macOS), or drop it on the window. On macOS, opening a `.nes` file from the Finder, or
+dropping it on the app's icon, does not work yet.
 
 Open Game shows the system's own file dialog: the open panel on macOS, the file dialog of Windows, and on
 Linux `zenity` or `kdialog`, whichever the desktop has. On a Linux desktop with neither, LeanNES shows a
@@ -188,7 +184,7 @@ simple one of its own.
 
 ## Play (live window, keyboard, sound)
 
-The window of `SRC/GUI` builds from source on macOS and Linux. It needs lean-gtk, which this script
+The window of `SRC/GUI` builds from source on macOS, Linux and Windows. It needs lean-gtk, which this script
 puts into `deps/lean-gtk` (`LEAN_GTK_URL` names another address than SSH). From the repository root:
 
 ```bash
@@ -205,6 +201,13 @@ On Linux, in `SRC/GUI`; it opens an X11 window, and sound needs PulseAudio or Pi
 
 ```bash
 lake build leannes && .lake/build/bin/leannes
+```
+
+On Windows, with [MSYS2](https://www.msys2.org) and its package `mingw-w64-clang-x86_64-clang`, and with Python
+on the path as `python3`, also in `SRC/GUI`:
+
+```powershell
+lake build leannes; .lake\build\bin\leannes.exe
 ```
 
 A game file can be given as an argument. Keys: arrows = D-pad, X = A, Z = B, Enter = Start,

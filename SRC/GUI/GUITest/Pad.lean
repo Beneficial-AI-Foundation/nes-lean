@@ -5,8 +5,8 @@ import GUITest.Kit
 /-!
 # Tests of `GUI.Pad`: the keyboard as controller 1 (GUI_PLAN.md section 4, row 4)
 
-One test for each rule, and `pad.reference`, which compares the module with a transcription of the
-C of the Tcl/Tk app on long made-up key sequences. Times are nanoseconds; `ms` writes them.
+One test for each rule, and `pad.reference`, which compares the module with a second
+implementation of the rules on long made-up key sequences. Times are nanoseconds; `ms` writes them.
 -/
 
 namespace GUITest.Pad
@@ -45,12 +45,13 @@ private def expect (what : String) (s : State) (now : Instant) (buttons : UInt32
   return s
 
 /-- The whole key table written out a second time: the key, the bit of `Play.frame`, and the code
-on X11, on Wayland and on macOS. -/
-private def expected : List (String × UInt32 × UInt32 × UInt32 × UInt32) :=
-  [ ("X", 1, 53, 45, 7), ("Z", 2, 52, 44, 6), ("Tab", 4, 23, 15, 48),
-    ("Right Shift", 4, 62, 54, 60), ("Enter", 8, 36, 28, 36), ("Keypad Enter", 8, 104, 96, 76),
-    ("Up", 16, 111, 103, 126), ("Down", 32, 116, 108, 125), ("Left", 64, 113, 105, 123),
-    ("Right", 128, 114, 106, 124) ]
+on X11, on Wayland, on macOS and on Windows. -/
+private def expected : List (String × UInt32 × UInt32 × UInt32 × UInt32 × UInt32) :=
+  [ ("X", 1, 53, 45, 7, 0x2D), ("Z", 2, 52, 44, 6, 0x2C), ("Tab", 4, 23, 15, 48, 0x0F),
+    ("Right Shift", 4, 62, 54, 60, 0x36), ("Enter", 8, 36, 28, 36, 0x1C),
+    ("Keypad Enter", 8, 104, 96, 76, 0x11C), ("Up", 16, 111, 103, 126, 0x148),
+    ("Down", 32, 116, 108, 125, 0x150), ("Left", 64, 113, 105, 123, 0x14B),
+    ("Right", 128, 114, 106, 124, 0x14D) ]
 
 /-- Every key of the table presses its button on every backend, and no other code up to 65535
 presses any. The bits reach the emulator: `Play.frame` puts the polled buttons on controller 1. -/
@@ -59,8 +60,9 @@ def keys : Case where
   run := do
     check "the table has these ten keys" (bindings.map (·.key) == expected.map (·.1))
     for (backend, codeOf) in
-        [(Backend.x11, fun (k : UInt32 × UInt32 × UInt32) => k.1),
-         (Backend.wayland, fun k => k.2.1), (Backend.mac, fun k => k.2.2)] do
+        [(Backend.x11, fun (k : UInt32 × UInt32 × UInt32 × UInt32) => k.1),
+         (Backend.wayland, fun k => k.2.1), (Backend.mac, fun k => k.2.2.1),
+         (Backend.win, fun k => k.2.2.2)] do
       for code in [:65536] do
         let code := code.toUInt32
         let wanted := (expected.find? fun (_, _, codes) => codeOf codes == code).map (·.2.1)
@@ -200,16 +202,16 @@ def twoKeys : Case where
       let s := letGo s second (some (ms 40))
       discard <| expect "both let go" s (ms 70) 0
 
-/-! ## Against the C -/
+/-! ## Against a second implementation -/
 
-/-- The variables of the pad in `SRC/NATIVE/window.c`. -/
+/-- The same rules written with bits and one time for each button, as in the C of the first version of the app. -/
 private structure Reference where
   held : UInt32 := 0
   latched : UInt32 := 0
   releasing : UInt32 := 0
   releasedAt : Array Nat := Array.replicate 8 0
 
-/-- `nes_key` of `window.c` for the button with this index. -/
+/-- The button with this index goes down or up. -/
 private def Reference.key (r : Reference) (index : Nat) (down : Bool) (now : Nat) : Reference :=
   let bit : UInt32 := 1 <<< index.toUInt32
   if down then
@@ -217,7 +219,7 @@ private def Reference.key (r : Reference) (index : Nat) (down : Bool) (now : Nat
              releasing := r.releasing &&& ~~~bit }
   else { r with releasing := r.releasing ||| bit, releasedAt := r.releasedAt.set! index now }
 
-/-- `read_pad` of `window.c`. -/
+/-- The buttons for the next frame. -/
 private def Reference.poll (r : Reference) (now : Nat) : UInt32 × Reference := Id.run do
   let mut r := r
   for i in [:8] do
@@ -230,7 +232,7 @@ private def Reference.poll (r : Reference) (now : Nat) : UInt32 × Reference := 
   return (buttons, { r with latched := 0 })
 
 /-- 200 000 made-up steps (a key of the table goes up or down, the pad is polled, now and then the
-window loses the keyboard), 0 to 15 ms apart: at every poll the buttons are those of the C. -/
+window loses the keyboard), 0 to 15 ms apart: at every poll the buttons are those of the reference. -/
 def reference : Case where
   name := "pad.reference"
   run := do

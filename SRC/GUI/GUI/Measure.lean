@@ -6,8 +6,7 @@ import GUI.Main
     leannes --measure <game.nes> <size> <seconds>
     leannes --measure-toolkit <game.nes> <size>
 
-For developers: `--help` does not name them, as that text is the one of the Tcl/Tk app (the test
-`main.texts`). `main` here takes these two and gives everything else to `GUI.Main.main`; so
+For developers: `--help` does not name them. `main` here takes these two and gives everything else to `GUI.Main.main`; so
 `GUI.Main` need not know this module, which imports it.
 
 Neither opens a sound device. The sound of every frame is made and handed over as in the app, and
@@ -15,7 +14,8 @@ then thrown away.
 
 ## `--measure`
 
-Runs the app, `GUI.Main.program` on `GUI.Main.runX11`, on the X server that `DISPLAY` names. The
+Runs the app, `GUI.Main.program` on `GUI.Main.runX11`, on the X server that `DISPLAY` names (`GUI.MacRun` and
+`GUI.Win` have the same for their windows). The
 screen must have room for the size. After `seconds` of real time from the game's first frame it
 chooses File > Quit by itself and prints one line (`Summary.line`).
 
